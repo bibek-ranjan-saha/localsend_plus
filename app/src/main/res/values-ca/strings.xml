@@ -26,7 +26,10 @@
     <string name="incoming_transfer">Transferència entrant</string>
     <string name="incoming_from">De %1$s</string>
     <string name="file_count_single">1 fitxer</string>
-    <string name="file_count_plural">%1$d fitxers</string>
+        <plurals name="file_count_plural">
+        <item quantity="one">%1$d fitxer</item>
+        <item quantity="other">%1$d fitxers</item>
+    </plurals>
     <string name="total_size">Mida total: %1$s</string>
     <string name="accept">Acceptar</string>
     <string name="reject">Rebutjar</string>
@@ -90,7 +93,10 @@
     <string name="send_title">Envia fitxers</string>
     <string name="send_choose_device">Tria un dispositiu</string>
     <string name="send_choose_files">Tria els fitxers per enviar</string>
-    <string name="send_action">Envia %1$d fitxer(s)</string>
+        <plurals name="send_action">
+        <item quantity="one">Envia %1$d fitxer</item>
+        <item quantity="other">Envia %1$d fitxers</item>
+    </plurals>
     <string name="send_scan">Explora la xarxa</string>
     <string name="send_change">Canvia el dispositiu</string>
     <string name="send_to">A %1$s</string>
@@ -182,7 +188,10 @@
     <string name="tile_label_inactive">Recepció desactivada</string>
     <string name="tile_subtitle_active">A punt per rebre fitxers</string>
     <string name="tile_subtitle_inactive">Toca per activar</string>
-    <string name="tile_subtitle_receiving">Rebent %1$d fitxer(s)\u2026</string>
+        <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Rebent %1$d fitxer\u2026</item>
+        <item quantity="other">Rebent %1$d fitxers\u2026</item>
+    </plurals>
     <string name="tile_label_send">Envia fitxers</string>
     <string name="tile_subtitle_send">Tria un dispositiu i els fitxers</string>
     <string name="notif_channel_service">Servei en segon pla</string>
@@ -196,7 +205,10 @@
     <string name="notif_progress_title">Rebent de %1$s</string>
     <string name="notif_progress_text">%1$d%% · %2$s / %3$s</string>
     <string name="notif_complete_title">Transferència completada</string>
-    <string name="notif_complete_text">%1$d fitxer(s) rebuts de %2$s</string>
+        <plurals name="notif_complete_text">
+        <item quantity="one">%1$d fitxer rebut de %2$s</item>
+        <item quantity="other">%1$d fitxers rebuts de %2$s</item>
+    </plurals>
     <string name="notif_incomplete_title">Transferència incompleta</string>
     <string name="notif_incomplete_text">%1$s només s\'ha rebut parcialment — el fitxer pot estar malmès</string>
     <string name="notif_action_accept">Acceptar</string>

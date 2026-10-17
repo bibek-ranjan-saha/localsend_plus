@@ -117,7 +117,7 @@ fun LanguagePickerOverlay(
                 Spacer(Modifier.height(16.dp))
                 TvButton(
                     label = stringResource(R.string.close),
-                    fillWidth = true,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
                     onClick = onDismiss,
                 )
             }

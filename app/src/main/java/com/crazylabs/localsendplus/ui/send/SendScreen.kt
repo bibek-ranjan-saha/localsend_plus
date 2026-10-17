@@ -29,6 +29,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -422,14 +423,14 @@ private fun FilePicker(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = stringResource(R.string.file_count_plural, selected.size),
+                text = pluralStringResource(R.plurals.file_count_plural, selected.size, selected.size),
                 fontSize = 14.sp,
                 color = colors.textMuted,
             )
             Spacer(Modifier.weight(1f))
             TvButton(
                 label = if (selected.isEmpty()) stringResource(R.string.send_select_hint)
-                else stringResource(R.string.send_action, selected.size),
+                else pluralStringResource(R.plurals.send_action, selected.size, selected.size),
                 primary = selected.isNotEmpty(),
                 onClick = { if (selected.isNotEmpty()) onSend() },
             )

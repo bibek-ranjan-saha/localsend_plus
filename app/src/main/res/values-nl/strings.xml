@@ -26,7 +26,10 @@
     <string name="incoming_transfer">Inkomende overdracht</string>
     <string name="incoming_from">Van %1$s</string>
     <string name="file_count_single">1 bestand</string>
-    <string name="file_count_plural">%1$d bestanden</string>
+        <plurals name="file_count_plural">
+        <item quantity="one">%1$d bestand</item>
+        <item quantity="other">%1$d bestanden</item>
+    </plurals>
     <string name="total_size">Totale grootte: %1$s</string>
     <string name="accept">Accepteren</string>
     <string name="reject">Weigeren</string>
@@ -90,7 +93,10 @@
     <string name="send_title">Bestanden verzenden</string>
     <string name="send_choose_device">Kies een apparaat</string>
     <string name="send_choose_files">Kies bestanden om te verzenden</string>
-    <string name="send_action">%1$d bestand(en) verzenden</string>
+        <plurals name="send_action">
+        <item quantity="one">%1$d bestand verzenden</item>
+        <item quantity="other">%1$d bestanden verzenden</item>
+    </plurals>
     <string name="send_scan">Netwerk scannen</string>
     <string name="send_change">Apparaat wijzigen</string>
     <string name="send_to">Naar %1$s</string>
@@ -182,7 +188,10 @@
     <string name="tile_label_inactive">Ontvangen uitgeschakeld</string>
     <string name="tile_subtitle_active">Klaar om bestanden te ontvangen</string>
     <string name="tile_subtitle_inactive">Tik om in te schakelen</string>
-    <string name="tile_subtitle_receiving">%1$d bestand(en) ontvangen\u2026</string>
+        <plurals name="tile_subtitle_receiving">
+        <item quantity="one">%1$d bestand ontvangen\u2026</item>
+        <item quantity="other">%1$d bestanden ontvangen\u2026</item>
+    </plurals>
     <string name="tile_label_send">Bestanden verzenden</string>
     <string name="tile_subtitle_send">Kies een apparaat en bestanden</string>
     <string name="notif_channel_service">Achtergrondservice</string>
@@ -196,7 +205,10 @@
     <string name="notif_progress_title">Ontvangen van %1$s</string>
     <string name="notif_progress_text">%1$d%% · %2$s / %3$s</string>
     <string name="notif_complete_title">Overdracht voltooid</string>
-    <string name="notif_complete_text">%1$d bestand(en) ontvangen van %2$s</string>
+        <plurals name="notif_complete_text">
+        <item quantity="one">%1$d bestand ontvangen van %2$s</item>
+        <item quantity="other">%1$d bestanden ontvangen van %2$s</item>
+    </plurals>
     <string name="notif_incomplete_title">Overdracht onvolledig</string>
     <string name="notif_incomplete_text">%1$s is slechts gedeeltelijk ontvangen — bestand is mogelijk beschadigd</string>
     <string name="notif_action_accept">Accepteren</string>

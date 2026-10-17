@@ -26,7 +26,9 @@
     <string name="incoming_transfer">受信リクエスト</string>
     <string name="incoming_from">送信元: %1$s</string>
     <string name="file_count_single">1ファイル</string>
-    <string name="file_count_plural">%1$dファイル</string>
+        <plurals name="file_count_plural">
+        <item quantity="other">%1$dファイル</item>
+    </plurals>
     <string name="total_size">合計サイズ: %1$s</string>
     <string name="accept">受け入れる</string>
     <string name="reject">拒否する</string>
@@ -90,7 +92,9 @@
     <string name="send_title">ファイルを送信</string>
     <string name="send_choose_device">デバイスを選択</string>
     <string name="send_choose_files">送信するファイルを選択</string>
-    <string name="send_action">%1$d ファイルを送信</string>
+        <plurals name="send_action">
+        <item quantity="other">%1$d ファイルを送信</item>
+    </plurals>
     <string name="send_scan">ネットワークをスキャン</string>
     <string name="send_change">デバイスを変更</string>
     <string name="send_to">%1$s へ</string>
@@ -182,7 +186,9 @@
     <string name="tile_label_inactive">受信オフ</string>
     <string name="tile_subtitle_active">ファイル受信準備完了</string>
     <string name="tile_subtitle_inactive">タップして有効にする</string>
-    <string name="tile_subtitle_receiving">%1$d ファイル受信中\u2026</string>
+        <plurals name="tile_subtitle_receiving">
+        <item quantity="other">%1$d ファイル受信中\u2026</item>
+    </plurals>
     <string name="tile_label_send">ファイルを送信</string>
     <string name="tile_subtitle_send">デバイスとファイルを選択</string>
     <string name="notif_channel_service">バックグラウンドサービス</string>
@@ -196,7 +202,9 @@
     <string name="notif_progress_title">%1$s から受信中</string>
     <string name="notif_progress_text">%1$d%% · %2$s / %3$s</string>
     <string name="notif_complete_title">転送完了</string>
-    <string name="notif_complete_text">%1$dファイルを%2$sから受信しました</string>
+        <plurals name="notif_complete_text">
+        <item quantity="other">%1$dファイルを%2$sから受信しました</item>
+    </plurals>
     <string name="notif_incomplete_title">転送が不完全です</string>
     <string name="notif_incomplete_text">%1$s は部分的にしか受信されませんでした — ファイルが破損している可能性があります</string>
     <string name="notif_action_accept">受け入れる</string>

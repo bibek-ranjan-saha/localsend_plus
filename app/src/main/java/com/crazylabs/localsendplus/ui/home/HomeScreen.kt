@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -403,7 +404,7 @@ private fun RowScope.HeroIncoming(
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = stringResource(R.string.file_count_plural, session.fileCount) +
+            text = pluralStringResource(R.plurals.file_count_plural, session.fileCount, session.fileCount) +
                 " · " + stringResource(R.string.total_size, formatBytes(session.totalBytes)),
             fontSize = 14.sp,
             color = colors.textSecondary,

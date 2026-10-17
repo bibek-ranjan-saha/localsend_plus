@@ -26,7 +26,10 @@
     <string name="incoming_transfer">आने वाला ट्रांसफर</string>
     <string name="incoming_from">%1$s से</string>
     <string name="file_count_single">1 फ़ाइल</string>
-    <string name="file_count_plural">%1$d फ़ाइलें</string>
+        <plurals name="file_count_plural">
+        <item quantity="one">%1$d फ़ाइल</item>
+        <item quantity="other">%1$d फ़ाइलें</item>
+    </plurals>
     <string name="total_size">कुल आकार: %1$s</string>
     <string name="accept">स्वीकार करें</string>
     <string name="reject">अस्वीकार करें</string>
@@ -90,7 +93,10 @@
     <string name="send_title">फ़ाइलें भेजें</string>
     <string name="send_choose_device">डिवाइस चुनें</string>
     <string name="send_choose_files">भेजने के लिए फ़ाइलें चुनें</string>
-    <string name="send_action">%1$d फ़ाइलें भेजें</string>
+        <plurals name="send_action">
+        <item quantity="one">%1$d फ़ाइल भेजें</item>
+        <item quantity="other">%1$d फ़ाइलें भेजें</item>
+    </plurals>
     <string name="send_scan">नेटवर्क स्कैन करें</string>
     <string name="send_change">डिवाइस बदलें</string>
     <string name="send_to">%1$s को</string>
@@ -182,7 +188,10 @@
     <string name="tile_label_inactive">रिसीविंग बंद</string>
     <string name="tile_subtitle_active">फ़ाइलें प्राप्त करने के लिए तैयार</string>
     <string name="tile_subtitle_inactive">चालू करने के लिए टैप करें</string>
-    <string name="tile_subtitle_receiving">%1$d फ़ाइलें प्राप्त हो रहीं\u2026</string>
+        <plurals name="tile_subtitle_receiving">
+        <item quantity="one">%1$d फ़ाइल प्राप्त हो रही\u2026</item>
+        <item quantity="other">%1$d फ़ाइलें प्राप्त हो रहीं\u2026</item>
+    </plurals>
     <string name="tile_label_send">फ़ाइलें भेजें</string>
     <string name="tile_subtitle_send">डिवाइस और फ़ाइलें चुनें</string>
     <string name="notif_channel_service">बैकग्राउंड सेवा</string>
@@ -196,7 +205,10 @@
     <string name="notif_progress_title">%1$s से प्राप्त हो रहा</string>
     <string name="notif_progress_text">%1$d%% · %2$s / %3$s</string>
     <string name="notif_complete_title">ट्रांसफर पूर्ण</string>
-    <string name="notif_complete_text">%2$s से %1$d फ़ाइलें प्राप्त हुईं</string>
+        <plurals name="notif_complete_text">
+        <item quantity="one">%2$s से %1$d फ़ाइल प्राप्त हुई</item>
+        <item quantity="other">%2$s से %1$d फ़ाइलें प्राप्त हुईं</item>
+    </plurals>
     <string name="notif_incomplete_title">अधूरा ट्रांसफर</string>
     <string name="notif_incomplete_text">%1$s आंशिक रूप से प्राप्त हुई — फ़ाइल खराब हो सकती है</string>
     <string name="notif_action_accept">स्वीकार करें</string>

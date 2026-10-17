@@ -26,7 +26,10 @@
     <string name="incoming_transfer">Εισερχόμενη μεταφορά</string>
     <string name="incoming_from">Από %1$s</string>
     <string name="file_count_single">1 αρχείο</string>
-    <string name="file_count_plural">%1$d αρχεία</string>
+        <plurals name="file_count_plural">
+        <item quantity="one">%1$d αρχείο</item>
+        <item quantity="other">%1$d αρχεία</item>
+    </plurals>
     <string name="total_size">Συνολικό μέγεθος: %1$s</string>
     <string name="accept">Αποδοχή</string>
     <string name="reject">Απόρριψη</string>
@@ -90,7 +93,10 @@
     <string name="send_title">Αποστολή αρχείων</string>
     <string name="send_choose_device">Επιλέξτε συσκευή</string>
     <string name="send_choose_files">Επιλέξτε αρχεία για αποστολή</string>
-    <string name="send_action">Αποστολή %1$d αρχείων</string>
+        <plurals name="send_action">
+        <item quantity="one">Αποστολή %1$d αρχείου</item>
+        <item quantity="other">Αποστολή %1$d αρχείων</item>
+    </plurals>
     <string name="send_scan">Σάρωση δικτύου</string>
     <string name="send_change">Αλλαγή συσκευής</string>
     <string name="send_to">Προς %1$s</string>
@@ -182,7 +188,10 @@
     <string name="tile_label_inactive">Λήψη ανενεργή</string>
     <string name="tile_subtitle_active">Έτοιμο για λήψη αρχείων</string>
     <string name="tile_subtitle_inactive">Πατήστε για ενεργοποίηση</string>
-    <string name="tile_subtitle_receiving">Λήψη %1$d αρχείων\u2026</string>
+        <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Λήψη %1$d αρχείου\u2026</item>
+        <item quantity="other">Λήψη %1$d αρχείων\u2026</item>
+    </plurals>
     <string name="tile_label_send">Αποστολή αρχείων</string>
     <string name="tile_subtitle_send">Επιλέξτε συσκευή και αρχεία</string>
     <string name="notif_channel_service">Υπηρεσία παρασκηνίου</string>
@@ -196,7 +205,10 @@
     <string name="notif_progress_title">Λήψη από %1$s</string>
     <string name="notif_progress_text">%1$d%% · %2$s / %3$s</string>
     <string name="notif_complete_title">Η μεταφορά ολοκληρώθηκε</string>
-    <string name="notif_complete_text">Ελήφθησαν %1$d αρχεία από %2$s</string>
+        <plurals name="notif_complete_text">
+        <item quantity="one">Ελήφθη %1$d αρχείο από %2$s</item>
+        <item quantity="other">Ελήφθησαν %1$d αρχεία από %2$s</item>
+    </plurals>
     <string name="notif_incomplete_title">Ελλιπής μεταφορά</string>
     <string name="notif_incomplete_text">Το %1$s ελήφθη μόνο μερικώς — το αρχείο μπορεί να είναι κατεστραμμένο</string>
     <string name="notif_action_accept">Αποδοχή</string>

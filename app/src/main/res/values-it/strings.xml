@@ -26,7 +26,10 @@
     <string name="incoming_transfer">Trasferimento in arrivo</string>
     <string name="incoming_from">Da %1$s</string>
     <string name="file_count_single">1 file</string>
-    <string name="file_count_plural">%1$d file</string>
+        <plurals name="file_count_plural">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d file</item>
+    </plurals>
     <string name="total_size">Dimensione totale: %1$s</string>
     <string name="accept">Accetta</string>
     <string name="reject">Rifiuta</string>
@@ -90,7 +93,10 @@
     <string name="send_title">Invia file</string>
     <string name="send_choose_device">Scegli un dispositivo</string>
     <string name="send_choose_files">Scegli i file da inviare</string>
-    <string name="send_action">Invia %1$d file</string>
+        <plurals name="send_action">
+        <item quantity="one">Invia %1$d file</item>
+        <item quantity="other">Invia %1$d file</item>
+    </plurals>
     <string name="send_scan">Scansiona rete</string>
     <string name="send_change">Cambia dispositivo</string>
     <string name="send_to">A %1$s</string>
@@ -182,7 +188,10 @@
     <string name="tile_label_inactive">Ricezione disattivata</string>
     <string name="tile_subtitle_active">Pronto a ricevere file</string>
     <string name="tile_subtitle_inactive">Tocca per attivare</string>
-    <string name="tile_subtitle_receiving">Ricezione di %1$d file\u2026</string>
+        <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Ricezione di %1$d file\u2026</item>
+        <item quantity="other">Ricezione di %1$d file\u2026</item>
+    </plurals>
     <string name="tile_label_send">Invia file</string>
     <string name="tile_subtitle_send">Scegli un dispositivo e i file</string>
     <string name="notif_channel_service">Servizio in background</string>
@@ -196,7 +205,10 @@
     <string name="notif_progress_title">Ricezione da %1$s</string>
     <string name="notif_progress_text">%1$d%% · %2$s / %3$s</string>
     <string name="notif_complete_title">Trasferimento completato</string>
-    <string name="notif_complete_text">%1$d file ricevuti da %2$s</string>
+        <plurals name="notif_complete_text">
+        <item quantity="one">%1$d file ricevuto da %2$s</item>
+        <item quantity="other">%1$d file ricevuti da %2$s</item>
+    </plurals>
     <string name="notif_incomplete_title">Trasferimento incompleto</string>
     <string name="notif_incomplete_text">%1$s è stato ricevuto solo in parte — il file potrebbe essere danneggiato</string>
     <string name="notif_action_accept">Accetta</string>

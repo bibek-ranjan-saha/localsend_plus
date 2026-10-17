@@ -26,7 +26,11 @@
     <string name="incoming_transfer">Dolazni prijenos</string>
     <string name="incoming_from">Od: %1$s</string>
     <string name="file_count_single">1 datoteka</string>
-    <string name="file_count_plural">%1$d datoteka</string>
+        <plurals name="file_count_plural">
+        <item quantity="one">%1$d datoteka</item>
+        <item quantity="few">%1$d datoteke</item>
+        <item quantity="other">%1$d datoteka</item>
+    </plurals>
     <string name="total_size">Ukupna veličina: %1$s</string>
     <string name="accept">Prihvati</string>
     <string name="reject">Odbij</string>
@@ -90,7 +94,11 @@
     <string name="send_title">Slanje datoteka</string>
     <string name="send_choose_device">Odaberite uređaj</string>
     <string name="send_choose_files">Odaberite datoteke za slanje</string>
-    <string name="send_action">Pošalji %1$d datoteka</string>
+        <plurals name="send_action">
+        <item quantity="one">Pošalji %1$d datoteku</item>
+        <item quantity="few">Pošalji %1$d datoteke</item>
+        <item quantity="other">Pošalji %1$d datoteka</item>
+    </plurals>
     <string name="send_scan">Pretraži mrežu</string>
     <string name="send_change">Promijeni uređaj</string>
     <string name="send_to">Za %1$s</string>
@@ -182,7 +190,11 @@
     <string name="tile_label_inactive">Primanje isključeno</string>
     <string name="tile_subtitle_active">Spremno za primanje datoteka</string>
     <string name="tile_subtitle_inactive">Dodirnite za uključivanje</string>
-    <string name="tile_subtitle_receiving">Primanje %1$d datoteka\u2026</string>
+        <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Primanje %1$d datoteke\u2026</item>
+        <item quantity="few">Primanje %1$d datoteka\u2026</item>
+        <item quantity="other">Primanje %1$d datoteka\u2026</item>
+    </plurals>
     <string name="tile_label_send">Slanje datoteka</string>
     <string name="tile_subtitle_send">Odaberite uređaj i datoteke</string>
     <string name="notif_channel_service">Pozadinska usluga</string>
@@ -196,7 +208,11 @@
     <string name="notif_progress_title">Primanje od %1$s</string>
     <string name="notif_progress_text">%1$d%% · %2$s / %3$s</string>
     <string name="notif_complete_title">Prijenos završen</string>
-    <string name="notif_complete_text">Primljeno %1$d datoteka od %2$s</string>
+        <plurals name="notif_complete_text">
+        <item quantity="one">Primljena %1$d datoteka od %2$s</item>
+        <item quantity="few">Primljene %1$d datoteke od %2$s</item>
+        <item quantity="other">Primljeno %1$d datoteka od %2$s</item>
+    </plurals>
     <string name="notif_incomplete_title">Nepotpun prijenos</string>
     <string name="notif_incomplete_text">%1$s primljen je samo djelomično — datoteka je možda oštećena</string>
     <string name="notif_action_accept">Prihvati</string>

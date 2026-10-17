@@ -26,7 +26,9 @@
     <string name="incoming_transfer">Transfer Masuk</string>
     <string name="incoming_from">Dari %1$s</string>
     <string name="file_count_single">1 file</string>
-    <string name="file_count_plural">%1$d file</string>
+        <plurals name="file_count_plural">
+        <item quantity="other">%1$d file</item>
+    </plurals>
     <string name="total_size">Ukuran total: %1$s</string>
     <string name="accept">Terima</string>
     <string name="reject">Tolak</string>
@@ -90,7 +92,9 @@
     <string name="send_title">Kirim File</string>
     <string name="send_choose_device">Pilih perangkat</string>
     <string name="send_choose_files">Pilih file untuk dikirim</string>
-    <string name="send_action">Kirim %1$d file</string>
+        <plurals name="send_action">
+        <item quantity="other">Kirim %1$d file</item>
+    </plurals>
     <string name="send_scan">Pindai jaringan</string>
     <string name="send_change">Ganti perangkat</string>
     <string name="send_to">Ke %1$s</string>
@@ -182,7 +186,9 @@
     <string name="tile_label_inactive">Penerimaan Nonaktif</string>
     <string name="tile_subtitle_active">Siap menerima file</string>
     <string name="tile_subtitle_inactive">Ketuk untuk mengaktifkan</string>
-    <string name="tile_subtitle_receiving">Menerima %1$d file\u2026</string>
+        <plurals name="tile_subtitle_receiving">
+        <item quantity="other">Menerima %1$d file\u2026</item>
+    </plurals>
     <string name="tile_label_send">Kirim File</string>
     <string name="tile_subtitle_send">Pilih perangkat dan file</string>
     <string name="notif_channel_service">Layanan latar belakang</string>
@@ -196,7 +202,9 @@
     <string name="notif_progress_title">Menerima dari %1$s</string>
     <string name="notif_progress_text">%1$d%% · %2$s / %3$s</string>
     <string name="notif_complete_title">Transfer selesai</string>
-    <string name="notif_complete_text">%1$d file diterima dari %2$s</string>
+        <plurals name="notif_complete_text">
+        <item quantity="other">%1$d file diterima dari %2$s</item>
+    </plurals>
     <string name="notif_incomplete_title">Transfer Tidak Lengkap</string>
     <string name="notif_incomplete_text">%1$s hanya diterima sebagian — file mungkin rusak</string>
     <string name="notif_action_accept">Terima</string>

@@ -26,7 +26,14 @@
     <string name="incoming_transfer">طلب استقبال</string>
     <string name="incoming_from">من %1$s</string>
     <string name="file_count_single">ملف واحد</string>
-    <string name="file_count_plural">%1$d ملفات</string>
+        <plurals name="file_count_plural">
+        <item quantity="zero">%1$d ملفات</item>
+        <item quantity="one">%1$d ملف</item>
+        <item quantity="two">%1$d ملفين</item>
+        <item quantity="few">%1$d ملفات</item>
+        <item quantity="many">%1$d ملفًا</item>
+        <item quantity="other">%1$d ملف</item>
+    </plurals>
     <string name="total_size">الحجم الإجمالي: %1$s</string>
     <string name="accept">قبول</string>
     <string name="reject">رفض</string>
@@ -90,7 +97,14 @@
     <string name="send_title">إرسال الملفات</string>
     <string name="send_choose_device">اختر جهازاً</string>
     <string name="send_choose_files">اختر الملفات للإرسال</string>
-    <string name="send_action">إرسال %1$d ملفات</string>
+        <plurals name="send_action">
+        <item quantity="zero">إرسال %1$d ملفات</item>
+        <item quantity="one">إرسال %1$d ملف</item>
+        <item quantity="two">إرسال %1$d ملفين</item>
+        <item quantity="few">إرسال %1$d ملفات</item>
+        <item quantity="many">إرسال %1$d ملفًا</item>
+        <item quantity="other">إرسال %1$d ملف</item>
+    </plurals>
     <string name="send_scan">مسح الشبكة</string>
     <string name="send_change">تغيير الجهاز</string>
     <string name="send_to">إلى %1$s</string>
@@ -182,7 +196,14 @@
     <string name="tile_label_inactive">الاستقبال معطّل</string>
     <string name="tile_subtitle_active">جاهز لاستقبال الملفات</string>
     <string name="tile_subtitle_inactive">انقر للتفعيل</string>
-    <string name="tile_subtitle_receiving">جارٍ استقبال %1$d ملفات\u2026</string>
+        <plurals name="tile_subtitle_receiving">
+        <item quantity="zero">جارٍ استقبال %1$d ملفات\u2026</item>
+        <item quantity="one">جارٍ استقبال %1$d ملف\u2026</item>
+        <item quantity="two">جارٍ استقبال %1$d ملفين\u2026</item>
+        <item quantity="few">جارٍ استقبال %1$d ملفات\u2026</item>
+        <item quantity="many">جارٍ استقبال %1$d ملفًا\u2026</item>
+        <item quantity="other">جارٍ استقبال %1$d ملف\u2026</item>
+    </plurals>
     <string name="tile_label_send">إرسال الملفات</string>
     <string name="tile_subtitle_send">اختر جهازاً وملفات</string>
     <string name="notif_channel_service">خدمة الخلفية</string>
@@ -196,7 +217,14 @@
     <string name="notif_progress_title">جارٍ الاستقبال من %1$s</string>
     <string name="notif_progress_text">%1$d%% · %2$s / %3$s</string>
     <string name="notif_complete_title">اكتمل التحويل</string>
-    <string name="notif_complete_text">تم استقبال %1$d ملفات من %2$s</string>
+        <plurals name="notif_complete_text">
+        <item quantity="zero">تم استقبال %1$d ملفات من %2$s</item>
+        <item quantity="one">تم استقبال %1$d ملف من %2$s</item>
+        <item quantity="two">تم استقبال %1$d ملفين من %2$s</item>
+        <item quantity="few">تم استقبال %1$d ملفات من %2$s</item>
+        <item quantity="many">تم استقبال %1$d ملفًا من %2$s</item>
+        <item quantity="other">تم استقبال %1$d ملف من %2$s</item>
+    </plurals>
     <string name="notif_incomplete_title">تحويل غير مكتمل</string>
     <string name="notif_incomplete_text">تم استقبال %1$s جزئياً فقط — قد يكون الملف تالفاً</string>
     <string name="notif_action_accept">قبول</string>

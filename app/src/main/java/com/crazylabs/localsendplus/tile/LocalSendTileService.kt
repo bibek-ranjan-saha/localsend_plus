@@ -55,7 +55,7 @@ class LocalSendTileService : TileService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             tile.subtitle = when {
                 !active -> getString(R.string.tile_subtitle_inactive)
-                transferCount > 0 -> getString(R.string.tile_subtitle_receiving, transferCount)
+                transferCount > 0 -> resources.getQuantityString(R.plurals.tile_subtitle_receiving, transferCount, transferCount)
                 else -> getString(R.string.tile_subtitle_active)
             }
         }

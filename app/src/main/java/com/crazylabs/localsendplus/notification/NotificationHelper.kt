@@ -159,7 +159,7 @@ object NotificationHelper {
         )
         val notif = NotificationCompat.Builder(context, CHANNEL_TRANSFERS)
             .setContentTitle(context.getString(R.string.notif_complete_title))
-            .setContentText(context.getString(R.string.notif_complete_text, fileCount, senderAlias))
+            .setContentText(context.resources.getQuantityString(R.plurals.notif_complete_text, fileCount, fileCount, senderAlias))
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(openIntent)

@@ -26,7 +26,10 @@
     <string name="incoming_transfer">Indgående overførsel</string>
     <string name="incoming_from">Fra %1$s</string>
     <string name="file_count_single">1 fil</string>
-    <string name="file_count_plural">%1$d filer</string>
+        <plurals name="file_count_plural">
+        <item quantity="one">%1$d fil</item>
+        <item quantity="other">%1$d filer</item>
+    </plurals>
     <string name="total_size">Samlet størrelse: %1$s</string>
     <string name="accept">Accepter</string>
     <string name="reject">Afvis</string>
@@ -90,7 +93,10 @@
     <string name="send_title">Send filer</string>
     <string name="send_choose_device">Vælg en enhed</string>
     <string name="send_choose_files">Vælg filer, der skal sendes</string>
-    <string name="send_action">Send %1$d fil(er)</string>
+        <plurals name="send_action">
+        <item quantity="one">Send %1$d fil</item>
+        <item quantity="other">Send %1$d filer</item>
+    </plurals>
     <string name="send_scan">Scan netværk</string>
     <string name="send_change">Skift enhed</string>
     <string name="send_to">Til %1$s</string>
@@ -182,7 +188,10 @@
     <string name="tile_label_inactive">Modtagelse fra</string>
     <string name="tile_subtitle_active">Klar til at modtage filer</string>
     <string name="tile_subtitle_inactive">Tryk for at aktivere</string>
-    <string name="tile_subtitle_receiving">Modtager %1$d fil(er)\u2026</string>
+        <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Modtager %1$d fil\u2026</item>
+        <item quantity="other">Modtager %1$d filer\u2026</item>
+    </plurals>
     <string name="tile_label_send">Send filer</string>
     <string name="tile_subtitle_send">Vælg en enhed og filer</string>
     <string name="notif_channel_service">Baggrundstjeneste</string>
@@ -196,7 +205,10 @@
     <string name="notif_progress_title">Modtager fra %1$s</string>
     <string name="notif_progress_text">%1$d%% · %2$s / %3$s</string>
     <string name="notif_complete_title">Overførsel fuldført</string>
-    <string name="notif_complete_text">%1$d fil(er) modtaget fra %2$s</string>
+        <plurals name="notif_complete_text">
+        <item quantity="one">%1$d fil modtaget fra %2$s</item>
+        <item quantity="other">%1$d filer modtaget fra %2$s</item>
+    </plurals>
     <string name="notif_incomplete_title">Ufuldstændig overførsel</string>
     <string name="notif_incomplete_text">%1$s blev kun delvist modtaget — filen kan være beskadiget</string>
     <string name="notif_action_accept">Accepter</string>

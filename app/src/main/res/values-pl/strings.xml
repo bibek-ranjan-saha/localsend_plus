@@ -26,7 +26,12 @@
     <string name="incoming_transfer">Transfer przychodzący</string>
     <string name="incoming_from">Od %1$s</string>
     <string name="file_count_single">1 plik</string>
-    <string name="file_count_plural">%1$d pliki</string>
+        <plurals name="file_count_plural">
+        <item quantity="one">%1$d plik</item>
+        <item quantity="few">%1$d pliki</item>
+        <item quantity="many">%1$d plików</item>
+        <item quantity="other">%1$d pliku</item>
+    </plurals>
     <string name="total_size">Łączny rozmiar: %1$s</string>
     <string name="accept">Akceptuj</string>
     <string name="reject">Odrzuć</string>
@@ -90,7 +95,12 @@
     <string name="send_title">Wyślij pliki</string>
     <string name="send_choose_device">Wybierz urządzenie</string>
     <string name="send_choose_files">Wybierz pliki do wysłania</string>
-    <string name="send_action">Wyślij %1$d plik(i)</string>
+        <plurals name="send_action">
+        <item quantity="one">Wyślij %1$d plik</item>
+        <item quantity="few">Wyślij %1$d pliki</item>
+        <item quantity="many">Wyślij %1$d plików</item>
+        <item quantity="other">Wyślij %1$d pliku</item>
+    </plurals>
     <string name="send_scan">Skanuj sieć</string>
     <string name="send_change">Zmień urządzenie</string>
     <string name="send_to">Do %1$s</string>
@@ -182,7 +192,12 @@
     <string name="tile_label_inactive">Odbiór wyłączony</string>
     <string name="tile_subtitle_active">Gotowy do odbioru plików</string>
     <string name="tile_subtitle_inactive">Dotknij, aby włączyć</string>
-    <string name="tile_subtitle_receiving">Odbieranie %1$d plik(i)\u2026</string>
+        <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Odbieranie %1$d pliku\u2026</item>
+        <item quantity="few">Odbieranie %1$d plików\u2026</item>
+        <item quantity="many">Odbieranie %1$d plików\u2026</item>
+        <item quantity="other">Odbieranie %1$d pliku\u2026</item>
+    </plurals>
     <string name="tile_label_send">Wyślij pliki</string>
     <string name="tile_subtitle_send">Wybierz urządzenie i pliki</string>
     <string name="notif_channel_service">Usługa w tle</string>
@@ -196,7 +211,12 @@
     <string name="notif_progress_title">Odbieranie od %1$s</string>
     <string name="notif_progress_text">%1$d%% · %2$s / %3$s</string>
     <string name="notif_complete_title">Transfer zakończony</string>
-    <string name="notif_complete_text">Odebrano %1$d plik(i) od %2$s</string>
+        <plurals name="notif_complete_text">
+        <item quantity="one">Odebrano %1$d plik od %2$s</item>
+        <item quantity="few">Odebrano %1$d pliki od %2$s</item>
+        <item quantity="many">Odebrano %1$d plików od %2$s</item>
+        <item quantity="other">Odebrano %1$d pliku od %2$s</item>
+    </plurals>
     <string name="notif_incomplete_title">Transfer niekompletny</string>
     <string name="notif_incomplete_text">%1$s odebrano tylko częściowo — plik może być uszkodzony</string>
     <string name="notif_action_accept">Akceptuj</string>

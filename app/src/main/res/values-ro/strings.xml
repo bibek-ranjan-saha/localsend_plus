@@ -26,7 +26,11 @@
     <string name="incoming_transfer">Transfer primit</string>
     <string name="incoming_from">De la %1$s</string>
     <string name="file_count_single">1 fișier</string>
-    <string name="file_count_plural">%1$d fișiere</string>
+        <plurals name="file_count_plural">
+        <item quantity="one">%1$d fișier</item>
+        <item quantity="few">%1$d fișiere</item>
+        <item quantity="other">%1$d de fișiere</item>
+    </plurals>
     <string name="total_size">Dimensiune totală: %1$s</string>
     <string name="accept">Acceptă</string>
     <string name="reject">Respinge</string>
@@ -90,7 +94,11 @@
     <string name="send_title">Trimite fișiere</string>
     <string name="send_choose_device">Alegeți un dispozitiv</string>
     <string name="send_choose_files">Alegeți fișierele de trimis</string>
-    <string name="send_action">Trimite %1$d fișier(e)</string>
+        <plurals name="send_action">
+        <item quantity="one">Trimite %1$d fișier</item>
+        <item quantity="few">Trimite %1$d fișiere</item>
+        <item quantity="other">Trimite %1$d de fișiere</item>
+    </plurals>
     <string name="send_scan">Scanează rețeaua</string>
     <string name="send_change">Schimbă dispozitivul</string>
     <string name="send_to">Către %1$s</string>
@@ -182,7 +190,11 @@
     <string name="tile_label_inactive">Recepție dezactivată</string>
     <string name="tile_subtitle_active">Gata să primească fișiere</string>
     <string name="tile_subtitle_inactive">Atingeți pentru activare</string>
-    <string name="tile_subtitle_receiving">Se primesc %1$d fișier(e)\u2026</string>
+        <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Se primesc %1$d fișier\u2026</item>
+        <item quantity="few">Se primesc %1$d fișiere\u2026</item>
+        <item quantity="other">Se primesc %1$d de fișiere\u2026</item>
+    </plurals>
     <string name="tile_label_send">Trimite fișiere</string>
     <string name="tile_subtitle_send">Alegeți un dispozitiv și fișiere</string>
     <string name="notif_channel_service">Serviciu de fundal</string>
@@ -196,7 +208,11 @@
     <string name="notif_progress_title">Se primește de la %1$s</string>
     <string name="notif_progress_text">%1$d%% · %2$s / %3$s</string>
     <string name="notif_complete_title">Transfer finalizat</string>
-    <string name="notif_complete_text">%1$d fișier(e) primite de la %2$s</string>
+        <plurals name="notif_complete_text">
+        <item quantity="one">%1$d fișier primit de la %2$s</item>
+        <item quantity="few">%1$d fișiere primite de la %2$s</item>
+        <item quantity="other">%1$d de fișiere primite de la %2$s</item>
+    </plurals>
     <string name="notif_incomplete_title">Transfer incomplet</string>
     <string name="notif_incomplete_text">%1$s a fost primit doar parțial — fișierul poate fi corupt</string>
     <string name="notif_action_accept">Acceptă</string>

@@ -26,7 +26,10 @@
     <string name="incoming_transfer">Sissetulev edastus</string>
     <string name="incoming_from">Saatja: %1$s</string>
     <string name="file_count_single">1 fail</string>
-    <string name="file_count_plural">%1$d faili</string>
+        <plurals name="file_count_plural">
+        <item quantity="one">%1$d fail</item>
+        <item quantity="other">%1$d faili</item>
+    </plurals>
     <string name="total_size">Kogusuurus: %1$s</string>
     <string name="accept">Võta vastu</string>
     <string name="reject">Keeldu</string>
@@ -90,7 +93,10 @@
     <string name="send_title">Saada failid</string>
     <string name="send_choose_device">Vali seade</string>
     <string name="send_choose_files">Vali saadetavad failid</string>
-    <string name="send_action">Saada %1$d faili</string>
+        <plurals name="send_action">
+        <item quantity="one">Saada %1$d fail</item>
+        <item quantity="other">Saada %1$d faili</item>
+    </plurals>
     <string name="send_scan">Otsi võrgust</string>
     <string name="send_change">Vaheta seadet</string>
     <string name="send_to">Saajale %1$s</string>
@@ -182,7 +188,10 @@
     <string name="tile_label_inactive">Vastuvõtt väljas</string>
     <string name="tile_subtitle_active">Valmis faile vastu võtma</string>
     <string name="tile_subtitle_inactive">Lülitamiseks puudutage</string>
-    <string name="tile_subtitle_receiving">Vastuvõtmine: %1$d faili\u2026</string>
+        <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Vastuvõtmine: %1$d fail\u2026</item>
+        <item quantity="other">Vastuvõtmine: %1$d faili\u2026</item>
+    </plurals>
     <string name="tile_label_send">Saada failid</string>
     <string name="tile_subtitle_send">Valige seade ja failid</string>
     <string name="notif_channel_service">Taustateenus</string>
@@ -196,7 +205,10 @@
     <string name="notif_progress_title">Vastuvõtmine: %1$s</string>
     <string name="notif_progress_text">%1$d%% · %2$s / %3$s</string>
     <string name="notif_complete_title">Edastus valmis</string>
-    <string name="notif_complete_text">%1$d faili vastu võetud: %2$s</string>
+        <plurals name="notif_complete_text">
+        <item quantity="one">%1$d fail vastu võetud: %2$s</item>
+        <item quantity="other">%1$d faili vastu võetud: %2$s</item>
+    </plurals>
     <string name="notif_incomplete_title">Puudulik edastus</string>
     <string name="notif_incomplete_text">%1$s võeti vastu ainult osaliselt — fail võib olla rikutud</string>
     <string name="notif_action_accept">Võta vastu</string>

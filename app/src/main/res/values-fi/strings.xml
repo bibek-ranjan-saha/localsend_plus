@@ -26,7 +26,10 @@
     <string name="incoming_transfer">Saapuva siirto</string>
     <string name="incoming_from">Lähettäjä: %1$s</string>
     <string name="file_count_single">1 tiedosto</string>
-    <string name="file_count_plural">%1$d tiedostoa</string>
+        <plurals name="file_count_plural">
+        <item quantity="one">%1$d tiedosto</item>
+        <item quantity="other">%1$d tiedostoa</item>
+    </plurals>
     <string name="total_size">Koko yhteensä: %1$s</string>
     <string name="accept">Hyväksy</string>
     <string name="reject">Hylkää</string>
@@ -90,7 +93,10 @@
     <string name="send_title">Lähetä tiedostoja</string>
     <string name="send_choose_device">Valitse laite</string>
     <string name="send_choose_files">Valitse lähetettävät tiedostot</string>
-    <string name="send_action">Lähetä %1$d tiedostoa</string>
+        <plurals name="send_action">
+        <item quantity="one">Lähetä %1$d tiedosto</item>
+        <item quantity="other">Lähetä %1$d tiedostoa</item>
+    </plurals>
     <string name="send_scan">Etsi verkosta</string>
     <string name="send_change">Vaihda laitetta</string>
     <string name="send_to">Vastaanottaja: %1$s</string>
@@ -182,7 +188,10 @@
     <string name="tile_label_inactive">Vastaanotto pois käytöstä</string>
     <string name="tile_subtitle_active">Valmis vastaanottamaan tiedostoja</string>
     <string name="tile_subtitle_inactive">Napauta ottaaksesi käyttöön</string>
-    <string name="tile_subtitle_receiving">Vastaanotetaan %1$d tiedostoa\u2026</string>
+        <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Vastaanotetaan %1$d tiedostoa\u2026</item>
+        <item quantity="other">Vastaanotetaan %1$d tiedostoa\u2026</item>
+    </plurals>
     <string name="tile_label_send">Lähetä tiedostoja</string>
     <string name="tile_subtitle_send">Valitse laite ja tiedostot</string>
     <string name="notif_channel_service">Taustapalvelu</string>
@@ -196,7 +205,10 @@
     <string name="notif_progress_title">Vastaanotetaan: %1$s</string>
     <string name="notif_progress_text">%1$d%% · %2$s / %3$s</string>
     <string name="notif_complete_title">Siirto valmis</string>
-    <string name="notif_complete_text">%1$d tiedostoa vastaanotettu: %2$s</string>
+        <plurals name="notif_complete_text">
+        <item quantity="one">%1$d tiedosto vastaanotettu: %2$s</item>
+        <item quantity="other">%1$d tiedostoa vastaanotettu: %2$s</item>
+    </plurals>
     <string name="notif_incomplete_title">Puutteellinen siirto</string>
     <string name="notif_incomplete_text">Tiedosto %1$s vastaanotettiin vain osittain — se voi olla vioittunut</string>
     <string name="notif_action_accept">Hyväksy</string>

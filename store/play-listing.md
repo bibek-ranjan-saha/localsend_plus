@@ -2,6 +2,9 @@
 
 Everything you paste into **Play Console → Grow → Store presence → Main store listing** (and the other listing fields).
 
+> This file is the English (default) listing. Translations for all 43 app languages
+> are in `listings/` — see `listings/README.md` for which file goes where.
+
 ---
 
 ## App name (max 30 characters)

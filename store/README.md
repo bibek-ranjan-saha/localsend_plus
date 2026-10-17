@@ -14,6 +14,7 @@ online.
 | `terms-and-conditions.html` | Same, styled and ready to host | Host alongside the privacy policy (optional for Play, good for users) |
 | `play-listing.md` | App name, short/full description, What's new, category, tags, asset checklist | Play Console → Grow → Store presence |
 | `play-console-answers.md` | Copy-paste answers for every "App content" questionnaire and declaration | Play Console → Policy and programmes → App content |
+| `listings/` | The store listing translated into all 43 app languages (generated — see `listings/README.md`) | Play Console → Main store listing → Manage translations |
 | `replace-placeholders.py` | Fills in your name/email/jurisdiction across the docs | Run once after editing it |
 | `README.md` | This file | — |
 

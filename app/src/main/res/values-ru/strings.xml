@@ -26,7 +26,12 @@
     <string name="incoming_transfer">Входящая передача</string>
     <string name="incoming_from">От %1$s</string>
     <string name="file_count_single">1 файл</string>
-    <string name="file_count_plural">%1$d файл(ов)</string>
+        <plurals name="file_count_plural">
+        <item quantity="one">%1$d файл</item>
+        <item quantity="few">%1$d файла</item>
+        <item quantity="many">%1$d файлов</item>
+        <item quantity="other">%1$d файла</item>
+    </plurals>
     <string name="total_size">Общий размер: %1$s</string>
     <string name="accept">Принять</string>
     <string name="reject">Отклонить</string>
@@ -90,7 +95,12 @@
     <string name="send_title">Отправить файлы</string>
     <string name="send_choose_device">Выберите устройство</string>
     <string name="send_choose_files">Выберите файлы для отправки</string>
-    <string name="send_action">Отправить: %1$d файл(ов)</string>
+        <plurals name="send_action">
+        <item quantity="one">Отправить: %1$d файл</item>
+        <item quantity="few">Отправить: %1$d файла</item>
+        <item quantity="many">Отправить: %1$d файлов</item>
+        <item quantity="other">Отправить: %1$d файла</item>
+    </plurals>
     <string name="send_scan">Сканировать сеть</string>
     <string name="send_change">Сменить устройство</string>
     <string name="send_to">Для %1$s</string>
@@ -182,7 +192,12 @@
     <string name="tile_label_inactive">Приём выключен</string>
     <string name="tile_subtitle_active">Готово к приёму файлов</string>
     <string name="tile_subtitle_inactive">Нажмите, чтобы включить</string>
-    <string name="tile_subtitle_receiving">Получение: %1$d файл(ов)\u2026</string>
+        <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Получение: %1$d файла\u2026</item>
+        <item quantity="few">Получение: %1$d файлов\u2026</item>
+        <item quantity="many">Получение: %1$d файлов\u2026</item>
+        <item quantity="other">Получение: %1$d файла\u2026</item>
+    </plurals>
     <string name="tile_label_send">Отправить файлы</string>
     <string name="tile_subtitle_send">Выберите устройство и файлы</string>
     <string name="notif_channel_service">Фоновая служба</string>
@@ -196,7 +211,12 @@
     <string name="notif_progress_title">Получение от %1$s</string>
     <string name="notif_progress_text">%1$d%% · %2$s / %3$s</string>
     <string name="notif_complete_title">Передача завершена</string>
-    <string name="notif_complete_text">Получено файлов: %1$d от %2$s</string>
+        <plurals name="notif_complete_text">
+        <item quantity="one">Получено файлов: %1$d от %2$s</item>
+        <item quantity="few">Получено файлов: %1$d от %2$s</item>
+        <item quantity="many">Получено файлов: %1$d от %2$s</item>
+        <item quantity="other">Получено файлов: %1$d от %2$s</item>
+    </plurals>
     <string name="notif_incomplete_title">Передача неполная</string>
     <string name="notif_incomplete_text">%1$s получен лишь частично — файл может быть повреждён</string>
     <string name="notif_action_accept">Принять</string>

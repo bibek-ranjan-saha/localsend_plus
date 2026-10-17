@@ -26,7 +26,12 @@
     <string name="incoming_transfer">Prichádzajúci prenos</string>
     <string name="incoming_from">Od %1$s</string>
     <string name="file_count_single">1 súbor</string>
-    <string name="file_count_plural">%1$d súbory</string>
+        <plurals name="file_count_plural">
+        <item quantity="one">%1$d súbor</item>
+        <item quantity="few">%1$d súbory</item>
+        <item quantity="many">%1$d súborov</item>
+        <item quantity="other">%1$d súboru</item>
+    </plurals>
     <string name="total_size">Celková veľkosť: %1$s</string>
     <string name="accept">Prijať</string>
     <string name="reject">Odmietnuť</string>
@@ -90,7 +95,12 @@
     <string name="send_title">Odoslať súbory</string>
     <string name="send_choose_device">Vyberte zariadenie</string>
     <string name="send_choose_files">Vyberte súbory na odoslanie</string>
-    <string name="send_action">Odoslať %1$d súbory</string>
+        <plurals name="send_action">
+        <item quantity="one">Odoslať %1$d súbor</item>
+        <item quantity="few">Odoslať %1$d súbory</item>
+        <item quantity="many">Odoslať %1$d súborov</item>
+        <item quantity="other">Odoslať %1$d súboru</item>
+    </plurals>
     <string name="send_scan">Skenovať sieť</string>
     <string name="send_change">Zmeniť zariadenie</string>
     <string name="send_to">Pre %1$s</string>
@@ -182,7 +192,12 @@
     <string name="tile_label_inactive">Príjem neaktívny</string>
     <string name="tile_subtitle_active">Pripravené na príjem súborov</string>
     <string name="tile_subtitle_inactive">Ťuknite pre zapnutie</string>
-    <string name="tile_subtitle_receiving">Prijímanie %1$d súborov\u2026</string>
+        <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Prijímanie %1$d súboru\u2026</item>
+        <item quantity="few">Prijímanie %1$d súborov\u2026</item>
+        <item quantity="many">Prijímanie %1$d súborov\u2026</item>
+        <item quantity="other">Prijímanie %1$d súboru\u2026</item>
+    </plurals>
     <string name="tile_label_send">Odoslať súbory</string>
     <string name="tile_subtitle_send">Vyberte zariadenie a súbory</string>
     <string name="notif_channel_service">Služba na pozadí</string>
@@ -196,7 +211,12 @@
     <string name="notif_progress_title">Prijímanie od %1$s</string>
     <string name="notif_progress_text">%1$d%% · %2$s / %3$s</string>
     <string name="notif_complete_title">Prenos dokončený</string>
-    <string name="notif_complete_text">%1$d súbory prijaté od %2$s</string>
+        <plurals name="notif_complete_text">
+        <item quantity="one">%1$d súbor prijatý od %2$s</item>
+        <item quantity="few">%1$d súbory prijaté od %2$s</item>
+        <item quantity="many">%1$d súborov prijatých od %2$s</item>
+        <item quantity="other">%1$d súboru prijatého od %2$s</item>
+    </plurals>
     <string name="notif_incomplete_title">Neúplný prenos</string>
     <string name="notif_incomplete_text">%1$s bol prijatý len čiastočne — súbor môže byť poškodený</string>
     <string name="notif_action_accept">Prijať</string>

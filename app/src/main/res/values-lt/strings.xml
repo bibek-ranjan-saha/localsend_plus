@@ -26,7 +26,12 @@
     <string name="incoming_transfer">Gaunamas perdavimas</string>
     <string name="incoming_from">Nuo %1$s</string>
     <string name="file_count_single">1 failas</string>
-    <string name="file_count_plural">%1$d failai</string>
+        <plurals name="file_count_plural">
+        <item quantity="one">%1$d failas</item>
+        <item quantity="few">%1$d failai</item>
+        <item quantity="many">%1$d failų</item>
+        <item quantity="other">%1$d failo</item>
+    </plurals>
     <string name="total_size">Bendras dydis: %1$s</string>
     <string name="accept">Priimti</string>
     <string name="reject">Atmesti</string>
@@ -90,7 +95,12 @@
     <string name="send_title">Siųsti failus</string>
     <string name="send_choose_device">Pasirinkite įrenginį</string>
     <string name="send_choose_files">Pasirinkite siunčiamus failus</string>
-    <string name="send_action">Siųsti %1$d failus</string>
+        <plurals name="send_action">
+        <item quantity="one">Siųsti %1$d failą</item>
+        <item quantity="few">Siųsti %1$d failus</item>
+        <item quantity="many">Siųsti %1$d failų</item>
+        <item quantity="other">Siųsti %1$d failo</item>
+    </plurals>
     <string name="send_scan">Ieškoti tinkle</string>
     <string name="send_change">Keisti įrenginį</string>
     <string name="send_to">Kam %1$s</string>
@@ -182,7 +192,12 @@
     <string name="tile_label_inactive">Priėmimas išjungtas</string>
     <string name="tile_subtitle_active">Parengta priimti failus</string>
     <string name="tile_subtitle_inactive">Palieskite, kad įjungtumėte</string>
-    <string name="tile_subtitle_receiving">Gaunama %1$d failai\u2026</string>
+        <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Gaunama %1$d failas\u2026</item>
+        <item quantity="few">Gaunama %1$d failai\u2026</item>
+        <item quantity="many">Gaunama %1$d failų\u2026</item>
+        <item quantity="other">Gaunama %1$d failo\u2026</item>
+    </plurals>
     <string name="tile_label_send">Siųsti failus</string>
     <string name="tile_subtitle_send">Pasirinkite įrenginį ir failus</string>
     <string name="notif_channel_service">Fono tarnyba</string>
@@ -196,7 +211,12 @@
     <string name="notif_progress_title">Gaunama iš %1$s</string>
     <string name="notif_progress_text">%1$d%% · %2$s / %3$s</string>
     <string name="notif_complete_title">Perdavimas baigtas</string>
-    <string name="notif_complete_text">Gauti %1$d failai iš %2$s</string>
+        <plurals name="notif_complete_text">
+        <item quantity="one">Gautas %1$d failas iš %2$s</item>
+        <item quantity="few">Gauti %1$d failai iš %2$s</item>
+        <item quantity="many">Gauta %1$d failų iš %2$s</item>
+        <item quantity="other">Gauta %1$d failo iš %2$s</item>
+    </plurals>
     <string name="notif_incomplete_title">Neužbaigtas perdavimas</string>
     <string name="notif_incomplete_text">%1$s gautas tik iš dalies — failas gali būti sugadintas</string>
     <string name="notif_action_accept">Priimti</string>

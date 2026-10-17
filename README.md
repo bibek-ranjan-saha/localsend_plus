@@ -1,0 +1,228 @@
+<p align="center">
+  <img src="app/src/main/ic_launcher-playstore.png" width="128" alt="LocalSend Plus icon">
+</p>
+
+# LocalSend Plus
+
+**Free, open-source file sharing for Android TV.** LocalSend Plus sends and receives files between your TV and any LocalSend-compatible device on the same Wi-Fi — no internet connection, no accounts, no ads, no tracking.
+
+It speaks the [LocalSend v2](https://localsend.org) protocol, so it works alongside the official LocalSend apps on Windows, macOS, Linux, iOS and Android. Files travel directly between devices on your local network and are never uploaded anywhere.
+
+LocalSend Plus is an independent client and is **not affiliated with or endorsed by the LocalSend project**.
+
+---
+
+## Quick start
+
+1. Install LocalSend Plus on your TV and a LocalSend-compatible app on the other device (phone, laptop, …).
+2. Put both on the same Wi-Fi or Ethernet network. On the TV, turn receiving on — the Home screen switch, the Quick Settings tile (phones/tablets), or the TV assistant on Android 16+.
+3. From the other device, pick the TV in its device list and send. Or on the TV, open **Send**, pick a nearby device, choose files from the built-in file manager and send.
+
+## Features
+
+**Built for the TV remote**
+
+- D-pad-first interface with clear focus, short navigation and type you can read from the couch
+- First-run onboarding, including a setup page for language, theme and accent before you start
+- Home screen with nearby devices, active transfers and recently received files
+- **Simple UI mode** — strips decorative animation and effects for older or low-power TVs
+- Dedicated 16:9 TV banner, so the launcher card shows the icon full-size, unclipped
+
+**Sending and receiving**
+
+- Automatic device discovery (UDP multicast with a subnet-scan fallback for networks that block multicast)
+- Send to a device in a few presses, with per-file progress, speed and ETA; multi-select files and folders
+- Receive mode toggle: keep listening while you watch TV; accept or decline from the on-screen dialog or straight from the notification
+- Optional auto-accept (with a warning), start-on-boot, and per-event notification toggles
+- Quick Settings tiles on phones/tablets: toggle receiving, or jump straight into the send flow
+- Voice control through the on-device assistant on Android 16+ (AppFunctions)
+
+**Built-in file manager**
+
+- Browse your storage with breadcrumbs, thumbnails and multi-select
+- Open received files, share them on, or send them to another device
+- Received files are saved to the folder you choose (app-specific external storage by default)
+
+**Make it yours**
+
+- 44 languages (English plus 43 translations)
+- Light / dark / system theme and 8 accent colours
+- Custom device name
+
+## Requirements
+
+- **Android 7.0 (API 24) or newer** — covers every Android TV / Google TV device in practice; phones and tablets work too
+- Both devices on the same local network (Wi-Fi or Ethernet). No internet connection is required
+
+## Building from source
+
+### Prerequisites
+
+- **JDK 17 or newer** (Android Studio's bundled JDK works)
+- **Android SDK** with Platform 37 (compileSdk) and matching build tools; either install via Android Studio or the `cmdline-tools`
+- `local.properties` in the project root pointing at your SDK:
+  `sdk.dir=C\:\\Users\\you\\AppData\\Local\\Android\\Sdk`
+  (Android Studio creates this file automatically when you open the project)
+
+### Build commands
+
+From the project root:
+
+```powershell
+.\gradlew.bat :app:assembleDebug      # debug APKs
+.\gradlew.bat :app:assembleRelease    # release APKs (unsigned)
+```
+
+On macOS/Linux use `./gradlew` instead. The first build may take a while and can download the Java 11 toolchain automatically.
+
+Outputs:
+
+- `app/build/outputs/apk/debug/app-<abi>-debug.apk`
+- `app/build/outputs/apk/release/app-<abi>-release-unsigned.apk`
+
+The app builds **per-ABI APKs** (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) — there is no universal APK. Release builds are **unsigned**; sign them with your own keystore before distributing (Android Studio → *Build → Generate Signed App Bundle / APK*, or `apksigner`).
+
+### Install on a TV or emulator
+
+```powershell
+adb install -r app\build\outputs\apk\debug\app-arm64-v8a-debug.apk   # real TV / box
+adb install -r app\build\outputs\apk\debug\app-x86_64-debug.apk     # emulator
+adb shell am start -n com.crazylabs.localsendplus/.MainActivity
+```
+
+After (re)installing, the stock TV launcher can keep showing a stale card; `adb shell am force-stop com.google.android.tvlauncher` makes it reload the banner immediately.
+
+### Key build facts
+
+| | |
+|---|---|
+| Application ID | `com.crazylabs.localsendplus` |
+| Version | 1.0.0 (versionCode 1) |
+| minSdk / targetSdk / compileSdk | 24 / 36 / 37 |
+| Gradle / AGP / Kotlin | 9.6.0 / 9.4.1 / 2.2.10 |
+| UI toolkit | Jetpack Compose + `androidx.tv` material |
+
+## Project layout
+
+```
+app/                        the Android app — the only module in the main build
+  src/main/java/com/crazylabs/localsendplus/
+    MainActivity.kt           single activity + hand-rolled Compose back stack
+    core/                     LocalSendCore (service locator) + LocalSendActions (shared actions)
+    data/network/             HTTP receive server, OkHttp send client, UDP discovery
+    data/transfer/            SendManager / ReceiveManager (transfer state machines)
+    data/model/               LocalSend v2 JSON models (Moshi)
+    service/                  foreground service + boot receiver
+    notification/             channels, notifications, Accept/Reject/Cancel actions
+    tile/                     Quick Settings tiles (receiving toggle, send shortcut)
+    appfunctions/             on-device assistant integration (API 36+)
+    ui/                       Compose screens: home, send, files, settings, onboarding, components, theme
+    util/                     network monitoring
+  src/main/res/               drawables, adaptive launcher icon, TV banner, locale resources (English + 43 translations)
+gradle/                     version catalog (libs.versions.toml) + wrapper
+localsend-tv/               earlier standalone prototype (classic Views + Hilt + Room) — not part of this build
+store/                      Play Store listing, legal pages and listing translations (not compiled into the app)
+```
+
+## Architecture
+
+- **Single activity, no frameworks by weight.** The back stack is a small saved list in `MainActivity.kt` (no Navigation component), collaborators are created lazily in `core/LocalSendCore.kt` (no DI), and preferences are plain `SharedPreferences` (no DataStore, no Room). This keeps cold start and memory flat on old TV hardware.
+- **Receive side** is a hand-rolled HTTP/1.1 server (`data/network/LocalSendHttpServer.kt`) with a fixed 4-thread pool and 64 KB transfer buffers. **Send side** is an OkHttp client (`data/network/LocalSendClient.kt`). Both stream files from/to disk — a multi-GB video never has to sit in RAM.
+- **`service/LocalSendService`** is a foreground service (`connectedDevice` type) that hosts the server and discovery, returns `START_STICKY`, and can optionally restart after a reboot via `service/BootReceiver.kt`.
+- **One behaviour, four entry points.** The same functions in `core/LocalSendActions.kt` back the on-screen UI, both Quick Settings tiles, the notification actions and the assistant integration, so they cannot drift apart.
+- **Appearance** lives in `ui/theme/ThemeController.kt`: theme mode, accent, language and Simple UI are one `StateFlow`, applied instantly. Language uses the platform per-app locale store, so notifications and tiles follow it too.
+
+### LocalSend v2 protocol support
+
+- Listens on **port 53317** and implements the receive API under `/api/localsend/v2/`: `GET /info`, `POST /register`, `POST /prepare-upload`, `POST /upload`, `POST /cancel`.
+- **Discovery:** announces itself to UDP multicast **224.0.0.167:53317** every 5 s; peers expire 15 s after their last announcement. When multicast is blocked (AP isolation, some routers), it falls back to scanning the subnet for `/info`.
+- **Plain HTTP only** — the protocol's HTTPS mode is not implemented.
+- Received files are verified against the sender's SHA-256 checksum when one is provided.
+- LocalSend **v1 (pre-2.0) clients are not supported**.
+
+## Localisation
+
+The app ships in **44 languages** — English plus 43 translations: `ar, be, bn, ca, cs, da, de, el, es, et, fa, fi, fr, gl, he, hi, hr, hu, id, it, ja, ko, lt, lv, mk, ms, nb, nl, pl, pt, pt-BR, ro, ru, sk, sl, sr, sv, th, tr, uk, vi, zh-CN, zh-TW`.
+
+When adding or changing a language, keep these four places in sync:
+
+1. `app/src/main/res/values-<code>/strings.xml`
+2. `localeFilters` in `app/build.gradle.kts`
+3. `app/src/main/res/xml/locales_config.xml` (the system *App language* screen on Android 13+)
+4. `ui/settings/Languages.kt` (in-app language picker)
+
+Count-based strings are Android **plurals** with the correct categories per language (for example Russian "1 файл" / "3 файла" / "5 файлов"), so nothing reads like "1 file(s)".
+
+The Play Store listing is translated for every language too — see `store/listings/` (generated by `store/listings/build/build.py`, needs Python 3).
+
+## Privacy and permissions
+
+The app collects nothing: no accounts, no sign-in, no ads, no analytics, no crash reporting. Transfers stay on your local network. The Play Console data-safety answers that back this up are in `store/play-console-answers.md`.
+
+| Permission | Why it is needed |
+|---|---|
+| `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE` | find nearby devices and transfer files over the local network |
+| `CHANGE_WIFI_MULTICAST_STATE` | receive UDP multicast announcements on Wi-Fi — without a multicast lock, discovery silently stops when the screen sleeps |
+| `READ_EXTERNAL_STORAGE` (≤ API 32), `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` / `READ_MEDIA_AUDIO` (33+) | choose the files you want to send |
+| `WRITE_EXTERNAL_STORAGE` (≤ API 28), `MANAGE_EXTERNAL_STORAGE` | browse storage freely and save incoming files to the folder you pick ("All files access", since the app is a file manager) |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE` | keep receiving while the app is in the background (a persistent notification is shown while receiving) |
+| `RECEIVE_BOOT_COMPLETED` | the optional "start on boot" setting |
+| `POST_NOTIFICATIONS` | transfer notifications with Accept / Reject / Cancel actions |
+| `EXECUTE_APP_FUNCTIONS` | on-device assistant control (Android 16+) |
+
+## Store and legal assets
+
+Everything needed to publish the app lives in `store/` and is **not compiled into the app**:
+
+| Item | Purpose |
+|---|---|
+| `store/README.md` | step-by-step: fill placeholders, host the privacy policy, complete Play Console |
+| `store/play-listing.md` | English listing copy — name, short/full description, What's new, categorisation |
+| `store/listings/` | the listing translated into all 43 languages, ready per Play language code |
+| `store/play-console-answers.md` | copy-paste answers for every Play Console questionnaire (data safety, content rating, …) |
+| `store/privacy-policy.md` / `.html` | privacy policy source and a styled page to host |
+| `store/terms-and-conditions.md` / `.html` | terms & conditions |
+| `store/replace-placeholders.py` | fills developer name / contact email / jurisdiction across the docs |
+
+## Development notes
+
+### Troubleshooting the build
+
+A few Gradle/AGP 9 rough edges show up as corrupted build state after interrupted builds. From the project root:
+
+```powershell
+.\gradlew.bat --stop        # release locked daemons first, then rerun the build
+```
+
+If a build fails with stale-state errors, deleting the offending intermediate directory usually fixes it:
+
+| Symptom | Delete & retry |
+|---|---|
+| `packageDebug` throws `NoSuchFileException` | `app\build\intermediates\linked_resources_binary_format` |
+| R.jar locked / stale R class | `app\build\intermediates\compile_and_runtime_r_class_jar` |
+| KSP fails with a corrupted cache | `app\build\kspCaches` |
+
+Use `Remove-Item -Recurse -Force <path>` in PowerShell. A full `.\gradlew.bat clean` also works but takes much longer.
+
+### Emulator tips
+
+- A 720p Android TV AVD (API 24+) is enough for day-to-day UI work; the x86/x86_64 debug APKs install directly.
+- There is no Quick Settings shade on TV — tiles are for phones/tablets.
+- The AppFunctions (assistant) integration only exists on Android 16+ (API 36+) devices and emulators.
+
+## Limitations
+
+- Plain HTTP on the LAN only — the protocol's HTTPS mode is not implemented, so peers configured to require HTTPS cannot connect.
+- LocalSend v1 (pre-2.0) clients are not supported.
+- No cloud, no internet transfer — by design, not a bug.
+
+## Credits
+
+- The [LocalSend](https://localsend.org) project — for the open [LocalSend protocol](https://github.com/localsend/localsend) this app implements.
+- Open-source libraries: AndroidX / Jetpack Compose, `androidx.tv` material, Kotlin & Kotlin Coroutines, Moshi, OkHttp (mostly Apache License 2.0). The full list is shown in the app under **Settings → About → Open source licences**.
+
+## License
+
+[MIT](LICENSE) © 2026 Bibek Ranjan Saha.
+
+Third-party libraries remain under their own licenses (mostly Apache License 2.0). "LocalSend" refers to the protocol and project by the LocalSend developers; this app is an independent client.

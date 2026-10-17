@@ -26,7 +26,10 @@
     <string name="incoming_transfer">Bejövő átvitel</string>
     <string name="incoming_from">Feladó: %1$s</string>
     <string name="file_count_single">1 fájl</string>
-    <string name="file_count_plural">%1$d fájl</string>
+        <plurals name="file_count_plural">
+        <item quantity="one">%1$d fájl</item>
+        <item quantity="other">%1$d fájl</item>
+    </plurals>
     <string name="total_size">Teljes méret: %1$s</string>
     <string name="accept">Elfogadás</string>
     <string name="reject">Elutasítás</string>
@@ -90,7 +93,10 @@
     <string name="send_title">Fájlok küldése</string>
     <string name="send_choose_device">Válasszon eszközt</string>
     <string name="send_choose_files">Válassza ki a küldendő fájlokat</string>
-    <string name="send_action">%1$d fájl küldése</string>
+        <plurals name="send_action">
+        <item quantity="one">%1$d fájl küldése</item>
+        <item quantity="other">%1$d fájl küldése</item>
+    </plurals>
     <string name="send_scan">Hálózat keresése</string>
     <string name="send_change">Eszköz módosítása</string>
     <string name="send_to">Címzett: %1$s</string>
@@ -182,7 +188,10 @@
     <string name="tile_label_inactive">Fogadás kikapcsolva</string>
     <string name="tile_subtitle_active">Kész a fájlok fogadására</string>
     <string name="tile_subtitle_inactive">Koppintson a bekapcsoláshoz</string>
-    <string name="tile_subtitle_receiving">%1$d fájl fogadása\u2026</string>
+        <plurals name="tile_subtitle_receiving">
+        <item quantity="one">%1$d fájl fogadása\u2026</item>
+        <item quantity="other">%1$d fájl fogadása\u2026</item>
+    </plurals>
     <string name="tile_label_send">Fájlok küldése</string>
     <string name="tile_subtitle_send">Válasszon eszközt és fájlokat</string>
     <string name="notif_channel_service">Háttérszolgáltatás</string>
@@ -196,7 +205,10 @@
     <string name="notif_progress_title">Fogadás innen: %1$s</string>
     <string name="notif_progress_text">%1$d%% · %2$s / %3$s</string>
     <string name="notif_complete_title">Átvitel kész</string>
-    <string name="notif_complete_text">%1$d fájl megérkezett innen: %2$s</string>
+        <plurals name="notif_complete_text">
+        <item quantity="one">%1$d fájl megérkezett innen: %2$s</item>
+        <item quantity="other">%1$d fájl megérkezett innen: %2$s</item>
+    </plurals>
     <string name="notif_incomplete_title">Hiányos átvitel</string>
     <string name="notif_incomplete_text">A(z) %1$s csak részben érkezett meg — a fájl sérült lehet</string>
     <string name="notif_action_accept">Elfogadás</string>

@@ -728,9 +728,12 @@ private fun NavRow(
 /**
  * A scrollable reading overlay for the legal texts and the FAQ.
  *
- * Each paragraph is its own focus target, so the remote walks down the text
- * and the list keeps the focused line in view — reading a long document works
- * with nothing but a D-pad. A paragraph with two lines renders its first line
+ * The overlay opens with the Close button focused: it is the only action and
+ * it is visible at once, so one OK press dismisses — no hunting for focus in
+ * the text. Pressing Up moves into the document; each paragraph is its own
+ * focus target and carries the same focus cue as every other control (outside
+ * ring + tint), so the remote walks down the text visibly and the list keeps
+ * the focused line in view. A paragraph with two lines renders its first line
  * as a heading, which is what turns the FAQ string into questions with
  * answers. Back and Close both dismiss.
  */
@@ -743,8 +746,8 @@ private fun AboutTextOverlay(
 ) {
     val colors = AppTheme.colors
     val paragraphs = remember(body) { body.split("\n\n") }
-    val firstFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
+    val closeFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { closeFocus.requestFocus() } }
     BackHandler { onDismiss() }
 
     Box(
@@ -768,20 +771,19 @@ private fun AboutTextOverlay(
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    itemsIndexed(paragraphs) { i, paragraph ->
-                        AboutParagraph(
-                            text = paragraph,
-                            modifier = if (i == 0) Modifier.focusRequester(firstFocus) else Modifier,
-                        )
+                    itemsIndexed(paragraphs) { _, paragraph ->
+                        AboutParagraph(text = paragraph)
                     }
                 }
 
                 Spacer(Modifier.height(16.dp))
                 TvButton(
                     label = stringResource(R.string.close),
-                    fillWidth = true,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .focusRequester(closeFocus),
                     onClick = onDismiss,
                 )
             }
@@ -789,37 +791,62 @@ private fun AboutTextOverlay(
     }
 }
 
-/** One block of reading text; focusable so the remote can scroll the page. */
+/**
+ * One block of reading text; focusable so the remote can scroll the page.
+ *
+ * Focus looks like focus everywhere else: an outside ring plus a tint shift on
+ * the block, so the user always knows which paragraph they are on instead of
+ * walking through unlit text.
+ */
 @Composable
-private fun AboutParagraph(text: String, modifier: Modifier = Modifier) {
+private fun AboutParagraph(text: String) {
     val colors = AppTheme.colors
     val lines = remember(text) { text.split("\n") }
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .focusable(),
+    var focused by remember { mutableStateOf(false) }
+    val tint by animateColorAsState(
+        targetValue = if (focused) lerp(colors.card, colors.accent, 0.12f) else Color.Transparent,
+        animationSpec = tween(180),
+        label = "aboutParagraphTint",
+    )
+    val cornerRadius = 10.dp
+    TvFocusFrame(
+        focused = focused,
+        cornerRadius = cornerRadius,
+        ringColor = colors.accent,
     ) {
-        if (lines.size > 1) {
-            Text(
-                text = lines.first(),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.textPrimary,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = lines.drop(1).joinToString("\n"),
-                fontSize = 14.sp,
-                lineHeight = 21.sp,
-                color = colors.textSecondary,
-            )
-        } else {
-            Text(
-                text = text,
-                fontSize = 14.sp,
-                lineHeight = 21.sp,
-                color = colors.textSecondary,
-            )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(tint, RoundedCornerShape(cornerRadius))
+                // onFocusChanged must sit BEFORE focusable() to observe the
+                // target it creates — the other way round nothing is reported
+                // and the ring/tint never light up.
+                .onFocusChanged { focused = it.isFocused }
+                .focusable()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            if (lines.size > 1) {
+                Text(
+                    text = lines.first(),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.textPrimary,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = lines.drop(1).joinToString("\n"),
+                    fontSize = 14.sp,
+                    lineHeight = 21.sp,
+                    color = colors.textSecondary,
+                )
+            } else {
+                Text(
+                    text = text,
+                    fontSize = 14.sp,
+                    lineHeight = 21.sp,
+                    color = colors.textSecondary,
+                )
+            }
         }
     }
 }
