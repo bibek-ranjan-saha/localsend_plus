@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Describes this app to on-device AI agents (AppFunctions, API 36+).
+    The description tells the agent what the app is for; individual function
+    descriptions come from the KDoc on the AppFunction methods.
+-->
+<AppFunctionAppMetadata xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions"
+    appfn:description="LocalSend Plus turns this Android TV into a receiver and sender for files over the local network. It can turn receiving on or off, report status, list and browse received files, and send a received file to another device — all without opening the app."
+    appfn:displayDescription="@string/appfn_app_metadata_desc" />

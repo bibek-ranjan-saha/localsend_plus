@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Base TV theme. windowBackground matches the dark palette's background
+        (#0B0D17) so there is zero white-flash on launch, even on very old slow
+        TV hardware. The in-app theme (light/dark + accent) is applied by
+        LocalSendPlusTheme on top of this.
+    -->
+    <style name="Theme.LocalSendPlus" parent="@style/Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">#0B0D17</item>
+        <item name="android:colorPrimary">#5865F2</item>
+        <item name="android:colorAccent">#5865F2</item>
+        <item name="android:textColorPrimary">#F7F8FF</item>
+        <item name="android:textColorSecondary">#AEB5D6</item>
+        <!-- Remove title bar entirely -->
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <!-- Prevent white flash on cold start -->
+        <item name="android:windowIsTranslucent">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+</resources>

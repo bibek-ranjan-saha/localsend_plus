@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Paths this app may hand out as content:// URIs. The provider is not exported
+    and only grants per-URI read permission, so exposing the shared storage root
+    is what lets the TV's own player open a file the user picked in the manager.
+-->
+<paths>
+    <!-- Whole shared storage: the file manager can browse anywhere readable -->
+    <external-path name="external" path="." />
+    <!-- App-specific external dir (default receive location on scoped storage) -->
+    <external-files-path name="app_external" path="." />
+    <!-- App-internal files, used when no external storage is available -->
+    <files-path name="internal" path="." />
+    <!-- Cache, used for partial downloads -->
+    <cache-path name="cache" path="." />
+</paths>

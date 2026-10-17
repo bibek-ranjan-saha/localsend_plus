@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    LocalSend Plus only ever talks to devices on the local network, over plain
+    HTTP on port 53317 — the protocol has no TLS by design (self-signed certs
+    are optional and off here). Peers can appear on any RFC-1918 address, so
+    the only correct setting is to permit cleartext globally.
+
+    Note: <domain> entries cannot express IP ranges or CIDR blocks, which is
+    why the previous per-subnet rules never matched and were removed.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

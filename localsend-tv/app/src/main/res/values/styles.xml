@@ -1,0 +1,81 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base TV Theme - Netflix-inspired dark premium look -->
+    <style name="Theme.LocalSendTV" parent="@style/Theme.Leanback">
+        <item name="android:windowBackground">@color/bg_primary</item>
+        <item name="android:colorPrimary">@color/accent_primary</item>
+        <item name="android:colorAccent">@color/accent_secondary</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="android:colorBackground">@color/bg_primary</item>
+        <item name="android:windowAnimationStyle">@style/WindowAnimation.Slide</item>
+    </style>
+
+    <!-- Dialog overlay theme -->
+    <style name="Theme.LocalSendTV.Dialog" parent="Theme.LocalSendTV">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@color/transparent_bg</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.7</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+
+    <!-- TV Button Style - large, high contrast -->
+    <style name="Widget.LocalSendTV.Button" parent="Widget.AppCompat.Button">
+        <item name="android:minHeight">72dp</item>
+        <item name="android:minWidth">240dp</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:background">@drawable/btn_tv_selector</item>
+        <item name="android:focusable">true</item>
+        <item name="android:paddingStart">32dp</item>
+        <item name="android:paddingEnd">32dp</item>
+    </style>
+
+    <!-- Accept button - green -->
+    <style name="Widget.LocalSendTV.Button.Accept" parent="Widget.LocalSendTV.Button">
+        <item name="android:background">@drawable/btn_accept_selector</item>
+    </style>
+
+    <!-- Reject button - red -->
+    <style name="Widget.LocalSendTV.Button.Reject" parent="Widget.LocalSendTV.Button">
+        <item name="android:background">@drawable/btn_reject_selector</item>
+    </style>
+
+    <!-- TV Card Style -->
+    <style name="Widget.LocalSendTV.Card">
+        <item name="android:background">@color/bg_card</item>
+        <item name="android:padding">16dp</item>
+        <item name="android:focusable">true</item>
+        <item name="android:stateListAnimator">@animator/card_focus_animator</item>
+    </style>
+
+    <!-- Section Header Text -->
+    <style name="TextAppearance.LocalSendTV.SectionHeader">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.05</item>
+    </style>
+
+    <!-- Status Text -->
+    <style name="TextAppearance.LocalSendTV.Status">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+
+    <!-- Progress bar -->
+    <style name="Widget.LocalSendTV.ProgressBar" parent="android:Widget.ProgressBar.Horizontal">
+        <item name="android:progressDrawable">@drawable/progress_bar_track</item>
+        <item name="android:minHeight">8dp</item>
+    </style>
+
+    <!-- Slide animations -->
+    <style name="WindowAnimation.Slide" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/slide_in_right</item>
+        <item name="android:activityOpenExitAnimation">@anim/slide_out_left</item>
+        <item name="android:activityCloseEnterAnimation">@anim/slide_in_left</item>
+        <item name="android:activityCloseExitAnimation">@anim/slide_out_right</item>
+    </style>
+</resources>

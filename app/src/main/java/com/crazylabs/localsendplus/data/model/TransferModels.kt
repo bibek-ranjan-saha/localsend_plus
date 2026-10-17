@@ -1,0 +1,54 @@
+package com.crazylabs.localsendplus.data.model
+
+/** Direction of a transfer, used to label UI and notifications. */
+enum class TransferDirection { RECEIVING, SENDING }
+
+enum class TransferStatus {
+    PENDING,      // awaiting user confirmation (receive) or peer response (send)
+    IN_PROGRESS,
+    COMPLETED,
+    INCOMPLETE,   // connection closed before all bytes arrived
+    FAILED,
+    CANCELLED,
+}
+
+/** Per-file progress, kept cheap: plain immutable data, recomputed on change. */
+data class FileTransferState(
+    val fileId: String,
+    val fileName: String,
+    val fileType: String,
+    val totalBytes: Long,
+    val receivedBytes: Long = 0L,
+    val status: TransferStatus = TransferStatus.PENDING,
+    val localPath: String? = null,
+    val checksumVerified: Boolean = false,
+    val error: String? = null,
+) {
+    val progress: Float
+        get() = if (totalBytes > 0) receivedBytes.toFloat() / totalBytes.toFloat() else 0f
+    val progressPercent: Int get() = (progress * 100).toInt()
+}
+
+/** A single transfer session (one peer, one or more files). */
+data class TransferSession(
+    val sessionId: String,
+    val direction: TransferDirection,
+    val peerAlias: String,
+    val peerIp: String,
+    val files: Map<String, FileTransferState>,
+    val startedAt: Long = System.currentTimeMillis(),
+    val status: TransferStatus = TransferStatus.PENDING,
+) {
+    val totalBytes: Long get() = files.values.sumOf { it.totalBytes }
+    val transferredBytes: Long get() = files.values.sumOf { it.receivedBytes }
+    val progressPercent: Int
+        get() = if (totalBytes > 0) ((transferredBytes * 100) / totalBytes).toInt() else 0
+    val fileCount: Int get() = files.size
+}
+
+fun formatBytes(bytes: Long): String = when {
+    bytes < 1024 -> "$bytes B"
+    bytes < 1024 * 1024 -> "${bytes / 1024} KB"
+    bytes < 1024L * 1024 * 1024 -> String.format("%.1f MB", bytes / (1024.0 * 1024.0))
+    else -> String.format("%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
+}

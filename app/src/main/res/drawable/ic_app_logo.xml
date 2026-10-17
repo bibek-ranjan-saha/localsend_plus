@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The app's logo, converted from localsend_plus_foreground.svg.
+
+    Segmented transfer ring + core (teal gradient) with the plus badge. Kept as
+    a vector so it stays crisp on any TV, and used everywhere the old generic
+    star glyph used to be (nav rail, onboarding).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="432dp"
+    android:height="432dp"
+    android:viewportWidth="432"
+    android:viewportHeight="432">
+
+    <!-- Segmented transfer ring (one path, many subpaths — round caps kept). -->
+    <path
+        android:pathData="M164,71 A103,103 0,0,1 226,71 M278,99 A103,103 0,0,1 309,151 M319,204 A103,103 0,0,1 315,232 M251,303 A103,103 0,0,1 226,311 M165,309 A103,103 0,0,1 119,282 M76,232 A103,103 0,0,1 72,204 M82,151 A103,103 0,0,1 113,99"
+        android:strokeWidth="29"
+        android:strokeLineCap="round"
+        android:fillColor="@android:color/transparent">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="92"
+                android:startY="74"
+                android:endX="322"
+                android:endY="350">
+                <item android:offset="0" android:color="#63F5D9" />
+                <item android:offset="0.55" android:color="#18E6C5" />
+                <item android:offset="1" android:color="#00BFAE" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Core disc. -->
+    <path
+        android:pathData="M138,190 a57,57 0 1,0 114,0 a57,57 0 1,0 -114,0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="92"
+                android:startY="74"
+                android:endX="322"
+                android:endY="350">
+                <item android:offset="0" android:color="#63F5D9" />
+                <item android:offset="0.55" android:color="#18E6C5" />
+                <item android:offset="1" android:color="#00BFAE" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Plus badge. -->
+    <path
+        android:pathData="M260,303 a54,54 0 1,0 108,0 a54,54 0 1,0 -108,0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="284"
+                android:startY="286"
+                android:endX="360"
+                android:endY="365">
+                <item android:offset="0" android:color="#12E4B4" />
+                <item android:offset="1" android:color="#009F91" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M314,280 V326 M291,303 H337"
+        android:strokeWidth="13"
+        android:strokeLineCap="round"
+        android:strokeColor="#FFFFFF"
+        android:fillColor="@android:color/transparent" />
+</vector>

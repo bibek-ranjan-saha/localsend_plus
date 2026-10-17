@@ -1,0 +1,69 @@
+package com.crazylabs.localsendplus.core
+
+import android.content.Context
+import com.crazylabs.localsendplus.data.SettingsStore
+import com.crazylabs.localsendplus.data.network.DiscoveryManager
+import com.crazylabs.localsendplus.data.network.LocalSendClient
+import com.crazylabs.localsendplus.data.network.LocalSendHttpServer
+import com.crazylabs.localsendplus.data.transfer.ReceiveManager
+import com.crazylabs.localsendplus.data.transfer.SendManager
+import com.squareup.moshi.Moshi
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Tiny hand-rolled service locator.
+ *
+ * The app has no DI framework on purpose — Hilt/Dagger add build time and a few
+ * hundred KB of runtime to every install, which is wasteful for a receiver that
+ * only needs one of each collaborator. Components live for the process lifetime
+ * and are created once, lazily, on first [init].
+ */
+object LocalSendCore {
+
+    private val initialized = AtomicBoolean(false)
+
+    lateinit var settings: SettingsStore
+        private set
+    lateinit var moshi: Moshi
+        private set
+    lateinit var client: LocalSendClient
+        private set
+    lateinit var receive: ReceiveManager
+        private set
+    lateinit var send: SendManager
+        private set
+    lateinit var discovery: DiscoveryManager
+        private set
+    lateinit var server: LocalSendHttpServer
+        private set
+
+    val isReady: Boolean get() = initialized.get()
+
+    /** Idempotent. Safe to call from Application and from the Service. */
+    fun init(context: Context) {
+        if (initialized.getAndSet(true)) return
+        val app = context.applicationContext
+
+        settings = SettingsStore(app)
+        moshi = Moshi.Builder().build()
+        client = LocalSendClient(moshi)
+        receive = ReceiveManager(app, settings)
+        send = SendManager(settings, client)
+        discovery = DiscoveryManager(moshi, { settings.deviceInfo() }, app)
+        server = LocalSendHttpServer(moshi, receive)
+    }
+
+    /** Begin listening for incoming transfers and announcing our presence. */
+    fun start() {
+        if (!initialized.get()) return
+        server.start()
+        discovery.start()
+    }
+
+    /** Stop all networking. Cheap to call repeatedly. */
+    fun stop() {
+        if (!initialized.get()) return
+        server.stop()
+        discovery.stop()
+    }
+}

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    TV banner (320x180, 16:9).
+
+    The Android TV launcher renders app cards as 16:9 banners with a cover-fit
+    scale and then zooms the card on focus. The old setup pointed android:banner
+    at the square launcher icon, so the launcher scaled it to cover the 16:9
+    card and cropped the top and bottom - the logo looked "clipped" when focused.
+
+    This banner is already 16:9 and keeps the logo inside the safe centre area
+    (>=30px margins on every side), so the focus zoom never cuts into it.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- Full-bleed background: same dark tone as the launcher icon (#2A2727). -->
+    <path
+        android:pathData="M0,0h320v180h-320z"
+        android:fillColor="#2A2727" />
+
+    <!-- Logo, scaled from the 432-unit ic_app_logo space and centred. -->
+    <group
+        android:scaleX="0.42"
+        android:scaleY="0.42"
+        android:translateX="66.34"
+        android:translateY="-0.405">
+
+        <!-- Segmented transfer ring. -->
+        <path
+            android:pathData="M164,71 A103,103 0,0,1 226,71 M278,99 A103,103 0,0,1 309,151 M319,204 A103,103 0,0,1 315,232 M251,303 A103,103 0,0,1 226,311 M165,309 A103,103 0,0,1 119,282 M76,232 A103,103 0,0,1 72,204 M82,151 A103,103 0,0,1 113,99"
+            android:strokeWidth="29"
+            android:strokeLineCap="round"
+            android:fillColor="@android:color/transparent">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="92"
+                    android:startY="74"
+                    android:endX="322"
+                    android:endY="350">
+                    <item android:offset="0" android:color="#63F5D9" />
+                    <item android:offset="0.55" android:color="#18E6C5" />
+                    <item android:offset="1" android:color="#00BFAE" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Core disc. -->
+        <path
+            android:pathData="M138,190 a57,57 0 1,0 114,0 a57,57 0 1,0 -114,0">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="92"
+                    android:startY="74"
+                    android:endX="322"
+                    android:endY="350">
+                    <item android:offset="0" android:color="#63F5D9" />
+                    <item android:offset="0.55" android:color="#18E6C5" />
+                    <item android:offset="1" android:color="#00BFAE" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Plus badge. -->
+        <path
+            android:pathData="M260,303 a54,54 0 1,0 108,0 a54,54 0 1,0 -108,0">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="284"
+                    android:startY="286"
+                    android:endX="360"
+                    android:endY="365">
+                    <item android:offset="0" android:color="#12E4B4" />
+                    <item android:offset="1" android:color="#009F91" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:pathData="M314,280 V326 M291,303 H337"
+            android:strokeWidth="13"
+            android:strokeLineCap="round"
+            android:strokeColor="#FFFFFF"
+            android:fillColor="@android:color/transparent" />
+    </group>
+</vector>
