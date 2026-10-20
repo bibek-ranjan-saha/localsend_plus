@@ -26,15 +26,15 @@ Send and receive files over your Wi-Fi — offline, private, no accounts, no ads
 ## Full description (max 4000 characters)
 
 ```
-LocalSend Plus is a free, open-source file sharing app for Android TV. It sends and receives files between devices on your own Wi-Fi network — no internet, no accounts, no ads, no tracking.
+LocalSend Plus is a free, open-source file sharing app for Android TV. It sends and receives files between devices on your own Wi-Fi network — no internet for transfers, no accounts, and no ads. Firebase collects limited app-use and diagnostic data as explained in the privacy policy.
 
-Built for the big screen: every screen is designed for a TV remote, with clear focus, smooth navigation and text you can read from the couch. It also works on phones and tablets.
+Built for the big screen: every screen is designed for a TV remote, with clear focus, smooth navigation and text you can read from the couch. Use the original LocalSend app on phones or computers to transfer files with your TV.
 
 WHY LOCALSEND PLUS
 • Completely free — no ads, no subscriptions, no in-app purchases
 • Private by design — files travel directly between devices on your local network; nothing is uploaded to any server
 • Works offline — no internet connection required
-• Open source — no analytics, no tracking, no telemetry
+• Open source — no ads; limited Firebase usage and diagnostic reporting is disclosed in the privacy policy
 
 SHARE FILES IN SECONDS
 1. Open the app on both devices — your TV and any LocalSend-compatible device on the same Wi-Fi.
@@ -59,7 +59,7 @@ MAKE IT YOURS
 • Simple UI mode — fewer animations and effects, for older or low-power TVs
 
 PRIVACY FIRST
-No account. No sign-in. No cloud. Transfers stay on your local network and never touch the internet. The app collects no personal data and contains no advertising or analytics SDKs.
+No account. No sign-in. No cloud file storage. Transfers stay on your local network and never touch the internet. Firebase Analytics, Crashlytics, and Performance Monitoring collect limited app-use and technical diagnostic data; see the privacy policy for details. No advertising SDKs are used.
 
 INDEPENDENT CLIENT
 LocalSend Plus is an independent, open-source client for the LocalSend v2 protocol. It is not affiliated with or endorsed by the LocalSend project.
@@ -72,7 +72,7 @@ Free and open source. Install it, connect to the same Wi-Fi, and send.
 ## What's new (max 500 characters)
 
 ```
-First release! • LocalSend v2 compatible file transfer • TV-first interface built for the remote • Quick Settings tile and TV assistant support • 45 languages, light & dark theme, 8 accent colours • Built-in file manager • Simple UI mode for low-power TVs • Free, open source, no ads, no tracking
+First release! • LocalSend v2 compatible file transfer • TV-first interface built for the remote • Quick Settings tile and TV assistant support • 45 languages, light & dark theme, 8 accent colours • Built-in file manager • Simple UI mode for low-power TVs • Free, open source, no ads
 ```
 
 *(≈300 characters.)*
@@ -92,7 +92,6 @@ First release! • LocalSend v2 compatible file transfer • TV-first interface 
 - **App icon:** 512×512 PNG (32-bit, no transparency).
 - **Feature graphic:** 1024×500 PNG.
 - **TV banner:** 320×180 PNG — **required** for the Android TV form factor.
-- **Phone screenshots:** 2–8, 16:9 or 9:16, min 320px.
 - **TV screenshots:** several at 1920×1080 (Home, Send, file picker, Settings are good candidates).
 - **Promo video:** optional YouTube link.
 

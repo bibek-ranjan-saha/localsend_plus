@@ -284,7 +284,7 @@ WAAROM LOCALSEND PLUS
 • Volledig gratis — geen advertenties, abonnementen of in-app aankopen
 • Privacy by design — bestanden gaan rechtstreeks tussen apparaten op je lokale netwerk; niets wordt naar een server geüpload
 • Werkt offline — geen internetverbinding nodig
-• Open source — geen analytics, tracking of telemetrie
+• Open source — geen advertenties; beperkt Firebase-gebruik en diagnostiek staan in het privacybeleid
 
 VERSTUUR BESTANDEN IN SECONDEN
 1. Open de app op beide apparaten — je tv en elk LocalSend-compatibel apparaat op hetzelfde Wi-Fi.
@@ -309,7 +309,7 @@ MAAK HET VAN JOU
 • Eenvoudige interface — minder animaties voor oudere of zwakke tv's
 
 PRIVACY VOOROP
-Geen account. Geen inloggen. Geen cloud. Overdrachten blijven op je lokale netwerk en raken nooit het internet. De app verzamelt geen persoonlijke gegevens en bevat geen advertentie- of analytics-SDK's.
+Geen account. Geen inloggen. Geen cloudopslag voor bestanden. Overdrachten blijven op je lokale netwerk en raken nooit het internet. Firebase Analytics, Crashlytics en Performance Monitoring verzamelen beperkte gebruiks- en technische diagnostische gegevens; zie het privacybeleid. Er worden geen advertenties getoond.
 
 ONAFHANKELIJKE CLIENT
 LocalSend Plus is een onafhankelijke open-source client voor het LocalSend v2-protocol. Het is niet verbonden met of goedgekeurd door het LocalSend-project.

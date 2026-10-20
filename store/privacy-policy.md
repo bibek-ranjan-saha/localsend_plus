@@ -1,20 +1,25 @@
 # Privacy Policy — LocalSend Plus
 
-**Last updated: 17 October 2026**
+**Last updated: 19 October 2026**
 
-LocalSend Plus is developed and published by **[[DEVELOPER_NAME]]** ("we", "us"). This policy explains what the app does — and does not do — with your information. It applies to the LocalSend Plus app for Android TV, phones and tablets.
+LocalSend Plus is developed and published by **[[DEVELOPER_NAME]]** ("we", "us"). This policy explains what the app does — and does not do — with your information. It applies to the LocalSend Plus app for Android TV.
 
-> **In short:** LocalSend Plus collects nothing, tracks nothing and sends nothing to us. Files you transfer go directly between your devices on your own Wi-Fi network. There are no accounts, no ads, no analytics and no cloud.
+> **In short:** Files you transfer go directly between your devices on your own Wi-Fi network. The app has no advertising. Firebase Analytics records app-use events (such as screens opened and send/receive actions); Crashlytics and Performance Monitoring provide crash and performance diagnostics. These Firebase services send limited technical and usage data to Google so we can understand and improve the app.
+
+## About LocalSend Plus and LocalSend compatibility
+
+LocalSend Plus is an Android TV file sharing app that implements the open LocalSend v2 protocol. It is designed to work with the original LocalSend app and other compatible clients, transferring files directly between devices on the same Wi-Fi or local network. Benefits include a TV remote-friendly interface, a built-in file manager, optional background receiving, and multiple language and appearance options. LocalSend Plus is an independent project and is not the official LocalSend app or affiliated with the original LocalSend project.
 
 ## 1. Information we collect
 
-**We collect no personal data. None.**
+We do not ask for an account and do not collect file contents or transfer data on our servers. Firebase Analytics, Crashlytics, and Performance Monitoring collect app-use events and limited technical diagnostics.
 
 - No account or sign-in is required.
-- No analytics, telemetry or crash reporting is included.
-- No advertising or tracking SDKs are included.
-- No device identifiers, contacts, location or usage data are collected or transmitted to us or to anyone else.
-- We have no servers that receive data from the app.
+- App-use events may include screens opened, onboarding completion, transfer actions and outcomes, permission results, and changes to appearance preferences. These events do not include file names, file contents, peer names, or IP addresses.
+- Crash reports and app performance diagnostics may be collected and sent to Google Firebase. These can include crash stack traces, app version, device model, operating system version, and performance traces/metrics. They are used to understand app usage, diagnose crashes, and improve reliability—not for advertising.
+- No advertising SDKs are included. We do not use cross-app tracking or these events for advertising.
+- Firebase may process app-instance/device identifiers and technical device or app information to provide Analytics, Crashlytics, and Performance Monitoring. We do not use this information to identify you personally or for advertising.
+- We operate no servers that receive app data; Google Firebase processes the described analytics and diagnostics on our behalf.
 
 ## 2. Information stored on your device
 
@@ -51,9 +56,9 @@ All permissions are optional: if you deny one, the app keeps working with reduce
 
 ## 5. Third parties
 
-We share **no data with anyone**, because no data is collected.
+Google Firebase (Google LLC) processes app-use events and diagnostic information described above on our behalf to provide Analytics, Crashlytics, and Performance Monitoring. Firebase may use app-instance identifiers and technical device/app information to provide these services. See [Google's privacy policy](https://policies.google.com/privacy) and [Firebase privacy and security information](https://firebase.google.com/support/privacy). We do not use these services for advertising, and we do not sell personal data.
 
-The app is built with open-source libraries (AndroidX/Jetpack Compose, Kotlin, Moshi, OkHttp, androidx.tv Material — mostly under the Apache License 2.0). None of them collect data or send anything off your device. The full list is shown in the app under **Settings → About → Open source licences**.
+The app is built with open-source libraries (AndroidX/Jetpack Compose, Kotlin, Moshi, OkHttp, androidx.tv Material, and Firebase SDKs — mostly under the Apache License 2.0). The full list is shown in the app under **Settings → About → Open source licences**.
 
 ## 6. Security
 
@@ -66,7 +71,7 @@ LocalSend Plus is a general-purpose file utility, not directed at children. It c
 
 ## 8. Your privacy rights (GDPR, CCPA and similar)
 
-Because the app collects no personal data and we operate no servers, there is no personal data for us to access, correct, export, delete or sell. You can remove all locally stored app data by uninstalling the app and deleting received files.
+Analytics and diagnostic information is processed by Google Firebase as described above. We do not operate a service that links this information to your identity. Contact us with privacy requests relating to it. Locally stored app data can be removed by uninstalling the app and deleting received files.
 
 ## 9. Changes to this policy
 

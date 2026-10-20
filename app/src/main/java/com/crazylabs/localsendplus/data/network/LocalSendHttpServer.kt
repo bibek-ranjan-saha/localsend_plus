@@ -1,6 +1,7 @@
 package com.crazylabs.localsendplus.data.network
 
 import android.util.Log
+import com.crazylabs.localsendplus.core.FirebaseDiagnostics
 import com.crazylabs.localsendplus.data.model.DeviceInfo
 import com.crazylabs.localsendplus.data.model.FileMetadata
 import com.crazylabs.localsendplus.data.model.PrepareUploadRequest
@@ -257,19 +258,20 @@ class LocalSendHttpServer(
 
             if (total > 0 && received < total) {
                 // Peer dropped the connection: keep what we got, flag it clearly.
-                tmp.renameTo(finalFile)
+                if (tmp.exists() && !tmp.renameTo(finalFile)) error("Could not save incomplete upload")
                 handler.onUploadIncomplete(sessionId, fileId, received, total, finalFile.absolutePath)
                 respondJson(out, 500, """{"message":"Transfer incomplete"}""")
                 return
             }
 
-            tmp.renameTo(finalFile)
+            if (!tmp.renameTo(finalFile)) error("Could not finalize uploaded file")
             val verified = metadata.sha256.isNullOrEmpty() || verifySha256(finalFile, metadata.sha256)
             handler.onUploadProgress(sessionId, fileId, received, total, speed)
             handler.onUploadComplete(sessionId, fileId, finalFile.absolutePath, verified)
             respondJson(out, 200, "{}")
         } catch (e: Exception) {
             Log.e(TAG, "upload failed for $fileId", e)
+            FirebaseDiagnostics.recordException(e)
             if (received in 1 until total) {
                 if (tmp.exists()) tmp.renameTo(finalFile)
                 handler.onUploadIncomplete(

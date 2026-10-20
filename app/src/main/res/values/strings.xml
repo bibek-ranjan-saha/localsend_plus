@@ -103,6 +103,28 @@
     <string name="file_manager_path">Path</string>
     <string name="breadcrumb_root">Storage</string>
     <string name="breadcrumb_received">Received files</string>
+    <string name="file_search_hint">Search files and folders</string>
+    <string name="file_filter_favorites">Favorites</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_move">Move</string>
+    <string name="action_paste">Paste here</string>
+    <string name="action_share">Share</string>
+    <string name="files_copied">Selected files copied. Browse to a folder and choose Paste here.</string>
+    <string name="files_ready_to_move">Selected files ready to move. Browse to a folder and choose Paste here.</string>
+    <string name="files_pasted">Files pasted successfully.</string>
+    <string name="image_preview_failed">This image could not be previewed.</string>
+    <string name="scroll_hint">Scroll with the remote to see more</string>
+    <string name="action_clean_storage">Clean storage</string>
+    <string name="clean_storage_confirm">Remove temporary transfer files and cached data? Your completed files will not be deleted.</string>
+    <string name="clean_storage_result">Cleanup complete. Removed %1$d temporary item(s).</string>
+    <string name="file_searching">Searching storage…</string>
+    <string name="file_search_no_results">No files or folders found for “%1$s”.</string>
+    <string name="file_filter_no_results">No matching files in this location.</string>
+    <string name="file_search_clear">Clear search</string>
+    <string name="file_search_results_count">“%1$s” · %2$d matches</string>
+    <string name="file_filter_active">Viewing %1$s</string>
+    <string name="file_search_heading">SEARCH</string>
+    <string name="file_filter_heading">BROWSE BY TYPE</string>
 
     <!-- Send flow -->
     <string name="send_title">Send Files</string>
@@ -186,7 +208,20 @@
     <string name="settings_licenses_desc">Open-source projects used by this app</string>
     <string name="settings_faq">FAQ</string>
     <string name="settings_faq_desc">Answers to common questions</string>
-    <string name="about_privacy_body">LocalSend Plus is free, open source and private by design. There are no accounts, no ads, no analytics and no tracking — nothing you do in the app is reported to us or to anyone else.\n\nFiles you send or receive travel directly between your devices over your local network. They are never uploaded to a server and never touch the internet. There is no cloud.\n\nThe app stores your preferences (device name, theme, language) on this TV only. Received files are saved to the folder you choose, and you can delete them at any time.\n\nPermissions are used for one purpose each: file access reads the files you pick and saves what you receive; network access finds nearby devices and connects to them.\n\nBecause no personal data is collected, there is nothing to share or sell. Uninstalling the app removes everything it stored.</string>
+    <string name="settings_review">Rate LocalSend Plus</string>
+    <string name="settings_review_desc">Help others find the app and share feedback</string>
+    <string name="settings_update">Check for updates</string>
+    <string name="settings_update_desc">Open the app listing to see if an update is available</string>
+    <string name="settings_feedback">Send feedback</string>
+    <string name="settings_feedback_desc">Tell us what would make the app better</string>
+    <string name="feedback_subject">LocalSend Plus feedback</string>
+    <string name="feedback_prompt">Would you like to help others find LocalSend Plus and share feedback?</string>
+    <string name="feedback_share_app">Share app</string>
+    <string name="feedback_send">Send feedback</string>
+    <string name="feedback_later">Not now</string>
+    <string name="transfer_feedback_title">Transfer complete</string>
+    <string name="transfer_feedback_message">Your files were transferred successfully. Would you like to help others find LocalSend Plus or share feedback?</string>
+    <string name="about_privacy_body">LocalSend Plus is free and open source, with no ads or accounts. Firebase Analytics records limited app-use events such as screens opened and send/receive actions. Firebase Crashlytics and Performance Monitoring collect crash and performance diagnostics. These services do not receive file names, file contents, peer names or IP addresses.\n\nFiles you send or receive travel directly between your devices over your local network. They are never uploaded to a server and never touch the internet. There is no cloud file storage.\n\nThe app stores your preferences and received files locally. Permissions are used to browse and transfer files and connect to nearby devices.\n\nSee the full Privacy Policy for details about Firebase data processing and how to contact us with privacy requests.</string>
     <string name="about_licenses_body">LocalSend Plus is free software for personal and non-commercial use, provided as is and without warranty.\n\nIt is built with open-source software, including: AndroidX and Jetpack Compose (Apache License 2.0), Kotlin and Kotlin Coroutines (Apache License 2.0), Moshi (Apache License 2.0), OkHttp (Apache License 2.0), and androidx.tv material components (Apache License 2.0).\n\nThe LocalSend protocol is an open protocol created by the LocalSend project. This app is an independent client and is not affiliated with or endorsed by that project.\n\nA copy of the Apache License 2.0 is available at apache.org/licenses/LICENSE-2.0.</string>
     <string name="about_faq_body">Why can\u2019t the other device see my TV?\nMake sure both devices are on the same Wi-Fi network and that receiving is on. Some routers isolate devices from each other (AP isolation) — try turning that off.\n\nDo I need an internet connection?\nNo. Everything works over your local network, even with the internet down.\n\nWhere do received files go?\nTo the folder set in Settings. You can change it any time.\n\nIs it really free?\nYes — free, open source, no ads, no accounts.\n\nWhy does the app ask for storage access?\nAndroid TV needs it to read the files you pick and to save the files you receive.\n\nHow do I turn receiving on or off?\nFrom the Home screen, with the Quick Settings tile, or by asking the TV assistant on supported devices.</string>
 

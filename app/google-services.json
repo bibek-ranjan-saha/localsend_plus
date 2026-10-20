@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "425699538097",
+    "project_id": "localsend-plus",
+    "storage_bucket": "localsend-plus.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:425699538097:android:0d16686da96d4882f41e90",
+        "android_client_info": {
+          "package_name": "com.crazylabs.localsendplus"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDz35RXtvGOMYJzKeb6-1aabDTBjMMGVvU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

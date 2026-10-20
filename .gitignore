@@ -13,3 +13,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+/keystore.properties
+*.jks
+*.keystore
+/local_send_keystore
+/app/local_send_keystore

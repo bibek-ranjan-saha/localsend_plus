@@ -3,6 +3,7 @@ package com.crazylabs.localsendplus.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,13 +49,16 @@ fun ScreenScaffold(
 ) {
     val colors = AppTheme.colors
 
-    Column(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val compact = maxWidth < 600.dp
+        val horizontalPadding = if (compact) 16.dp else 28.dp
+        Column(modifier = Modifier.fillMaxSize()) {
         // ── Sticky header ─────────────────────────────────────────────────────
-        Box(modifier = Modifier.fillMaxWidth().background(colors.surface)) {
+        Box(modifier = Modifier.fillMaxWidth().background(colors.background)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 10.dp),
+                    .padding(horizontal = horizontalPadding, vertical = if (compact) 4.dp else 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -68,29 +72,29 @@ fun ScreenScaffold(
                 )
                 Text(
                     text = title,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.weight(1f))
                 actions()
             }
         }
 
-        // Hairline separator.
-        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
+        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.divider.copy(alpha = 0.65f)))
 
         // ── Body ──────────────────────────────────────────────────────────────
         AnimatedAppear(modifier = Modifier.weight(1f)) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 28.dp, vertical = 20.dp),
+                    .padding(horizontal = horizontalPadding, vertical = if (compact) 8.dp else 16.dp),
             ) {
                 content()
             }
         }
+    }
     }
 }

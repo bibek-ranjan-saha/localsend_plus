@@ -3,6 +3,7 @@ package com.crazylabs.localsendplus.data.transfer
 import android.content.Context
 import android.util.Log
 import com.crazylabs.localsendplus.data.SettingsStore
+import com.crazylabs.localsendplus.core.FirebaseEvents
 import com.crazylabs.localsendplus.data.model.DeviceInfo
 import com.crazylabs.localsendplus.data.model.FileMetadata
 import com.crazylabs.localsendplus.data.model.FileTransferState
@@ -63,6 +64,7 @@ class ReceiveManager(
         files: Map<String, FileMetadata>,
         remoteIp: String,
     ): Boolean {
+        FirebaseEvents.track("receive_requested", "file_count" to files.size)
         val fileStates = files.mapValues { (id, meta) ->
             FileTransferState(
                 fileId = id,
@@ -82,11 +84,13 @@ class ReceiveManager(
         publish()
 
         if (settings.autoAccept) {
+            FirebaseEvents.track("receive_decision", "decision" to "auto_accepted")
             markInProgress(sessionId)
             return true
         }
 
         if (!settings.notifyIncoming) {
+            FirebaseEvents.track("receive_decision", "decision" to "rejected", "reason" to "notifications_disabled")
             // No notification and no auto-accept means nobody can approve: reject.
             rollback(sessionId)
             return false
@@ -112,10 +116,12 @@ class ReceiveManager(
         }
 
         if (!approved) {
+            FirebaseEvents.track("receive_decision", "decision" to "not_approved")
             rollback(sessionId)
             return false
         }
         markInProgress(sessionId)
+        FirebaseEvents.track("receive_decision", "decision" to "approved")
         return true
     }
 
@@ -158,6 +164,7 @@ class ReceiveManager(
         val session = sessions[sessionId] ?: return
         val allDone = session.files.values.all { it.status == TransferStatus.COMPLETED }
         if (allDone) {
+            FirebaseEvents.track("receive_finished", "status" to "completed", "file_count" to session.fileCount)
             finishSession(session, TransferStatus.COMPLETED)
         }
     }
@@ -185,6 +192,7 @@ class ReceiveManager(
             )
         }
         if (session.files.values.none { it.status == TransferStatus.PENDING || it.status == TransferStatus.IN_PROGRESS }) {
+            FirebaseEvents.track("receive_finished", "status" to "incomplete", "file_count" to session.fileCount)
             finishSession(session, TransferStatus.INCOMPLETE)
         }
     }
@@ -199,14 +207,17 @@ class ReceiveManager(
     // ── User actions (from notification buttons / UI) ─────────────────────────
 
     fun approve(sessionId: String) {
+        FirebaseEvents.track("receive_decision", "decision" to "accepted")
         pendingApproval[sessionId]?.complete(true)
     }
 
     fun reject(sessionId: String) {
+        FirebaseEvents.track("receive_decision", "decision" to "rejected")
         pendingApproval[sessionId]?.complete(false)
     }
 
     fun cancel(sessionId: String) {
+        FirebaseEvents.track("receive_cancelled")
         sessions[sessionId]?.let { finishSession(it, TransferStatus.CANCELLED) }
         sessions.remove(sessionId)
         publish()

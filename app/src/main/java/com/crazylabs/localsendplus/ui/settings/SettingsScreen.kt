@@ -1,11 +1,14 @@
 package com.crazylabs.localsendplus.ui.settings
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.res.Configuration
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -392,6 +396,22 @@ fun SettingsScreen(onBack: () -> Unit) {
             // paperwork" every store listing expects, readable on the TV.
             item { SectionHeader(stringResource(R.string.settings_about_section)) }
             item {
+                NavRow(label = stringResource(R.string.settings_review), description = stringResource(R.string.settings_review_desc),
+                    onClick = { openPlayListing(context) })
+            }
+            item {
+                NavRow(label = stringResource(R.string.settings_feedback), description = stringResource(R.string.settings_feedback_desc),
+                    onClick = {
+                        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+                            .putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.feedback_subject))
+                        runCatching { context.startActivity(Intent.createChooser(intent, context.getString(R.string.settings_feedback))) }
+                    })
+            }
+            item {
+                NavRow(label = stringResource(R.string.settings_update), description = stringResource(R.string.settings_update_desc),
+                    onClick = { openPlayListing(context) })
+            }
+            item {
                 InfoRow(
                     label = stringResource(R.string.settings_about_version),
                     value = stringResource(R.string.version_info, BuildConfig.VERSION_NAME),
@@ -471,6 +491,14 @@ fun SettingsScreen(onBack: () -> Unit) {
             )
         }
     }
+}
+
+private fun openPlayListing(context: Context) {
+    val uri = Uri.parse("market://details?id=${context.packageName}")
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        .onFailure {
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}"))) }
+        }
 }
 
 /**
@@ -573,7 +601,7 @@ private fun EditNameOverlay(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            modifier = Modifier.width(560.dp),
+            modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(0.95f),
             shape = RoundedCornerShape(18.dp),
             colors = SurfaceDefaults.colors(containerColor = colors.card),
         ) {
@@ -661,7 +689,7 @@ private fun NavRow(
     val clickSound = rememberClickSound()
     val tint by animateColorAsState(
         targetValue = if (focused) lerp(colors.card, colors.accent, 0.14f) else colors.card,
-        animationSpec = tween(180),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(150),
         label = "navRowTint",
     )
     val scale = rememberFocusScale(focused)
@@ -755,7 +783,7 @@ private fun AboutTextOverlay(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            modifier = Modifier.width(780.dp).fillMaxHeight(0.92f),
+            modifier = Modifier.widthIn(max = 780.dp).fillMaxWidth(0.95f).fillMaxHeight(0.92f),
             shape = RoundedCornerShape(18.dp),
             colors = SurfaceDefaults.colors(containerColor = colors.card),
         ) {
@@ -805,7 +833,7 @@ private fun AboutParagraph(text: String) {
     var focused by remember { mutableStateOf(false) }
     val tint by animateColorAsState(
         targetValue = if (focused) lerp(colors.card, colors.accent, 0.12f) else Color.Transparent,
-        animationSpec = tween(180),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(150),
         label = "aboutParagraphTint",
     )
     val cornerRadius = 10.dp

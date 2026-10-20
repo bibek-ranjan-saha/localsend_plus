@@ -31,9 +31,9 @@
     <!-- AppFunctions (API 36+) -->
     <uses-permission android:name="android.permission.EXECUTE_APP_FUNCTIONS" />
 
-    <!-- TV feature declarations - required = false for broad compatibility -->
+    <!-- TV-only distribution. Touch is optional so TVs operated by remote remain supported. -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
-    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.software.leanback" android:required="true" />
 
     <application
         android:name=".LocalSendPlusApp"
@@ -58,11 +58,6 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-            <!-- Regular Launcher (phone/tablet) -->
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 

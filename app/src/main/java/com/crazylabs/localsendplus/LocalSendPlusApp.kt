@@ -2,6 +2,8 @@ package com.crazylabs.localsendplus
 
 import android.app.Application
 import com.crazylabs.localsendplus.core.LocalSendCore
+import com.crazylabs.localsendplus.core.FirebaseDiagnostics
+import com.crazylabs.localsendplus.core.FirebaseEvents
 import com.crazylabs.localsendplus.notification.NotificationHelper
 import com.crazylabs.localsendplus.ui.theme.ThemeController
 
@@ -18,8 +20,22 @@ class LocalSendPlusApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        FirebaseEvents.initialize(applicationContext)
+        FirebaseEvents.track("app_opened")
+        FirebaseDiagnostics.log("Application startup")
         NotificationHelper.createChannels(this)
         ThemeController.init(this)
+        FirebaseDiagnostics.log(
+            "Preferences loaded: theme=${ThemeController.config.value.themeMode.key}, " +
+                "accent=${ThemeController.config.value.accent.key}, " +
+                "language=${ThemeController.config.value.languageTag ?: "system"}"
+        )
+        FirebaseEvents.track(
+            "app_preferences_loaded",
+            "theme" to ThemeController.config.value.themeMode.key,
+            "accent" to ThemeController.config.value.accent.key,
+            "language" to (ThemeController.config.value.languageTag ?: "system"),
+        )
         LocalSendCore.init(this)
     }
 }

@@ -1,6 +1,8 @@
 package com.crazylabs.localsendplus.ui.home
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -11,6 +13,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -21,9 +24,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -35,6 +40,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -61,6 +67,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -79,6 +87,7 @@ import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.core.LocalSendCore
+import com.crazylabs.localsendplus.core.FirebaseEvents
 import com.crazylabs.localsendplus.data.model.Peer
 import com.crazylabs.localsendplus.data.model.TransferDirection
 import com.crazylabs.localsendplus.data.model.TransferSession
@@ -121,11 +130,23 @@ fun HomeScreen(
     onSendToDevice: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val simpleUi = AppTheme.simpleUi
     val peers by LocalSendCore.discovery.peers.collectAsState()
     val receiveSessions by LocalSendCore.receive.sessionFlow.collectAsState()
     val sendSessions by LocalSendCore.send.sessionFlow.collectAsState()
     val isReceiving by LocalSendService.runningFlow.collectAsState()
     val deviceName = LocalSendCore.settings.deviceName
+    var completedPrompt by remember { mutableStateOf(false) }
+    val promptedSessions = remember { mutableSetOf<String>() }
+    LaunchedEffect(receiveSessions, sendSessions) {
+        val completed = (receiveSessions + sendSessions).firstOrNull {
+            it.status == TransferStatus.COMPLETED && it.sessionId !in promptedSessions
+        }
+        if (completed != null) {
+            promptedSessions += completed.sessionId
+            completedPrompt = true
+        }
+    }
 
     val incoming = receiveSessions.firstOrNull { it.status == TransferStatus.PENDING }
     val activeSessions = (receiveSessions + sendSessions)
@@ -172,20 +193,11 @@ fun HomeScreen(
         }
     }
 
-    Row(modifier = Modifier.fillMaxSize()) {
-        NavRail(
-            deviceName = deviceName,
-            isReceiving = isReceiving,
-            onNavigateToSend = onNavigateToSend,
-            onNavigateToFiles = { onNavigateToFiles(false) },
-            onNavigateToSettings = onNavigateToSettings,
-        )
-
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        @Composable
+        fun HomeList(modifier: Modifier) {
         LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .padding(horizontal = 32.dp, vertical = 16.dp),
+            modifier = modifier,
             // Compact sections with tight gaps: the whole pane — banner,
             // transfers, devices and browse — fits a single 1080p screen, so
             // nothing important is ever hidden below the fold.
@@ -199,6 +211,7 @@ fun HomeScreen(
                         peerCount = peers.size,
                         primaryFocus = heroFocus,
                         onToggleReceive = {
+                            FirebaseEvents.track("feature_used", "feature_name" to "receiving_toggle", "enabled" to !isReceiving)
                             if (isReceiving) LocalSendService.stop(context)
                             else LocalSendService.start(context)
                         },
@@ -259,7 +272,10 @@ fun HomeScreen(
             item(key = "browse") {
                 SectionHeader(stringResource(R.string.section_browse))
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
                     BrowseTile(
                         icon = AppIconKind.RECEIVE,
                         title = stringResource(R.string.file_manager_received),
@@ -274,6 +290,61 @@ fun HomeScreen(
             }
 
             item(key = "tail") { Spacer(Modifier.height(4.dp)) }
+        }
+        }
+
+        if (maxWidth < 720.dp) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                CompactHomeNav(
+                    onNavigateToSend = onNavigateToSend,
+                    onNavigateToFiles = { onNavigateToFiles(false) },
+                    onNavigateToSettings = onNavigateToSettings,
+                )
+                HomeList(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp))
+            }
+        } else {
+            Row(modifier = Modifier.fillMaxSize()) {
+                NavRail(
+                    deviceName = deviceName,
+                    isReceiving = isReceiving,
+                    onNavigateToSend = onNavigateToSend,
+                    onNavigateToFiles = { onNavigateToFiles(false) },
+                    onNavigateToSettings = onNavigateToSettings,
+                )
+                HomeList(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 32.dp, vertical = 16.dp))
+            }
+        }
+    }
+    if (completedPrompt) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { completedPrompt = false }) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                colors = SurfaceDefaults.colors(containerColor = AppTheme.colors.card),
+            ) {
+                Column(Modifier.padding(28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text(stringResource(R.string.transfer_feedback_title), fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold, color = AppTheme.colors.textPrimary)
+                    Text(stringResource(R.string.transfer_feedback_message), fontSize = 15.sp,
+                        color = AppTheme.colors.textSecondary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TvButton(label = stringResource(R.string.feedback_share_app), onClick = {
+                            completedPrompt = false
+                            val send = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, "LocalSend Plus — send files between devices on your local network. https://play.google.com/store/apps/details?id=${context.packageName}")
+                            }
+                            runCatching { context.startActivity(Intent.createChooser(send, context.getString(R.string.feedback_share_app))) }
+                        })
+                        TvButton(label = stringResource(R.string.feedback_send), onClick = {
+                            completedPrompt = false
+                            val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+                                .putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.feedback_subject))
+                            runCatching { context.startActivity(Intent.createChooser(mail, context.getString(R.string.feedback_send))) }
+                        })
+                        TvButton(label = stringResource(R.string.feedback_later), onClick = { completedPrompt = false })
+                    }
+                }
+            }
         }
     }
 }
@@ -305,6 +376,7 @@ private fun StatusHero(
     onReject: () -> Unit,
     onSend: () -> Unit,
 ) {
+    val simpleUi = AppTheme.simpleUi
     val colors = AppTheme.colors
     val heroShape = RoundedCornerShape(22.dp)
     val start = colors.accent.copy(alpha = if (colors.isLight) 0.22f else 0.30f)
@@ -328,10 +400,14 @@ private fun StatusHero(
             AnimatedContent(
                 targetState = state,
                 transitionSpec = {
-                    (slideInVertically(tween(300, easing = FastOutSlowInEasing)) { it / 6 } +
-                        fadeIn(tween(240))) togetherWith
-                        (slideOutVertically(tween(300, easing = FastOutSlowInEasing)) { -it / 6 } +
-                            fadeOut(tween(180)))
+                    if (simpleUi) {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    } else {
+                    (slideInVertically(tween(210, easing = FastOutSlowInEasing)) { it / 12 } +
+                        fadeIn(tween(170))) togetherWith
+                        (slideOutVertically(tween(190, easing = FastOutSlowInEasing)) { -it / 16 } +
+                            fadeOut(tween(140)))
+                    }
                 },
                 label = "hero",
             ) { hero ->
@@ -683,6 +759,29 @@ private fun PulseDot(active: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
+@Composable
+private fun CompactHomeNav(
+    onNavigateToSend: () -> Unit,
+    onNavigateToFiles: () -> Unit,
+    onNavigateToSettings: () -> Unit,
+) {
+    val colors = AppTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.surface)
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TvButton(label = stringResource(R.string.nav_home), compact = true, primary = true, onClick = {})
+        TvButton(label = stringResource(R.string.send_title), compact = true, onClick = onNavigateToSend)
+        TvButton(label = stringResource(R.string.file_manager_title), compact = true, onClick = onNavigateToFiles)
+        TvButton(label = stringResource(R.string.settings_title), compact = true, onClick = onNavigateToSettings)
+    }
+}
+
 /** Slim nav rail: logo, where you are, where you can go, and the live state. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -805,17 +904,17 @@ private fun RailItem(
             focused -> colors.accent.copy(alpha = 0.14f)
             else -> Color.Transparent
         },
-        animationSpec = tween(180),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(140, easing = FastOutSlowInEasing),
         label = "railTint",
     )
     val iconTint by animateColorAsState(
         targetValue = if (selected || focused) colors.accent else colors.textSecondary,
-        animationSpec = tween(180),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(140, easing = FastOutSlowInEasing),
         label = "railIcon",
     )
     val labelColor by animateColorAsState(
         targetValue = if (selected || focused) colors.textPrimary else colors.textSecondary,
-        animationSpec = tween(180),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(140, easing = FastOutSlowInEasing),
         label = "railLabel",
     )
 

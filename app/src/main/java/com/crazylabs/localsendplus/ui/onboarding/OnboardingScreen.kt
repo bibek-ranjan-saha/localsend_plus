@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -128,7 +132,11 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 64.dp),
+                    modifier = Modifier
+                        .widthIn(max = 900.dp)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     key(index) {
@@ -168,7 +176,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                                         fontSize = 16.sp,
                                         color = AppTheme.colors.textSecondary,
                                         textAlign = TextAlign.Center,
-                                        modifier = Modifier.width(640.dp),
+                                        modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
                                     )
                                 }
                             }
@@ -282,7 +290,7 @@ private fun SetupPage(
             fontSize = 16.sp,
             color = colors.textSecondary,
             textAlign = TextAlign.Center,
-            modifier = Modifier.width(680.dp),
+            modifier = Modifier.widthIn(max = 680.dp).fillMaxWidth(),
         )
         Spacer(Modifier.height(20.dp))
 

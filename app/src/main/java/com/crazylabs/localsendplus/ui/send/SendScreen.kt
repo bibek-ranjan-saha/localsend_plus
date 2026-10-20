@@ -43,6 +43,8 @@ import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.core.LocalSendCore
+import com.crazylabs.localsendplus.core.FirebaseEvents
+import com.crazylabs.localsendplus.core.FirebaseDiagnostics
 import com.crazylabs.localsendplus.data.model.Peer
 import com.crazylabs.localsendplus.data.model.TransferSession
 import com.crazylabs.localsendplus.data.model.TransferStatus
@@ -110,6 +112,22 @@ fun SendScreen(
     var selected by remember { mutableStateOf(emptySet<String>()) }
     var localSessionId by remember { mutableStateOf<String?>(null) }
     var scanning by remember { mutableStateOf(false) }
+    var scanFailed by remember { mutableStateOf(false) }
+
+    suspend fun scanDevices() {
+        scanning = true
+        scanFailed = false
+        try {
+            LocalSendCore.discovery.scanSubnet()
+            FirebaseEvents.track("device_scan_finished", "success" to true)
+        } catch (error: Exception) {
+            scanFailed = true
+            FirebaseDiagnostics.recordException(error)
+            FirebaseEvents.track("device_scan_finished", "success" to false)
+        } finally {
+            scanning = false
+        }
+    }
 
     // Preselect a device when the user came from a "send to this device" tap.
     LaunchedEffect(initialPeerId, peers) {
@@ -122,9 +140,7 @@ fun SendScreen(
     // meaningful when there is a network to scan).
     LaunchedEffect(step, hasNetwork) {
         if (step == SendStep.DEVICE && hasNetwork && peers.isEmpty() && !scanning) {
-            scanning = true
-            runCatching { LocalSendCore.discovery.scanSubnet() }
-            scanning = false
+            scanDevices()
         }
     }
 
@@ -165,12 +181,12 @@ fun SendScreen(
                 modifier = Modifier.fillMaxSize(),
                 peers = peers,
                 scanning = scanning,
+                scanFailed = scanFailed,
                 hasNetwork = hasNetwork,
                 onScan = {
                     scope.launch {
-                        scanning = true
-                        runCatching { LocalSendCore.discovery.scanSubnet() }
-                        scanning = false
+                        FirebaseEvents.track("feature_used", "feature_name" to "device_scan")
+                        scanDevices()
                     }
                 },
                 onOpenNetworkSettings = { NetworkMonitor.openWirelessSettings(context) },
@@ -216,6 +232,7 @@ fun SendScreen(
 private fun DevicePicker(
     peers: List<Peer>,
     scanning: Boolean,
+    scanFailed: Boolean,
     hasNetwork: Boolean,
     onScan: () -> Unit,
     onOpenNetworkSettings: () -> Unit,
@@ -278,6 +295,7 @@ private fun DevicePicker(
                         Text(
                             text = when {
                                 !hasNetwork -> stringResource(R.string.no_network)
+                                scanFailed -> stringResource(R.string.error_network)
                                 scanning -> stringResource(R.string.scanning)
                                 else -> stringResource(R.string.no_devices_found)
                             },

@@ -10,6 +10,7 @@ online.
 |---|---|---|
 | `privacy-policy.md` | Full privacy policy (source of truth) | — |
 | `privacy-policy.html` | Same policy, styled and ready to host | Host it, then paste the public URL into Play Console → App content → Privacy policy, and into the store listing |
+| `index.html` | Detailed public landing page with SEO metadata, LocalSend compatibility details, and feature overview | Host as the website homepage; link it from the store listing |
 | `terms-and-conditions.md` | Terms & Conditions | — |
 | `terms-and-conditions.html` | Same, styled and ready to host | Host alongside the privacy policy (optional for Play, good for users) |
 | `play-listing.md` | App name, short/full description, What's new, category, tags, asset checklist | Play Console → Grow → Store presence |
@@ -41,13 +42,13 @@ Play requires a publicly reachable, non-editable URL (a normal web page, not a P
 download, no login).
 
 1. Create a public GitHub repository, e.g. `localsend-plus-legal`.
-2. Copy `privacy-policy.html` and `terms-and-conditions.html` into it. Rename
-   `privacy-policy.html` to `index.html` if you want the short root URL.
+2. Copy `index.html`, `privacy-policy.html`, and `terms-and-conditions.html` into it.
 3. Commit and push.
 4. Repo → **Settings → Pages** → *Build and deployment* → Source: **Deploy from a branch**
    → Branch: `main`, folder `/ (root)` → Save.
 5. After about a minute the pages are live:
-   - `https://<username>.github.io/<repo>/` (if renamed to `index.html`)
+    - `https://<username>.github.io/<repo>/` (detailed landing page)
+    - `https://<username>.github.io/<repo>/privacy-policy.html`
    - `https://<username>.github.io/<repo>/terms-and-conditions.html`
 6. Paste the privacy URL into Play Console (store listing + App content → Privacy policy).
 
@@ -67,7 +68,6 @@ that need extra text for this app:
 - App icon 512×512 PNG (32-bit, no transparency)
 - Feature graphic 1024×500 PNG
 - TV banner 320×180 PNG (**required** for the Android TV form factor)
-- Phone screenshots: 2–8
 - TV screenshots: several at 1920×1080
 - (Optional) promo video link
 

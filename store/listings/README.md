@@ -79,5 +79,5 @@ field is over. File names follow the Play Console language codes (`PLAY_CODE` ma
   entry in Play Console — no translation file needed for it).
 - Bengali and Persian use native digits (১২৩… / ۱۲۳…) in some counts, matching the
   in-app translations.
-- The listing text is factual to the app: no ads, no accounts, no analytics, works on
+- The listing text is factual to the app: no ads or accounts; Firebase Analytics and diagnostics are disclosed in the privacy policy; works on
   the local network only. Keep it that way if you edit.

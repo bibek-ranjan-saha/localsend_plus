@@ -4,7 +4,6 @@ import android.view.SoundEffectConstants
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -84,12 +83,6 @@ private val RingGap = 2.dp
  */
 private val RingContentInset = RingWidth + RingGap
 
-/** Springy but quick — feels responsive without being twitchy on a TV. */
-private fun <T> focusSpring() = spring<T>(
-    dampingRatio = Spring.DampingRatioMediumBouncy,
-    stiffness = Spring.StiffnessMediumLow,
-)
-
 /**
  * How far every focused control grows.
  *
@@ -99,7 +92,7 @@ private fun <T> focusSpring() = spring<T>(
  * rows, folder cards and swatches all share this exact growth and the exact
  * same spring.
  */
-internal const val FocusScale = 1.03f
+internal const val FocusScale = 1.035f
 
 /**
  * The single focus motion: one scale animation with one spring, shared by
@@ -113,7 +106,10 @@ internal const val FocusScale = 1.03f
 internal fun rememberFocusScale(focused: Boolean): Float =
     animateFloatAsState(
         targetValue = if (focused) FocusScale else 1f,
-        animationSpec = if (AppTheme.simpleUi) snap() else focusSpring(),
+        animationSpec = if (AppTheme.simpleUi) snap() else spring(
+            dampingRatio = 0.78f,
+            stiffness = 520f,
+        ),
         label = "focusScale",
     ).value
 
@@ -187,7 +183,7 @@ fun TvFocusFrame(
 ) {
     val animatedRing by animateColorAsState(
         targetValue = if (focused && ringEnabled) ringColor else Color.Transparent,
-        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(durationMillis = 130, easing = FastOutSlowInEasing),
         label = "focusRing",
     )
     Box(
@@ -225,17 +221,17 @@ fun TvCard(
 ) {
     val colors = AppTheme.colors
     val gate = LocalControlsFocusable.current
-    val cornerRadius = 14.dp
+    val cornerRadius = 10.dp
     var focused by remember { mutableStateOf(false) }
     val clickSound = rememberClickSound()
     val tint by animateColorAsState(
         targetValue = when {
-            selected && focused -> lerp(colors.card, colors.accent, 0.36f)
-            selected -> lerp(colors.card, colors.accent, 0.26f)
-            focused -> lerp(colors.card, colors.accent, 0.14f)
+            selected && focused -> lerp(colors.card, colors.accent, 0.22f)
+            selected -> lerp(colors.card, colors.accent, 0.14f)
+            focused -> lerp(colors.card, colors.accent, 0.08f)
             else -> colors.card
         },
-        animationSpec = tween(180),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(150, easing = FastOutSlowInEasing),
         label = "cardTint",
     )
     val scale = rememberFocusScale(focused)
@@ -265,7 +261,7 @@ fun TvCard(
             border = ClickableSurfaceDefaults.border(
                 border = Border(BorderStroke(1.dp, colors.cardBorder)),
             ),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.98f),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.985f),
         ) {
             content()
         }
@@ -316,7 +312,7 @@ fun TvButton(
         contentColor == Color.Unspecified -> colors.textPrimary
         else -> contentColor
     }
-    val cornerRadius = if (compact) 9.dp else 12.dp
+    val cornerRadius = if (compact) 7.dp else 9.dp
     var focused by remember { mutableStateOf(false) }
     val clickSound = rememberClickSound()
 
@@ -331,12 +327,12 @@ fun TvButton(
 
     val animatedBg by animateColorAsState(
         targetValue = if (focused && filledFocus) filledBg else bg,
-        animationSpec = tween(180),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(140, easing = FastOutSlowInEasing),
         label = "buttonBg",
     )
     val animatedFg by animateColorAsState(
         targetValue = if (focused && filledFocus) filledFg else fg,
-        animationSpec = tween(180),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(140, easing = FastOutSlowInEasing),
         label = "buttonFg",
     )
 
@@ -368,12 +364,12 @@ fun TvButton(
                 containerColor = animatedBg,
                 focusedContainerColor = animatedBg,
             ),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.97f),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.985f),
         ) {
             Box(
                 modifier = Modifier.padding(
-                    horizontal = if (compact) 14.dp else 22.dp,
-                    vertical = if (compact) 9.dp else 14.dp,
+                    horizontal = if (compact) 12.dp else 18.dp,
+                    vertical = if (compact) 7.dp else 11.dp,
                 ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -421,7 +417,7 @@ fun TvToggleRow(
         } else {
             colors.card
         },
-        animationSpec = tween(180),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(150, easing = FastOutSlowInEasing),
         label = "rowTint",
     )
     val scale = rememberFocusScale(focused && enabled)
@@ -452,7 +448,7 @@ fun TvToggleRow(
             border = ClickableSurfaceDefaults.border(
                 border = Border(BorderStroke(1.dp, colors.cardBorder)),
             ),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.99f),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.985f),
         ) {
             Row(
                 modifier = Modifier
@@ -487,17 +483,20 @@ fun TvSwitch(checked: Boolean, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
     val knobOffset by animateDpAsState(
         targetValue = if (checked) 24.dp else 2.dp,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium),
+        animationSpec = if (AppTheme.simpleUi) snap() else spring(
+            dampingRatio = 0.82f,
+            stiffness = 560f,
+        ),
         label = "knob",
     )
     val trackColor by animateColorAsState(
         targetValue = if (checked) colors.accent else colors.track,
-        animationSpec = tween(220),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(160, easing = FastOutSlowInEasing),
         label = "track",
     )
     val knobColor by animateColorAsState(
         targetValue = if (checked) Color.White else colors.textMuted,
-        animationSpec = tween(220),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(160, easing = FastOutSlowInEasing),
         label = "knobColor",
     )
     Box(
@@ -541,7 +540,7 @@ fun AccentSwatch(
             selected -> color
             else -> Color.Transparent
         },
-        animationSpec = tween(180),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(140, easing = FastOutSlowInEasing),
         label = "swatchRing",
     )
 
@@ -565,7 +564,7 @@ fun AccentSwatch(
                 containerColor = color,
                 focusedContainerColor = color,
             ),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.95f),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.985f),
         ) {
             Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                 if (selected) {
@@ -597,7 +596,7 @@ fun TvProgressBar(progress: Float, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
     val animated by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(durationMillis = 240, easing = FastOutSlowInEasing),
         label = "progress",
     )
     Box(
@@ -623,7 +622,7 @@ fun StatusPill(text: String, active: Boolean, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
     val color by animateColorAsState(
         targetValue = if (active) colors.success else colors.textMuted,
-        animationSpec = tween(300),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(180, easing = FastOutSlowInEasing),
         label = "statusColor",
     )
     Row(
@@ -659,13 +658,16 @@ fun AnimatedAppear(
         if (simple) {
             progress.snapTo(1f)
         } else {
-            progress.animateTo(1f, tween(durationMillis = 320, easing = FastOutSlowInEasing))
+            progress.animateTo(
+                1f,
+                spring(dampingRatio = 0.92f, stiffness = 360f),
+            )
         }
     }
     Box(
         modifier = modifier.graphicsLayer {
             alpha = progress.value
-            translationY = (1f - progress.value) * 28f
+            translationY = (1f - progress.value) * 10f
         },
     ) {
         content()

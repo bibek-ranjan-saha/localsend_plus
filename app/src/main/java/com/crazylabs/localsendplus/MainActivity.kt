@@ -7,14 +7,17 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.os.LocaleList
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -27,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import com.crazylabs.localsendplus.service.LocalSendService
+import com.crazylabs.localsendplus.core.FirebaseEvents
 import com.crazylabs.localsendplus.ui.components.AppBackground
 import com.crazylabs.localsendplus.ui.files.FileManagerScreen
 import com.crazylabs.localsendplus.ui.files.StorageAccess
@@ -72,12 +76,14 @@ class MainActivity : AppCompatActivity() {
     // Permission launcher for API 33+ POST_NOTIFICATIONS
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { /* Result handled — service still works; notifications just may not appear */ }
+    ) { granted -> FirebaseEvents.track("permission_result", "permission" to "notifications", "granted" to granted) }
 
     // Storage/file access for the file manager and the send flow.
     private val storagePermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { /* Granted state is re-checked by the File Manager banner */ }
+    ) { results ->
+        FirebaseEvents.track("permission_result", "permission" to "storage_basic", "granted" to results.values.all { it })
+    }
 
     /**
      * Bumped each time a *new* intent asks us to open the File Manager while the
@@ -87,12 +93,12 @@ class MainActivity : AppCompatActivity() {
     private val fileNavSignal = mutableStateOf(0)
 
     /** Bumped when an intent asks for the send flow (e.g. the Send tile). */
-    private val sendNavSignal = mutableStateOf(0)
+    private val sendNavSignal = mutableIntStateOf(0)
 
     /** Fingerprint of a device to preselect when the send flow opens. */
     private val sendTargetId = mutableStateOf<String?>(null)
 
-    /** True when the file manager should open directly in the receive folder. */
+    /** True when the file manager should open directly in the received folder. */
     private val filesStartReceived = mutableStateOf(false)
 
     /**
@@ -130,6 +136,7 @@ class MainActivity : AppCompatActivity() {
 
         val prefs = getSharedPreferences("localsend_prefs", MODE_PRIVATE)
         val firstLaunchDone = prefs.getBoolean("first_launch_done", false)
+        FirebaseEvents.track("onboarding_state", "state" to if (firstLaunchDone) "already_completed" else "shown")
 
         // Returning user — re-start service automatically. First-timers meet the
         // onboarding first; the service starts when they finish it.
@@ -143,6 +150,7 @@ class MainActivity : AppCompatActivity() {
 
         setContent {
             LocalSendPlusTheme {
+                val simpleUi = ThemeController.config.collectAsState().value.simpleUi
                 // One shared backdrop behind every screen, so transitions blend
                 // instead of flashing between two backgrounds.
                 AppBackground {
@@ -151,8 +159,34 @@ class MainActivity : AppCompatActivity() {
                     }
 
                     if (showOnboarding) {
+                        LaunchedEffect(Unit) {
+                            FirebaseEvents.track("screen_opened", "screen_name" to "onboarding")
+                        }
+                        DisposableEffect(showOnboarding, lifecycle) {
+                            var enteredAt = SystemClock.elapsedRealtime()
+                            fun finishTiming() {
+                                if (enteredAt == 0L) return
+                                val elapsed = (SystemClock.elapsedRealtime() - enteredAt).coerceAtLeast(0L)
+                                FirebaseEvents.track("screen_time", "screen_name" to "onboarding", "duration_seconds" to (elapsed / 1_000L))
+                                enteredAt = 0L
+                            }
+                            val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                                when (event) {
+                                    androidx.lifecycle.Lifecycle.Event.ON_RESUME -> if (enteredAt == 0L) enteredAt = SystemClock.elapsedRealtime()
+                                    androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> finishTiming()
+                                    else -> Unit
+                                }
+                            }
+                            lifecycle.addObserver(observer)
+                            if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) enteredAt = 0L
+                            onDispose {
+                                finishTiming()
+                                lifecycle.removeObserver(observer)
+                            }
+                        }
                         OnboardingScreen(
                             onFinish = {
+                                FirebaseEvents.track("onboarding_completed")
                                 prefs.edit().putBoolean("first_launch_done", true).apply()
                                 showOnboarding = false
                                 if (!LocalSendService.isRunning.get()) {
@@ -205,23 +239,61 @@ class MainActivity : AppCompatActivity() {
                     }
 
                     val current = backStack.last()
+                    LaunchedEffect(current) {
+                        FirebaseEvents.track("screen_opened", "screen_name" to current.name.lowercase())
+                    }
+                    DisposableEffect(current, lifecycle) {
+                        var enteredAt = 0L
+                        fun beginTiming() {
+                            if (enteredAt == 0L) enteredAt = SystemClock.elapsedRealtime()
+                        }
+                        fun finishTiming() {
+                            if (enteredAt == 0L) return
+                            val elapsed = (SystemClock.elapsedRealtime() - enteredAt).coerceAtLeast(0L)
+                            FirebaseEvents.track(
+                                "screen_time",
+                                "screen_name" to current.name.lowercase(),
+                                "duration_seconds" to (elapsed / 1_000L),
+                            )
+                            enteredAt = 0L
+                        }
+                        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                            when (event) {
+                                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> beginTiming()
+                                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> finishTiming()
+                                else -> Unit
+                            }
+                        }
+                        lifecycle.addObserver(observer)
+                        if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                            beginTiming()
+                        }
+                        onDispose {
+                            finishTiming()
+                            lifecycle.removeObserver(observer)
+                        }
+                    }
                     AnimatedContent(
                         targetState = current,
                         modifier = Modifier.fillMaxSize(),
                         transitionSpec = {
+                            if (simpleUi) {
+                                EnterTransition.None togetherWith ExitTransition.None
+                            } else {
                             // Forward and back mirror each other, so the motion
                             // always tells the user which way they just went.
                             val forward = targetState.depth >= initialState.depth
                             val direction = if (forward) 1 else -1
                             val enter = slideInHorizontally(
-                                animationSpec = tween(340, easing = FastOutSlowInEasing),
-                            ) { width -> direction * width / 8 } +
-                                fadeIn(tween(280, delayMillis = 40))
+                                animationSpec = spring(dampingRatio = 0.9f, stiffness = 420f),
+                            ) { width -> direction * width / 16 } +
+                                fadeIn(tween(190))
                             val exit = slideOutHorizontally(
-                                animationSpec = tween(340, easing = FastOutSlowInEasing),
-                            ) { width -> -direction * width / 8 } +
-                                fadeOut(tween(180))
+                                animationSpec = spring(dampingRatio = 1f, stiffness = 500f),
+                            ) { width -> -direction * width / 20 } +
+                                fadeOut(tween(150))
                             enter togetherWith exit
+                            }
                         },
                         label = "screen"
                     ) { screen ->
@@ -296,6 +368,7 @@ class MainActivity : AppCompatActivity() {
             != PackageManager.PERMISSION_GRANTED
         ) {
             prefs.edit().putBoolean("notif_permission_asked", true).apply()
+            FirebaseEvents.track("permission_requested", "permission" to "notifications")
             notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
@@ -314,6 +387,7 @@ class MainActivity : AppCompatActivity() {
         if (prefs.getBoolean("storage_permission_asked", false)) return
         if (!StorageAccess.hasBasicAccess(this)) {
             prefs.edit().putBoolean("storage_permission_asked", true).apply()
+            FirebaseEvents.track("permission_requested", "permission" to "storage_basic")
             storagePermLauncher.launch(StorageAccess.basicPermissions())
         }
     }

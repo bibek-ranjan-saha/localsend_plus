@@ -6,7 +6,7 @@ These Terms & Conditions ("Terms") govern your use of the LocalSend Plus app ("t
 
 ## 1. What the app is
 
-LocalSend Plus is a free, open-source file sharing app for Android TV, phones and tablets. It implements the open LocalSend v2 protocol and transfers files between devices on the same local network. There is no account, no subscription and no in-app purchase.
+LocalSend Plus is a free, open-source file sharing app for Android TV. It implements the open LocalSend v2 protocol and transfers files between devices on the same local network. There is no account, no subscription and no in-app purchase. LocalSend Plus is an independent app and is not affiliated with the original LocalSend project.
 
 ## 2. Licence to use the app
 

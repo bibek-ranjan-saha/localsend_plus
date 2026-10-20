@@ -4,7 +4,7 @@
 
 # LocalSend Plus
 
-**Free, open-source file sharing for Android TV.** LocalSend Plus sends and receives files between your TV and any LocalSend-compatible device on the same Wi-Fi — no internet connection, no accounts, no ads, no tracking.
+**Free, open-source file sharing for Android TV.** LocalSend Plus sends and receives files between your TV and any LocalSend-compatible device on the same Wi-Fi — no internet connection for transfers, no accounts, no ads. Firebase Analytics and diagnostics collect limited usage and technical data as described in the privacy policy.
 
 It speaks the [LocalSend v2](https://localsend.org) protocol, so it works alongside the official LocalSend apps on Windows, macOS, Linux, iOS and Android. Files travel directly between devices on your local network and are never uploaded anywhere.
 
@@ -51,7 +51,7 @@ LocalSend Plus is an independent client and is **not affiliated with or endorsed
 
 ## Requirements
 
-- **Android 7.0 (API 24) or newer** — covers every Android TV / Google TV device in practice; phones and tablets work too
+- **Android TV / Google TV with Android 7.0 (API 24) or newer** — the app is filtered as TV-only in Google Play; phones and tablets can still run a compatible LocalSend app as transfer peers
 - Both devices on the same local network (Wi-Fi or Ethernet). No internet connection is required
 
 ## Building from source
@@ -120,7 +120,6 @@ app/                        the Android app — the only module in the main buil
     util/                     network monitoring
   src/main/res/               drawables, adaptive launcher icon, TV banner, locale resources (English + 43 translations)
 gradle/                     version catalog (libs.versions.toml) + wrapper
-localsend-tv/               earlier standalone prototype (classic Views + Hilt + Room) — not part of this build
 store/                      Play Store listing, legal pages and listing translations (not compiled into the app)
 ```
 
@@ -157,7 +156,7 @@ The Play Store listing is translated for every language too — see `store/listi
 
 ## Privacy and permissions
 
-The app collects nothing: no accounts, no sign-in, no ads, no analytics, no crash reporting. Transfers stay on your local network. The Play Console data-safety answers that back this up are in `store/play-console-answers.md`.
+The app requires no account and uses no ads. Firebase Analytics, Crashlytics, and Performance Monitoring collect limited app-use and technical diagnostic data. Transfers stay on your local network. Review `store/play-console-answers.md` and update Play Console's Data safety disclosure accordingly.
 
 | Permission | Why it is needed |
 |---|---|

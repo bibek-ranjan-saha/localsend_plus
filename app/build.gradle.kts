@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     // kotlin.compose is the correct single Kotlin plugin for Kotlin 2.x + Compose.
@@ -5,6 +7,15 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     // KSP for Room annotation processing only (Hilt removed — not needed for this app size)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.google.services)
+    alias(libs.plugins.firebase.crashlytics)
+    alias(libs.plugins.firebase.performance)
+}
+
+// Keep signing secrets outside source control in the root keystore.properties file.
+val releaseSigningProperties = Properties().apply {
+    val signingFile = rootProject.file("keystore.properties")
+    if (signingFile.exists()) signingFile.inputStream().use { load(it) }
 }
 
 android {
@@ -17,8 +28,8 @@ android {
         // and covers every Android TV in practice (TV boxes on 6.0 are extinct).
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     androidResources {
@@ -29,12 +40,20 @@ android {
             "vi","zh-rCN","zh-rTW"
         )
     }
-
-
+    signingConfigs {
+        create("release") {
+            val storePath = releaseSigningProperties.getProperty("storeFile")
+            if (!storePath.isNullOrBlank()) storeFile = rootProject.file(storePath)
+            storePassword = releaseSigningProperties.getProperty("storePassword")
+            keyAlias = releaseSigningProperties.getProperty("keyAlias")
+            keyPassword = releaseSigningProperties.getProperty("keyPassword")
+        }
+    }
 
     buildTypes {
         debug { isDebuggable = true }
         release {
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -57,17 +76,14 @@ android {
         buildConfig = true
     }
 
-    splits {
-        abi {
-            isEnable = true
-            reset()
-            include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
-            isUniversalApk = false
-        }
-    }
 }
 
 dependencies {
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.crashlytics)
+    implementation(libs.firebase.perf)
+    implementation(libs.firebase.analytics)
+
     // Core
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)

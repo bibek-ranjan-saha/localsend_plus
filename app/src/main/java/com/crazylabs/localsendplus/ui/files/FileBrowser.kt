@@ -2,6 +2,7 @@ package com.crazylabs.localsendplus.ui.files
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,6 +55,11 @@ import com.crazylabs.localsendplus.ui.components.rememberClickSound
 import com.crazylabs.localsendplus.ui.components.rememberFocusScale
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+enum class FileFilter { ALL, IMAGES, VIDEOS, MUSIC, DOCUMENTS, FAVORITES }
 
 /**
  * Navigation state for a single browsing session.
@@ -147,17 +155,36 @@ fun FileBrowser(
     selectedPaths: Set<String> = emptySet(),
     onToggleSelect: (File) -> Unit = {},
     onOpenFile: (File) -> Unit = {},
+    query: String = "",
+    filter: FileFilter = FileFilter.ALL,
+    favoritePaths: Set<String> = emptySet(),
+    onToggleFavorite: (File) -> Unit = {},
+    onResultsChanged: (Int) -> Unit = {},
 ) {
     val dir = state.currentDir
     val version = state.version
-    val entries = remember(dir, version) {
-        dir.listFiles()
-            ?.filterNot { it.name.startsWith(".") }
-            ?.sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase() }))
-            .orEmpty()
+    var entries by remember(dir) { mutableStateOf(emptyList<File>()) }
+    var searching by remember { mutableStateOf(false) }
+    LaunchedEffect(dir, version, query, filter, favoritePaths) {
+        val term = query.trim()
+        searching = term.isNotEmpty() || filter != FileFilter.ALL
+        entries = emptyList()
+        if (term.isNotEmpty()) delay(250)
+        entries = withContext(Dispatchers.IO) {
+            findEntries(
+                directory = dir,
+                searchRoot = state.root,
+                query = term,
+                filter = filter,
+                favoritePaths = favoritePaths,
+            )
+        }
+        onResultsChanged(entries.size)
+        searching = false
     }
 
     val firstFocus = remember(dir) { FocusRequester() }
+    val listState = rememberLazyListState()
     LaunchedEffect(dir) { runCatching { firstFocus.requestFocus() } }
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -166,7 +193,8 @@ fun FileBrowser(
         Spacer(Modifier.size(12.dp))
 
         LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
+            state = listState,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (state.canGoUp) {
@@ -190,7 +218,12 @@ fun FileBrowser(
             if (entries.isEmpty()) {
                 item(key = "__empty__") {
                     Text(
-                        text = emptyText,
+                        text = when {
+                            searching -> stringResource(R.string.file_searching)
+                            query.isNotBlank() -> stringResource(R.string.file_search_no_results, query)
+                            filter != FileFilter.ALL -> stringResource(R.string.file_filter_no_results)
+                            else -> emptyText
+                        },
                         fontSize = 15.sp,
                         color = AppTheme.colors.textMuted,
                         modifier = Modifier.padding(vertical = 12.dp),
@@ -217,6 +250,8 @@ fun FileBrowser(
                         title = file.name,
                         subtitle = if (file.isDirectory) {
                             stringResource(R.string.folder_label)
+                        } else if (query.isNotBlank() || filter == FileFilter.FAVORITES) {
+                            file.parentFile?.absolutePath.orEmpty()
                         } else {
                             formatBytes(file.length())
                         },
@@ -229,11 +264,58 @@ fun FileBrowser(
                                 else -> onOpenFile(file)
                             }
                         },
+                        favorite = file.absolutePath in favoritePaths,
+                        onToggleFavorite = { onToggleFavorite(file) },
                     )
                 }
             }
         }
+        if (listState.canScrollForward || listState.canScrollBackward) {
+            Text(
+                text = "↕  " + stringResource(R.string.scroll_hint),
+                fontSize = 11.sp,
+                color = AppTheme.colors.textMuted,
+                modifier = Modifier.align(Alignment.End).padding(top = 4.dp, end = 8.dp),
+            )
+        }
     }
+}
+
+/** Directory traversal runs off the UI thread, is bounded, and skips hidden folders. */
+private fun findEntries(
+    directory: File,
+    searchRoot: File,
+    query: String,
+    filter: FileFilter,
+    favoritePaths: Set<String>,
+): List<File> {
+    val term = query.lowercase()
+    if (filter == FileFilter.FAVORITES) {
+        return favoritePaths.asSequence().map(::File).filter { it.exists() && !it.name.startsWith(".") }
+            .filter { term.isBlank() || it.name.contains(term, ignoreCase = true) }
+            .sortedBy { it.name.lowercase() }.take(500).toList()
+    }
+
+    val needsTree = term.isNotBlank() || filter != FileFilter.ALL
+    val found = ArrayList<File>()
+    if (!needsTree) {
+        directory.listFiles()?.filterNot { it.name.startsWith(".") }?.let(found::addAll)
+    } else {
+        val visited = HashSet<String>()
+        fun visit(folder: File, depth: Int) {
+            if (found.size >= 500 || depth > 40 || !visited.add(folder.canonicalPath)) return
+            folder.listFiles()?.forEach { child ->
+                if (found.size >= 500 || child.name.startsWith(".")) return@forEach
+                val matchesName = term.isBlank() || child.name.contains(term, ignoreCase = true)
+                if (matchesName && filter.matches(child)) found += child
+                if (child.isDirectory) runCatching { visit(child, depth + 1) }
+            }
+        }
+        runCatching { visit(searchRoot, 0) }
+    }
+    return found.filter { filter.matches(it) && (term.isBlank() || it.name.contains(term, ignoreCase = true)) }
+        .distinctBy { it.absolutePath }
+        .sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase() }))
 }
 
 /**
@@ -308,12 +390,12 @@ private fun BackRow(
     val scale = rememberFocusScale(focused)
     val nameColor by animateColorAsState(
         targetValue = if (focused) colors.onAccent else colors.accent,
-        animationSpec = tween(180),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(150),
         label = "backName",
     )
     val hintColor by animateColorAsState(
         targetValue = if (focused) colors.onAccent.copy(alpha = 0.75f) else colors.textMuted,
-        animationSpec = tween(180),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(150),
         label = "backHint",
     )
 
@@ -382,6 +464,18 @@ private fun extensionBadge(file: File): String {
     return if (ext.isBlank()) "FILE" else ext.take(4)
 }
 
+private fun FileFilter.matches(file: File): Boolean {
+    if (this == FileFilter.ALL || this == FileFilter.FAVORITES || file.isDirectory) return true
+    val ext = file.extension.lowercase()
+    return when (this) {
+        FileFilter.IMAGES -> ext in setOf("jpg", "jpeg", "png", "gif", "webp", "bmp")
+        FileFilter.VIDEOS -> ext in setOf("mp4", "mkv", "webm", "avi", "mov", "3gp")
+        FileFilter.MUSIC -> ext in setOf("mp3", "m4a", "aac", "flac", "wav", "ogg")
+        FileFilter.DOCUMENTS -> ext in setOf("pdf", "txt", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "zip")
+        else -> true
+    }
+}
+
 @Composable
 private fun BrowserRow(
     badge: String,
@@ -393,6 +487,8 @@ private fun BrowserRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: AppIconKind? = null,
+    favorite: Boolean = false,
+    onToggleFavorite: () -> Unit = {},
 ) {
     val colors = AppTheme.colors
     TvCard(onClick = onClick, modifier = modifier, selected = selected) {
@@ -441,7 +537,7 @@ private fun BrowserRow(
             if (showCheckbox) {
                 val boxColor by animateColorAsState(
                     targetValue = if (selected) colors.accent else Color.Transparent,
-                    animationSpec = tween(180),
+                    animationSpec = if (AppTheme.simpleUi) snap() else tween(150),
                     label = "checkbox",
                 )
                 Box(
@@ -456,6 +552,15 @@ private fun BrowserRow(
                 }
             } else if (selected) {
                 Text("\u2713", fontSize = 16.sp, color = colors.success)
+            }
+            if (!showCheckbox) {
+                TvButton(
+                    label = if (favorite) "★" else "☆",
+                    compact = true,
+                    containerColor = Color.Transparent,
+                    contentColor = if (favorite) colors.warning else colors.textMuted,
+                    onClick = onToggleFavorite,
+                )
             }
         }
     }

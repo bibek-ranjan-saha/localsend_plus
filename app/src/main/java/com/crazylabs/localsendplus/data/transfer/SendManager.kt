@@ -3,6 +3,8 @@ package com.crazylabs.localsendplus.data.transfer
 import android.util.Log
 import android.webkit.MimeTypeMap
 import com.crazylabs.localsendplus.data.SettingsStore
+import com.crazylabs.localsendplus.core.FirebaseEvents
+import com.crazylabs.localsendplus.core.FirebaseDiagnostics
 import com.crazylabs.localsendplus.data.model.FileMetadata
 import com.crazylabs.localsendplus.data.model.FileTransferState
 import com.crazylabs.localsendplus.data.model.Peer
@@ -49,6 +51,7 @@ class SendManager(
      * cancel before the peer responds.
      */
     fun send(peer: Peer, files: List<File>): String {
+        FirebaseEvents.track("send_started", "file_count" to files.size)
         val localId = UUID.randomUUID().toString()
         val cancelFlag = AtomicBoolean(false)
         cancelled[localId] = cancelFlag
@@ -78,9 +81,11 @@ class SendManager(
         publish()
 
         scope.launch {
+            try {
             val request = PrepareUploadRequest(info = settings.deviceInfo(), files = metadata)
             val response = client.prepareUpload(peer.ip, peer.info.port, request)
             if (response == null) {
+                FirebaseEvents.track("send_finished", "status" to "failed", "file_count" to files.size)
                 update(localId) { it.copy(status = TransferStatus.FAILED) }
                 markAllFiles(localId, TransferStatus.FAILED)
                 return@launch
@@ -120,14 +125,25 @@ class SendManager(
                 else -> TransferStatus.FAILED
             }
             update(localId) { it.copy(status = finalStatus) }
-            cancelled.remove(localId)
+            FirebaseEvents.track("send_finished", "status" to finalStatus.name.lowercase(), "file_count" to files.size)
             Log.i(TAG, "send $localId finished: $finalStatus")
+            } catch (error: Exception) {
+                FirebaseDiagnostics.recordException(error)
+                update(localId) { it.copy(status = TransferStatus.FAILED) }
+                markAllFiles(localId, TransferStatus.FAILED)
+                FirebaseEvents.track("send_finished", "status" to "failed", "file_count" to files.size)
+                Log.e(TAG, "send failed unexpectedly", error)
+            } finally {
+                cancelled.remove(localId)
+                remoteSession.remove(localId)
+            }
         }
 
         return localId
     }
 
     fun cancel(localId: String) {
+        FirebaseEvents.track("send_cancelled")
         cancelled[localId]?.set(true)
         val remoteId = remoteSession[localId]
         val session = sessions[localId]

@@ -1,6 +1,6 @@
 # Play Console — App content & declaration answers
 
-Copy-paste answers for every questionnaire in **Play Console → Policy and programmes → App content** (and related forms). Written specifically for LocalSend Plus: no accounts, no ads, no analytics, LAN-only transfers.
+Reference checklist for **Play Console → Policy and programmes → App content**. This app uses Firebase Analytics, Crashlytics, and Performance Monitoring; do not reuse the old "no data collected" answers.
 
 ---
 
@@ -64,22 +64,24 @@ Step-by-step:
 
 | Step | Answer |
 |---|---|
-| Does your app collect or share any of the required user data types? | **No** |
-| (If shown) Is all user data encrypted in transit? | Not applicable — no data is collected or transmitted off the device. |
-| (If shown) Do you provide a way for users to request data deletion? | Not applicable — no accounts, no server-side data. |
+| Does your app collect or share any of the required user data types? | **Yes** — Firebase SDKs send analytics and diagnostics to Google. |
+| Data types to review in Play's current form | App interactions (screen/feature events), diagnostics (crash logs and performance data), and device or other IDs (Firebase app-instance identifiers). Verify against the current Firebase SDK disclosures before submitting. |
+| Is collected data encrypted in transit? | Firebase data is sent to Google over encrypted connections. LocalSend file transfers remain local-network transfers and are separate from Firebase collection. |
+| Data deletion | Explain the actual deletion/contact process based on your Firebase retention and deletion setup; do not select "no data collected." |
 
 Then, on the summary screen, confirm:
 
-- **No data types** selected.
-- **No third-party data-collecting SDKs** (the app has none — only AndroidX/Compose/Kotlin/Moshi/OkHttp, which do not collect data).
+- Declare applicable analytics, diagnostics, and device/app identifier data types.
+- Disclose Google Firebase as a data-processing provider/SDK.
 
 Notes you can rely on if a reviewer asks:
 
 ```
 Files are transferred device-to-device over the user's local network (LocalSend
-v2 protocol, HTTP on port 53317). Nothing is uploaded to any server. The app
-has no analytics, ads, crash reporting or tracking of any kind. Preferences and
-received files stay on the device and are removed on uninstall.
+v2 protocol, HTTP on port 53317); files are not uploaded to Firebase. Firebase
+Analytics records limited screen and feature events, while Crashlytics and
+Performance Monitoring collect diagnostics. See the published privacy policy
+for data categories and service-provider details. The app has no ads.
 ```
 
 ## 7. Government apps

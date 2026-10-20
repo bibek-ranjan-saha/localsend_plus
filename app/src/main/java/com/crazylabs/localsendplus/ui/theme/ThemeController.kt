@@ -3,6 +3,7 @@ package com.crazylabs.localsendplus.ui.theme
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
+import com.crazylabs.localsendplus.core.FirebaseEvents
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -77,17 +78,20 @@ object ThemeController {
         prefs(context).getString(KEY_LANGUAGE, null)
 
     fun setThemeMode(context: Context, mode: ThemeMode) {
+        FirebaseEvents.track("preference_changed", "setting" to "theme", "value" to mode.key)
         prefs(context).edit().putString(KEY_MODE, mode.key).apply()
         _config.update { it.copy(themeMode = mode) }
     }
 
     fun setAccent(context: Context, accent: AccentOption) {
+        FirebaseEvents.track("preference_changed", "setting" to "accent", "value" to accent.key)
         prefs(context).edit().putString(KEY_ACCENT, accent.key).apply()
         _config.update { it.copy(accent = accent) }
     }
 
     /** Toggles the low-motion "Simple UI" mode. Applies instantly. */
     fun setSimpleUi(context: Context, enabled: Boolean) {
+        FirebaseEvents.track("preference_changed", "setting" to "simple_ui", "enabled" to enabled)
         prefs(context).edit().putBoolean(KEY_SIMPLE_UI, enabled).apply()
         _config.update { it.copy(simpleUi = enabled) }
     }
@@ -97,6 +101,7 @@ object ThemeController {
      * language. The platform recreates activities as needed.
      */
     fun setLanguage(context: Context, tag: String?) {
+        FirebaseEvents.track("preference_changed", "setting" to "language", "value" to (tag ?: "system"))
         val editor = prefs(context).edit()
         if (tag == null) editor.remove(KEY_LANGUAGE) else editor.putString(KEY_LANGUAGE, tag)
         editor.apply()
