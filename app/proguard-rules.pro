@@ -5,14 +5,75 @@
 # KSP-generated AppFunctionService) are already kept automatically because they
 # are referenced from AndroidManifest.xml.
 
-# Moshi codegen: the generated "<Type>JsonAdapter" is resolved by name at
-# runtime, so its name must survive obfuscation. -keepnames (not -keep) still
-# lets R8 remove genuinely unused code.
--keepnames class **JsonAdapter
--keepnames @com.squareup.moshi.JsonClass class *
+# Keep every app class.
+#
+# R8 full mode is enabled (android.enableR8.fullMode=true) and several parts of
+# the app are reached by name at runtime rather than by a static reference:
+#   * Moshi codegen adapters (DeviceInfoJsonAdapter, ...)
+#   * KSP-generated AppFunctions service + serializable result types
+#   * Android components declared in AndroidManifest.xml
+# Keeping the app's own package guarantees nothing in the app is stripped or
+# renamed. Third-party libraries can still be shrunk/optimised normally.
+-keep class com.crazylabs.localsendplus.** { *; }
 
-# AppFunctions: the generated inventory/service classes are resolved by name.
+# Keep annotations, generic signatures and inner-class metadata. Moshi reads
+# @JsonClass at runtime, and AppFunctions/Kotlin libraries inspect signatures.
+-keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
+
+# ---------------------------------------------------------------------------
+# Moshi
+# ---------------------------------------------------------------------------
+
+# Generated "<Type>JsonAdapter" classes are discovered at runtime with
+# Class.forName("<Type>" + "JsonAdapter"). Nothing in the bytecode statically
+# references them, so R8 treats them as unused and removes them unless they are
+# kept. -keepnames is NOT enough: it only prevents renaming, it does not stop
+# shrinking. Keep the whole class (constructors, fields and methods) because
+# Moshi instantiates and calls it reflectively.
+-keep class **JsonAdapter { *; }
+
+# Keep the @JsonClass annotation and all annotated model classes, including any
+# model added outside the app package in the future.
+-keep @com.squareup.moshi.JsonClass class * { *; }
+
+# Moshi's documented rules for reflection-based serialization (e.g. if a
+# KotlinJsonAdapterFactory or a hand-written adapter is added later).
+-keepclasseswithmembers class * {
+    @com.squareup.moshi.* <methods>;
+}
+-keep @com.squareup.moshi.JsonQualifier @interface *
+-keepclassmembers class * {
+    @com.squareup.moshi.Json <fields>;
+}
+
+# ---------------------------------------------------------------------------
+# AppFunctions (Android 16+)
+# ---------------------------------------------------------------------------
+# The KSP-generated service is declared in the manifest, but the framework and
+# the generated inventory also resolve function/result classes by name.
 -keep class com.crazylabs.localsendplus.appfunctions.** { *; }
+-keep class androidx.appfunctions.** { *; }
+-dontwarn androidx.appfunctions.**
+
+# ---------------------------------------------------------------------------
+# General reflection-safe defaults
+# ---------------------------------------------------------------------------
+
+# Enums looked up with Enum.valueOf / values().
+-keepclassmembers enum * {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
+
+# Classes with native methods (JNI resolves these by name).
+-keepclasseswithmembernames,includedescriptorclasses class * {
+    native <methods>;
+}
+
+# Parcelable CREATOR fields are read reflectively by the framework.
+-keepclassmembers class * implements android.os.Parcelable {
+    public static final ** CREATOR;
+}
 
 # OkHttp / Okio ship their own consumer rules; silence the optional deps they
 # reference but we do not use (e.g. Conscrypt, BouncyCastle).

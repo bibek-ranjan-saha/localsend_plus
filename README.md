@@ -82,6 +82,27 @@ Outputs:
 
 The app builds **per-ABI APKs** (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) — there is no universal APK. Release builds are **unsigned**; sign them with your own keystore before distributing (Android Studio → *Build → Generate Signed App Bundle / APK*, or `apksigner`).
 
+### Release symbols and Play Console deobfuscation
+
+Release builds are minified with R8, so two symbol files are needed:
+
+1. **R8 mapping** — stage it after building, then upload it to Play Console
+   (*Release → App bundle explorer → Downloads → Deobfuscation file*):
+
+   ```bash
+   ./gradlew :app:bundleRelease :app:copyReleaseMapping
+   # -> app/build/outputs/play/release/mapping.txt
+   ```
+
+2. **Native debug symbols** — `debugSymbolLevel = "FULL"` is set in
+   `app/build.gradle.kts`, so native symbols are packaged inside the App Bundle
+   automatically. Play Console picks them up from the AAB; no manual upload is
+   needed.
+
+The mapping file and native symbols are also uploaded to Firebase Crashlytics
+automatically (`firebaseCrashlytics { ... }` in `app/build.gradle.kts`), which
+keeps crash reports readable there.
+
 ### Install on a TV or emulator
 
 ```powershell

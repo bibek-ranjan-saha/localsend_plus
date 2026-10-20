@@ -60,6 +60,13 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            ndk {
+                // Bundle native debug symbols (e.g. from Firebase/Crashlytics)
+                // inside the App Bundle. Without this Play Console reports that
+                // the release has no debug symbols and native crashes cannot be
+                // symbolicated.
+                debugSymbolLevel = "FULL"
+            }
         }
     }
 
@@ -127,4 +134,28 @@ dependencies {
 ksp {
     // Bundles all @AppFunction metadata into a single assets XML for the agent.
     arg("appfunctions:aggregateAppFunctions", "true")
+}
+
+// Upload the R8 mapping file and native symbols to Crashlytics so its stack
+// traces are deobfuscated. Defaults are not always enabled for native symbols.
+firebaseCrashlytics {
+    mappingFileUploadEnabled = true
+    nativeSymbolUploadEnabled = true
+}
+
+// Play Console does not read mapping.txt from inside the App Bundle: the
+// deobfuscation file has to be uploaded separately. Stage a copy in a stable
+// location so the release process can pick it up.
+tasks.register<Copy>("copyReleaseMapping") {
+    group = "build"
+    description = "Stages the R8 mapping file for upload to Play Console."
+    dependsOn("minifyReleaseWithR8")
+    from(layout.buildDirectory.file("outputs/mapping/release/mapping.txt"))
+    into(layout.buildDirectory.dir("outputs/play/release"))
+}
+
+// Always stage the mapping alongside a Play-ready bundle, so the deobfuscation
+// file cannot be forgotten during a release.
+tasks.matching { it.name == "bundleRelease" }.configureEach {
+    finalizedBy("copyReleaseMapping")
 }
