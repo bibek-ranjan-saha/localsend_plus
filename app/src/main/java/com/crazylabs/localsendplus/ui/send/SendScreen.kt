@@ -48,22 +48,27 @@ import com.crazylabs.localsendplus.core.FirebaseDiagnostics
 import com.crazylabs.localsendplus.data.model.Peer
 import com.crazylabs.localsendplus.data.model.TransferSession
 import com.crazylabs.localsendplus.data.model.TransferStatus
-import com.crazylabs.localsendplus.data.model.formatBytes
 import com.crazylabs.localsendplus.ui.components.AnimatedAppear
 import com.crazylabs.localsendplus.ui.components.AppIcon
 import com.crazylabs.localsendplus.ui.components.ScanningVisual
 import com.crazylabs.localsendplus.ui.components.ScreenScaffold
 import com.crazylabs.localsendplus.ui.components.SectionHeader
 import com.crazylabs.localsendplus.ui.components.StatusPill
+import com.crazylabs.localsendplus.ui.components.TransferLiveMetrics
+import com.crazylabs.localsendplus.ui.components.TransferProgressLine
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.components.TvCard
 import com.crazylabs.localsendplus.ui.components.TvProgressBar
+import com.crazylabs.localsendplus.ui.components.transferBarProgress
 import com.crazylabs.localsendplus.ui.components.iconForDeviceType
 import com.crazylabs.localsendplus.ui.files.FileBrowser
+import com.crazylabs.localsendplus.ui.files.StorageAccess
 import com.crazylabs.localsendplus.ui.files.rememberFileBrowserState
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import com.crazylabs.localsendplus.util.NetworkMonitor
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /** The three stages of a send: pick device, pick files, watch it go. */
@@ -93,15 +98,20 @@ fun SendScreen(
 
     // Sending is LAN-only, so a missing Wi-Fi/Ethernet link is surfaced before
     // the user ever waits on an empty device list. Re-checked on every return
-    // to the foreground, because fixing it happens in system settings.
-    var hasNetwork by remember { mutableStateOf(NetworkMonitor.hasLocalNetwork(context)) }
+    // to the foreground, because fixing it happens in system settings. The
+    // lookup itself is a binder call, so it runs off-main.
+    var hasNetwork by remember { mutableStateOf(true) }
     val activity = context as? androidx.activity.ComponentActivity
+    fun refreshNetwork() {
+        scope.launch {
+            hasNetwork = withContext(Dispatchers.IO) { NetworkMonitor.hasLocalNetwork(context) }
+        }
+    }
+    LaunchedEffect(Unit) { refreshNetwork() }
     DisposableEffect(activity) {
         if (activity == null) return@DisposableEffect onDispose {}
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                hasNetwork = NetworkMonitor.hasLocalNetwork(context)
-            }
+            if (event == Lifecycle.Event.ON_RESUME) refreshNetwork()
         }
         activity.lifecycle.addObserver(observer)
         onDispose { activity.lifecycle.removeObserver(observer) }
@@ -386,27 +396,42 @@ private fun FilePicker(
     modifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.colors
-    val saveDir = remember { LocalSendCore.settings.saveDirectory.apply { mkdirs() } }
-    val root = remember {
-        @Suppress("DEPRECATION")
-        val external = Environment.getExternalStorageDirectory()
-        if (external != null && external.canRead() && !external.listFiles().isNullOrEmpty()) {
-            external
-        } else {
-            saveDir
+    val context = LocalContext.current
+    val saveDir = remember { LocalSendCore.settings.saveDirectory }
+    var root by remember { mutableStateOf<File?>(null) }
+    LaunchedEffect(Unit) {
+        root = withContext(Dispatchers.IO) {
+            saveDir.mkdirs()
+            @Suppress("DEPRECATION")
+            val external = Environment.getExternalStorageDirectory()
+            if (StorageAccess.hasFullAccess(context) && external != null) external else saveDir
         }
     }
-    val rootLabel = if (root.absolutePath == saveDir.absolutePath) {
+    val browserRoot = root
+    if (browserRoot == null) {
+        Box(
+            modifier = modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.media_preparing),
+                fontSize = 15.sp,
+                color = colors.textMuted,
+            )
+        }
+        return
+    }
+    val rootLabel = if (browserRoot.absolutePath == saveDir.absolutePath) {
         stringResource(R.string.breadcrumb_received)
     } else {
         stringResource(R.string.breadcrumb_root)
     }
     val receivedLabel = stringResource(R.string.breadcrumb_received)
     val crumbLabels = mapOf(
-        root.absolutePath to rootLabel,
+        browserRoot.absolutePath to rootLabel,
         saveDir.absolutePath to receivedLabel,
     )
-    val state = rememberFileBrowserState(root)
+    val state = rememberFileBrowserState(browserRoot)
 
     BackHandler(enabled = state.canGoUp) { state.up() }
 
@@ -497,17 +522,15 @@ private fun TransferProgress(
                 color = colors.textPrimary,
             )
             Spacer(Modifier.height(10.dp))
-            TvProgressBar(progress = session.progressPercent / 100f)
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringResource(
-                    R.string.progress_label,
-                    formatBytes(session.transferredBytes),
-                    formatBytes(session.totalBytes),
-                ) + " · ${session.progressPercent}%",
-                fontSize = 14.sp,
-                color = colors.textSecondary,
+            val barProgress = session.transferBarProgress()
+            TvProgressBar(
+                progress = barProgress ?: 0f,
+                indeterminate = barProgress == null,
+                stage = session.stage,
             )
+            Spacer(Modifier.height(8.dp))
+            TransferProgressLine(session)
+            TransferLiveMetrics(session)
 
             Spacer(Modifier.height(18.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -526,9 +549,12 @@ private fun TransferProgress(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = statusLabel(file.status),
+                            text = file.error ?: statusLabel(file.status),
+                            modifier = Modifier.weight(0.55f),
                             fontSize = 13.sp,
-                            color = statusColor(file.status),
+                            color = if (file.error != null) colors.error else statusColor(file.status),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

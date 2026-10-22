@@ -4,19 +4,27 @@ import android.view.SoundEffectConstants
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -29,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,7 +46,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -51,7 +69,9 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import com.crazylabs.localsendplus.data.model.TransferStage
 import com.crazylabs.localsendplus.ui.theme.AppTheme
+import com.crazylabs.localsendplus.ui.theme.MotionTokens
 
 /**
  * Shared, D-pad-first building blocks.
@@ -92,7 +112,7 @@ private val RingContentInset = RingWidth + RingGap
  * rows, folder cards and swatches all share this exact growth and the exact
  * same spring.
  */
-internal const val FocusScale = 1.035f
+internal const val FocusScale = MotionTokens.FocusScale
 
 /**
  * The single focus motion: one scale animation with one spring, shared by
@@ -107,8 +127,8 @@ internal fun rememberFocusScale(focused: Boolean): Float =
     animateFloatAsState(
         targetValue = if (focused) FocusScale else 1f,
         animationSpec = if (AppTheme.simpleUi) snap() else spring(
-            dampingRatio = 0.78f,
-            stiffness = 520f,
+            dampingRatio = MotionTokens.FocusDampingRatio,
+            stiffness = MotionTokens.FocusStiffness,
         ),
         label = "focusScale",
     ).value
@@ -183,7 +203,7 @@ fun TvFocusFrame(
 ) {
     val animatedRing by animateColorAsState(
         targetValue = if (focused && ringEnabled) ringColor else Color.Transparent,
-        animationSpec = if (AppTheme.simpleUi) snap() else tween(durationMillis = 130, easing = FastOutSlowInEasing),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(MotionTokens.ControlColorDurationMs, easing = FastOutSlowInEasing),
         label = "focusRing",
     )
     Box(
@@ -231,7 +251,7 @@ fun TvCard(
             focused -> lerp(colors.card, colors.accent, 0.08f)
             else -> colors.card
         },
-        animationSpec = if (AppTheme.simpleUi) snap() else tween(150, easing = FastOutSlowInEasing),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(MotionTokens.ControlColorDurationMs, easing = FastOutSlowInEasing),
         label = "cardTint",
     )
     val scale = rememberFocusScale(focused)
@@ -327,12 +347,12 @@ fun TvButton(
 
     val animatedBg by animateColorAsState(
         targetValue = if (focused && filledFocus) filledBg else bg,
-        animationSpec = if (AppTheme.simpleUi) snap() else tween(140, easing = FastOutSlowInEasing),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(MotionTokens.ControlColorDurationMs, easing = FastOutSlowInEasing),
         label = "buttonBg",
     )
     val animatedFg by animateColorAsState(
         targetValue = if (focused && filledFocus) filledFg else fg,
-        animationSpec = if (AppTheme.simpleUi) snap() else tween(140, easing = FastOutSlowInEasing),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(MotionTokens.ControlColorDurationMs, easing = FastOutSlowInEasing),
         label = "buttonFg",
     )
 
@@ -417,7 +437,7 @@ fun TvToggleRow(
         } else {
             colors.card
         },
-        animationSpec = if (AppTheme.simpleUi) snap() else tween(150, easing = FastOutSlowInEasing),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(MotionTokens.ControlColorDurationMs, easing = FastOutSlowInEasing),
         label = "rowTint",
     )
     val scale = rememberFocusScale(focused && enabled)
@@ -484,19 +504,19 @@ fun TvSwitch(checked: Boolean, modifier: Modifier = Modifier) {
     val knobOffset by animateDpAsState(
         targetValue = if (checked) 24.dp else 2.dp,
         animationSpec = if (AppTheme.simpleUi) snap() else spring(
-            dampingRatio = 0.82f,
-            stiffness = 560f,
+            dampingRatio = MotionTokens.FocusDampingRatio,
+            stiffness = MotionTokens.FocusStiffness,
         ),
         label = "knob",
     )
     val trackColor by animateColorAsState(
         targetValue = if (checked) colors.accent else colors.track,
-        animationSpec = if (AppTheme.simpleUi) snap() else tween(160, easing = FastOutSlowInEasing),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(MotionTokens.ControlColorDurationMs, easing = FastOutSlowInEasing),
         label = "track",
     )
     val knobColor by animateColorAsState(
         targetValue = if (checked) Color.White else colors.textMuted,
-        animationSpec = if (AppTheme.simpleUi) snap() else tween(160, easing = FastOutSlowInEasing),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(MotionTokens.ControlColorDurationMs, easing = FastOutSlowInEasing),
         label = "knobColor",
     )
     Box(
@@ -540,7 +560,7 @@ fun AccentSwatch(
             selected -> color
             else -> Color.Transparent
         },
-        animationSpec = if (AppTheme.simpleUi) snap() else tween(140, easing = FastOutSlowInEasing),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(MotionTokens.ControlColorDurationMs, easing = FastOutSlowInEasing),
         label = "swatchRing",
     )
 
@@ -589,29 +609,270 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Slim progress bar that eases to new values instead of jumping. */
+/**
+ * Transfer progress with a live, eased fill.
+ *
+ * A plain width animation is enough for a download sheet, but on a TV the bar
+ * is the biggest moving object on screen. This version paints the fill in a
+ * Canvas with a spring follow, a moving sheen, and a soft head glow so the bar
+ * keeps flowing between progress reports instead of stepping. During checksum
+ * verification the same bar changes character: the received track stays full
+ * while a scanner beam sweeps it and checked blocks light up from the left.
+ */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-fun TvProgressBar(progress: Float, modifier: Modifier = Modifier) {
+fun TvProgressBar(
+    progress: Float,
+    modifier: Modifier = Modifier,
+    indeterminate: Boolean = false,
+    stage: TransferStage? = null,
+) {
     val colors = AppTheme.colors
-    val animated by animateFloatAsState(
-        targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = if (AppTheme.simpleUi) snap() else tween(durationMillis = 240, easing = FastOutSlowInEasing),
-        label = "progress",
-    )
-    Box(
+    val simpleUi = AppTheme.simpleUi
+    val verifying = stage == TransferStage.VERIFYING
+    val postTransfer = verifying || stage == TransferStage.PUBLISHING
+    val target = progress.coerceIn(0f, 1f)
+
+    // Re-key by stage so a new phase starts from its own value. Without this
+    // the bar would visibly rewind from 100% to 0% when checksum verification
+    // begins, even though the file itself has already arrived.
+    val animated by key(stage) {
+        animateFloatAsState(
+            targetValue = target,
+            animationSpec = if (simpleUi) snap() else spring(
+                dampingRatio = 0.94f,
+                stiffness = 165f,
+                visibilityThreshold = 0.0005f,
+            ),
+            label = "progress",
+        )
+    }
+
+    val active = !indeterminate && !verifying && animated < 0.998f
+    val sheenPhase = if (!simpleUi && active) {
+        val transition = rememberInfiniteTransition(label = "progressSheen")
+        val phase by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                tween(durationMillis = 1_500, easing = LinearEasing),
+            ),
+            label = "progressSheenPhase",
+        )
+        phase
+    } else {
+        0f
+    }
+    val scanPhase = if (!simpleUi && verifying) {
+        val transition = rememberInfiniteTransition(label = "verifyScan")
+        val phase by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                tween(durationMillis = 1_250, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "verifyScanPhase",
+        )
+        phase
+    } else {
+        0f
+    }
+    val workPhase = if (!simpleUi && indeterminate) {
+        val transition = rememberInfiniteTransition(label = "indeterminateProgress")
+        val phase by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                tween(durationMillis = 1_050, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "indeterminatePhase",
+        )
+        phase
+    } else {
+        0f
+    }
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(6.dp)
-            .clip(RoundedCornerShape(3.dp))
-            .background(colors.track),
+            .height(10.dp)
+            .clip(RoundedCornerShape(5.dp)),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(animated)
-                .fillMaxHeight()
-                .background(colors.accent),
-        )
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val radius = h / 2f
+            val corner = CornerRadius(radius, radius)
+            val trackPath = Path().apply {
+                addRoundRect(RoundRect(0f, 0f, w, h, corner))
+            }
+
+            drawRoundRect(
+                color = colors.track,
+                size = Size(w, h),
+                cornerRadius = corner,
+            )
+
+            if (indeterminate) {
+                val segmentWidth = w * 0.34f
+                val segmentX = (w - segmentWidth) * workPhase
+                drawRoundRect(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(colors.accent, colors.accentSecondary),
+                        startX = segmentX,
+                        endX = segmentX + segmentWidth,
+                    ),
+                    topLeft = Offset(segmentX, 0f),
+                    size = Size(segmentWidth, h),
+                    cornerRadius = corner,
+                )
+                // A faint moving highlight makes the indeterminate segment feel
+                // like it is working rather than sliding on rails.
+                if (!simpleUi) {
+                    val glowWidth = segmentWidth * 0.38f
+                    val glowX = segmentX + segmentWidth * (0.18f + workPhase * 0.44f)
+                    drawRoundRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.White.copy(alpha = 0.22f),
+                                Color.Transparent,
+                            ),
+                            startX = glowX - glowWidth / 2f,
+                            endX = glowX + glowWidth / 2f,
+                        ),
+                        topLeft = Offset(glowX - glowWidth / 2f, 0f),
+                        size = Size(glowWidth, h),
+                        cornerRadius = corner,
+                    )
+                }
+            } else if (postTransfer) {
+                // The received track stays full. The brighter segment is the
+                // part that has actually been checked or copied so far.
+                drawRoundRect(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(
+                            colors.accent.copy(alpha = 0.22f),
+                            colors.accentSecondary.copy(alpha = 0.20f),
+                        ),
+                        startX = 0f,
+                        endX = w,
+                    ),
+                    size = Size(w, h),
+                    cornerRadius = corner,
+                )
+                val checkedWidth = (w * animated).coerceIn(0f, w)
+                if (checkedWidth > 0f) {
+                    drawRoundRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(colors.accentSecondary, colors.success),
+                            startX = 0f,
+                            endX = w,
+                        ),
+                        size = Size(checkedWidth, h),
+                        cornerRadius = corner,
+                    )
+                }
+
+                if (verifying && !simpleUi) {
+                    // Block ticks give the scan a file-like structure: the
+                    // bright fill moves through visible chunks rather than a
+                    // generic loading track.
+                    val tickCount = 20
+                    repeat(tickCount) { index ->
+                        val x = w * (index + 0.5f) / tickCount
+                        drawLine(
+                            color = colors.textPrimary.copy(alpha = 0.055f),
+                            start = Offset(x, h * 0.20f),
+                            end = Offset(x, h * 0.80f),
+                            strokeWidth = 1.dp.toPx(),
+                            cap = StrokeCap.Round,
+                        )
+                    }
+
+                    val beamWidth = (w * 0.15f).coerceAtLeast(24.dp.toPx())
+                    val beamCenter = beamWidth / 2f + (w - beamWidth) * scanPhase
+                    clipPath(trackPath) {
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color.White.copy(alpha = 0.26f),
+                                    Color.Transparent,
+                                ),
+                                startX = beamCenter - beamWidth / 2f,
+                                endX = beamCenter + beamWidth / 2f,
+                            ),
+                            topLeft = Offset(beamCenter - beamWidth / 2f, 0f),
+                            size = Size(beamWidth, h),
+                        )
+                        drawLine(
+                            color = Color.White.copy(alpha = 0.68f),
+                            start = Offset(beamCenter, 0f),
+                            end = Offset(beamCenter, h),
+                            strokeWidth = 1.5.dp.toPx(),
+                            cap = StrokeCap.Round,
+                        )
+                    }
+                }
+            } else {
+                val fillWidth = (w * animated).coerceIn(0f, w)
+                if (fillWidth > 0f) {
+                    drawRoundRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(colors.accent, colors.accentSecondary),
+                            startX = 0f,
+                            endX = w,
+                        ),
+                        size = Size(fillWidth, h),
+                        cornerRadius = corner,
+                    )
+
+                    // A soft cap at the head makes the fill look like it has
+                    // velocity instead of like a clipped rectangle.
+                    if (fillWidth < w - 1f) {
+                        drawCircle(
+                            color = colors.accentSecondary.copy(alpha = 0.30f),
+                            radius = h * 0.82f,
+                            center = Offset(fillWidth - h * 0.35f, h / 2f),
+                        )
+                    }
+
+                    if (!simpleUi && active) {
+                        val fillPath = Path().apply {
+                            addRoundRect(RoundRect(0f, 0f, fillWidth, h, corner))
+                        }
+                        val sheenWidth = 34.dp.toPx()
+                        val sheenX = -sheenWidth + (fillWidth + sheenWidth * 2f) * sheenPhase
+                        clipPath(fillPath) {
+                            drawRect(
+                                brush = Brush.horizontalGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        Color.White.copy(alpha = 0.18f),
+                                        Color.Transparent,
+                                    ),
+                                    startX = sheenX,
+                                    endX = sheenX + sheenWidth,
+                                ),
+                                topLeft = Offset(sheenX, 0f),
+                                size = Size(sheenWidth, h),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Keep the track's edge crisp without adding another layout node.
+            drawRoundRect(
+                color = colors.cardBorder.copy(alpha = 0.38f),
+                size = Size(w, h),
+                cornerRadius = corner,
+                style = Stroke(width = 1.dp.toPx()),
+            )
+        }
     }
 }
 
@@ -622,7 +883,7 @@ fun StatusPill(text: String, active: Boolean, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
     val color by animateColorAsState(
         targetValue = if (active) colors.success else colors.textMuted,
-        animationSpec = if (AppTheme.simpleUi) snap() else tween(180, easing = FastOutSlowInEasing),
+        animationSpec = if (AppTheme.simpleUi) snap() else tween(MotionTokens.ControlColorDurationMs, easing = FastOutSlowInEasing),
         label = "statusColor",
     )
     Row(
@@ -660,7 +921,10 @@ fun AnimatedAppear(
         } else {
             progress.animateTo(
                 1f,
-                spring(dampingRatio = 0.92f, stiffness = 360f),
+                spring(
+                    dampingRatio = MotionTokens.ContentSpringDampingRatio,
+                    stiffness = MotionTokens.ContentSpringStiffness,
+                ),
             )
         }
     }

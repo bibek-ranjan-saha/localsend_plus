@@ -6,6 +6,10 @@ import com.crazylabs.localsendplus.core.FirebaseDiagnostics
 import com.crazylabs.localsendplus.core.FirebaseEvents
 import com.crazylabs.localsendplus.notification.NotificationHelper
 import com.crazylabs.localsendplus.ui.theme.ThemeController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Application class - minimal initialisation to keep startup fast on slow TV hardware.
@@ -17,6 +21,8 @@ import com.crazylabs.localsendplus.ui.theme.ThemeController
  * 3. Core graph (settings, protocol client/server — created lazily, no I/O yet)
  */
 class LocalSendPlusApp : Application() {
+
+    private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
@@ -37,5 +43,8 @@ class LocalSendPlusApp : Application() {
             "language" to (ThemeController.config.value.languageTag ?: "system"),
         )
         LocalSendCore.init(this)
+        // Resolve the storage manager and create the receive folder before the
+        // first screen asks for it, without putting either on the main thread.
+        backgroundScope.launch { LocalSendCore.settings.prepareSaveDirectory() }
     }
 }

@@ -61,16 +61,22 @@ object StorageAccess {
 
     /** Opens this app's all-files-access page, with a safe fallback. */
     fun openFullAccessSettings(context: Context) {
-        val intent = try {
-            Intent(
+        val appSettings = Intent(
                 Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
                 Uri.parse("package:${context.packageName}"),
-            )
-        } catch (_: Exception) {
-            Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
-        }
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { context.startActivity(intent) }
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val generalSettings = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val appDetails = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:${context.packageName}"),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        // Some Android TV 11 Settings builds do not implement the per-app
+        // all-files page. Try the system list, then at least open app details.
+        if (runCatching { context.startActivity(appSettings); true }.getOrDefault(false)) return
+        if (runCatching { context.startActivity(generalSettings); true }.getOrDefault(false)) return
+        runCatching { context.startActivity(appDetails) }
     }
 
     /** Opens this app's page in system settings (for permanently denied permissions). */

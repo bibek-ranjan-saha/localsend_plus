@@ -53,6 +53,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -60,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
@@ -67,8 +69,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -98,7 +98,10 @@ import com.crazylabs.localsendplus.ui.components.AnimatedAppear
 import com.crazylabs.localsendplus.ui.components.AppIcon
 import com.crazylabs.localsendplus.ui.components.AppIconKind
 import com.crazylabs.localsendplus.ui.components.ScanningVisual
+import com.crazylabs.localsendplus.ui.components.ReceivingBasketVisual
 import com.crazylabs.localsendplus.ui.components.SectionHeader
+import com.crazylabs.localsendplus.ui.components.TransferLiveMetrics
+import com.crazylabs.localsendplus.ui.components.TransferProgressLine
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.components.TvCard
 import com.crazylabs.localsendplus.ui.components.TvFocusFrame
@@ -107,9 +110,14 @@ import com.crazylabs.localsendplus.ui.components.WaitingVisual
 import com.crazylabs.localsendplus.ui.components.iconForDeviceType
 import com.crazylabs.localsendplus.ui.components.rememberClickSound
 import com.crazylabs.localsendplus.ui.components.rememberFocusScale
+import com.crazylabs.localsendplus.ui.components.transferBarProgress
 import com.crazylabs.localsendplus.ui.theme.AppTheme
+import com.crazylabs.localsendplus.ui.theme.MotionTokens
 import com.crazylabs.localsendplus.util.NetworkMonitor
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Home, laid out like a TV app rather than a settings page.
@@ -136,17 +144,6 @@ fun HomeScreen(
     val sendSessions by LocalSendCore.send.sessionFlow.collectAsState()
     val isReceiving by LocalSendService.runningFlow.collectAsState()
     val deviceName = LocalSendCore.settings.deviceName
-    var completedPrompt by remember { mutableStateOf(false) }
-    val promptedSessions = remember { mutableSetOf<String>() }
-    LaunchedEffect(receiveSessions, sendSessions) {
-        val completed = (receiveSessions + sendSessions).firstOrNull {
-            it.status == TransferStatus.COMPLETED && it.sessionId !in promptedSessions
-        }
-        if (completed != null) {
-            promptedSessions += completed.sessionId
-            completedPrompt = true
-        }
-    }
 
     val incoming = receiveSessions.firstOrNull { it.status == TransferStatus.PENDING }
     val activeSessions = (receiveSessions + sendSessions)
@@ -154,15 +151,21 @@ fun HomeScreen(
         .sortedByDescending { it.startedAt }
 
     // Re-checked whenever Home regains focus (the user may have toggled Wi-Fi
-    // in settings and come back).
-    var hasNetwork by remember { mutableStateOf(NetworkMonitor.hasLocalNetwork(context)) }
+    // in settings and come back). Assume a network briefly so the banner does
+    // not flash "offline" while the binder query runs in the background.
+    var hasNetwork by remember { mutableStateOf(true) }
+    val scope = rememberCoroutineScope()
+    fun refreshNetwork() {
+        scope.launch {
+            hasNetwork = withContext(Dispatchers.IO) { NetworkMonitor.hasLocalNetwork(context) }
+        }
+    }
+    LaunchedEffect(Unit) { refreshNetwork() }
     val activity = context as? androidx.activity.ComponentActivity
     DisposableEffect(activity) {
         if (activity == null) return@DisposableEffect onDispose {}
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                hasNetwork = NetworkMonitor.hasLocalNetwork(context)
-            }
+            if (event == Lifecycle.Event.ON_RESUME) refreshNetwork()
         }
         activity.lifecycle.addObserver(observer)
         onDispose { activity.lifecycle.removeObserver(observer) }
@@ -170,7 +173,10 @@ fun HomeScreen(
 
     val heroState: HeroState = when {
         incoming != null -> HeroState.Incoming(incoming)
-        activeSessions.isNotEmpty() -> HeroState.Busy(activeSessions)
+        activeSessions.isNotEmpty() -> HeroState.Busy(
+            sessionId = activeSessions.first().sessionId,
+            extraCount = activeSessions.size - 1,
+        )
         !hasNetwork -> HeroState.NoNetwork()
         isReceiving -> HeroState.Waiting(deviceName)
         else -> HeroState.Off(deviceName)
@@ -183,6 +189,7 @@ fun HomeScreen(
     // on a cold launch the window is not focused yet — a request then is
     // ignored. So: wait for window focus, then retry across frames.
     val heroFocus = remember { FocusRequester() }
+    val railHomeFocus = remember { FocusRequester() }
     val windowInfo = LocalWindowInfo.current
     LaunchedEffect(Unit) {
         snapshotFlow { windowInfo.isWindowFocused }.first { it }
@@ -192,6 +199,14 @@ fun HomeScreen(
             withFrameNanos { }
         }
     }
+    LaunchedEffect(isReceiving) {
+        // The hero action is replaced when its label changes; restore focus to
+        // that action after the service toggle instead of letting focus escape.
+        withFrameNanos { }
+        if (incoming == null && activeSessions.isEmpty()) {
+            runCatching { heroFocus.requestFocus() }
+        }
+    }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         @Composable
@@ -199,7 +214,7 @@ fun HomeScreen(
         LazyColumn(
             modifier = modifier,
             // Compact sections with tight gaps: the whole pane — banner,
-            // transfers, devices and browse — fits a single 1080p screen, so
+            // browse and nearby devices — fits a single 1080p screen, so
             // nothing important is ever hidden below the fold.
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -208,6 +223,7 @@ fun HomeScreen(
                 AnimatedAppear {
                     StatusHero(
                         state = heroState,
+                        activeSessions = activeSessions,
                         peerCount = peers.size,
                         primaryFocus = heroFocus,
                         onToggleReceive = {
@@ -222,58 +238,12 @@ fun HomeScreen(
                 }
             }
 
-            // ── Live transfers, with direction and peer spelled out ───────
-            if (activeSessions.isNotEmpty()) {
-                item(key = "transfers") {
-                    SectionHeader(stringResource(R.string.section_active_transfers))
-                    Spacer(Modifier.height(8.dp))
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(vertical = 4.dp),
-                    ) {
-                        items(activeSessions, key = { it.sessionId }) { session ->
-                            TransferCard(session)
-                        }
-                    }
-                }
-            }
-
-            // ── Nearby devices rail ─────────────────────────────────────
-            item(key = "nearby") {
-                SectionHeader(stringResource(R.string.section_nearby))
-                Spacer(Modifier.height(8.dp))
-                when {
-                    !hasNetwork -> OfflineDevicesHint(
-                        title = stringResource(R.string.no_network),
-                        description = stringResource(R.string.no_network_hint),
-                    )
-
-                    peers.isNotEmpty() -> LazyRow(
-                        // Wider gap than a plain list: focused tiles grow a
-                        // little, and they must never touch their neighbours.
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        contentPadding = PaddingValues(vertical = 4.dp),
-                    ) {
-                        items(peers, key = { it.id }) { peer ->
-                            DeviceTile(peer = peer, onClick = { onSendToDevice(peer.id) })
-                        }
-                    }
-
-                    isReceiving -> SearchingRow()
-
-                    else -> OfflineDevicesHint(
-                        title = stringResource(R.string.monitor_no_devices),
-                        description = stringResource(R.string.no_devices_hint),
-                    )
-                }
-            }
-
             // ── Browse rail ─────────────────────────────────────────────
             item(key = "browse") {
                 SectionHeader(stringResource(R.string.section_browse))
                 Spacer(Modifier.height(8.dp))
                 Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     BrowseTile(
@@ -285,6 +255,31 @@ fun HomeScreen(
                         icon = AppIconKind.FOLDER,
                         title = stringResource(R.string.file_manager_title),
                         onClick = { onNavigateToFiles(false) },
+                    )
+                }
+            }
+
+            // Nearby devices stay useful during a transfer: the banner owns the
+            // live progress, so this rail is only for picking the next device.
+            item(key = "nearby") {
+                SectionHeader(stringResource(R.string.section_nearby))
+                Spacer(Modifier.height(8.dp))
+                when {
+                    !hasNetwork -> OfflineDevicesHint(
+                        title = stringResource(R.string.no_network),
+                        description = stringResource(R.string.no_network_hint),
+                    )
+                    peers.isNotEmpty() -> LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        contentPadding = PaddingValues(vertical = 4.dp),
+                    ) {
+                        items(peers, key = { it.id }) { peer ->
+                            DeviceTile(peer = peer, onClick = { onSendToDevice(peer.id) })
+                        }
+                    }
+                    else -> OfflineDevicesHint(
+                        title = stringResource(R.string.monitor_no_devices),
+                        description = stringResource(R.string.no_devices_hint),
                     )
                 }
             }
@@ -310,40 +305,10 @@ fun HomeScreen(
                     onNavigateToSend = onNavigateToSend,
                     onNavigateToFiles = { onNavigateToFiles(false) },
                     onNavigateToSettings = onNavigateToSettings,
+                    homeFocus = railHomeFocus,
                 )
-                HomeList(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 32.dp, vertical = 16.dp))
-            }
-        }
-    }
-    if (completedPrompt) {
-        androidx.compose.ui.window.Dialog(onDismissRequest = { completedPrompt = false }) {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                colors = SurfaceDefaults.colors(containerColor = AppTheme.colors.card),
-            ) {
-                Column(Modifier.padding(28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text(stringResource(R.string.transfer_feedback_title), fontSize = 21.sp,
-                        fontWeight = FontWeight.Bold, color = AppTheme.colors.textPrimary)
-                    Text(stringResource(R.string.transfer_feedback_message), fontSize = 15.sp,
-                        color = AppTheme.colors.textSecondary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TvButton(label = stringResource(R.string.feedback_share_app), onClick = {
-                            completedPrompt = false
-                            val send = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, "LocalSend Plus — send files between devices on your local network. https://play.google.com/store/apps/details?id=${context.packageName}")
-                            }
-                            runCatching { context.startActivity(Intent.createChooser(send, context.getString(R.string.feedback_share_app))) }
-                        })
-                        TvButton(label = stringResource(R.string.feedback_send), onClick = {
-                            completedPrompt = false
-                            val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
-                                .putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.feedback_subject))
-                            runCatching { context.startActivity(Intent.createChooser(mail, context.getString(R.string.feedback_send))) }
-                        })
-                        TvButton(label = stringResource(R.string.feedback_later), onClick = { completedPrompt = false })
-                    }
-                }
+                HomeList(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 32.dp, vertical = 16.dp)
+                    .focusProperties { left = railHomeFocus })
             }
         }
     }
@@ -352,7 +317,7 @@ fun HomeScreen(
 /** What the status banner can say. Exactly one renders at a time. */
 private sealed interface HeroState {
     data class Incoming(val session: TransferSession) : HeroState
-    data class Busy(val sessions: List<TransferSession>) : HeroState
+    data class Busy(val sessionId: String, val extraCount: Int) : HeroState
     data class NoNetwork(val dummy: Boolean = true) : HeroState
     data class Waiting(val deviceName: String) : HeroState
     data class Off(val deviceName: String) : HeroState
@@ -369,6 +334,7 @@ private sealed interface HeroState {
 @Composable
 private fun StatusHero(
     state: HeroState,
+    activeSessions: List<TransferSession>,
     peerCount: Int,
     primaryFocus: FocusRequester,
     onToggleReceive: () -> Unit,
@@ -399,14 +365,23 @@ private fun StatusHero(
         ) {
             AnimatedContent(
                 targetState = state,
+                // Progress updates replace Busy data repeatedly. Keep stable
+                // content identity so the transfer animation does not restart.
+                contentKey = { hero -> when (hero) {
+                    is HeroState.Busy -> "busy"
+                    is HeroState.Incoming -> "incoming:${hero.session.sessionId}"
+                    is HeroState.Waiting -> "waiting"
+                    is HeroState.Off -> "off"
+                    is HeroState.NoNetwork -> "offline"
+                } },
                 transitionSpec = {
                     if (simpleUi) {
                         EnterTransition.None togetherWith ExitTransition.None
                     } else {
-                    (slideInVertically(tween(210, easing = FastOutSlowInEasing)) { it / 12 } +
-                        fadeIn(tween(170))) togetherWith
-                        (slideOutVertically(tween(190, easing = FastOutSlowInEasing)) { -it / 16 } +
-                            fadeOut(tween(140)))
+                    (slideInVertically(tween(MotionTokens.ComponentEnterMs, easing = FastOutSlowInEasing)) { it / 12 } +
+                        fadeIn(tween(MotionTokens.ComponentEnterMs))) togetherWith
+                        (slideOutVertically(tween(MotionTokens.ComponentExitMs, easing = FastOutSlowInEasing)) { -it / 12 } +
+                            fadeOut(tween(MotionTokens.ComponentExitMs)))
                     }
                 },
                 label = "hero",
@@ -426,10 +401,9 @@ private fun StatusHero(
                             onReject = onReject,
                         )
 
-                        is HeroState.Busy -> HeroBusy(
-                            session = hero.sessions.first(),
-                            extraCount = hero.sessions.size - 1,
-                        )
+                        is HeroState.Busy -> activeSessions
+                            .firstOrNull { it.sessionId == hero.sessionId }
+                            ?.let { HeroBusy(session = it, extraCount = hero.extraCount) }
 
                         is HeroState.NoNetwork -> HeroNoNetwork(primaryFocus = primaryFocus)
 
@@ -507,11 +481,11 @@ private fun RowScope.HeroIncoming(
 private fun RowScope.HeroBusy(session: TransferSession, extraCount: Int) {
     val colors = AppTheme.colors
     val receiving = session.direction == TransferDirection.RECEIVING
-    WaitingVisual(
-        icon = if (receiving) AppIconKind.RECEIVE else AppIconKind.SEND,
-        size = 108.dp,
-        searching = true,
-    )
+    if (receiving) {
+        ReceivingBasketVisual(modifier = Modifier.size(108.dp), size = 108.dp)
+    } else {
+        ScanningVisual(modifier = Modifier.size(108.dp), size = 108.dp, active = true)
+    }
     Column(modifier = Modifier.weight(1f)) {
         Text(
             text = if (receiving) {
@@ -533,17 +507,15 @@ private fun RowScope.HeroBusy(session: TransferSession, extraCount: Int) {
             )
         }
         Spacer(Modifier.height(10.dp))
-        TvProgressBar(progress = session.progressPercent / 100f)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = stringResource(
-                R.string.progress_label,
-                formatBytes(session.transferredBytes),
-                formatBytes(session.totalBytes),
-            ) + " · ${session.progressPercent}%",
-            fontSize = 14.sp,
-            color = colors.textSecondary,
+        val barProgress = session.transferBarProgress()
+        TvProgressBar(
+            progress = barProgress ?: 0f,
+            indeterminate = barProgress == null,
+            stage = session.stage,
         )
+        Spacer(Modifier.height(8.dp))
+        TransferProgressLine(session)
+        TransferLiveMetrics(session)
     }
 }
 
@@ -559,7 +531,11 @@ private fun RowScope.HeroIdle(
     onSend: () -> Unit,
 ) {
     val colors = AppTheme.colors
-    PulseDot(active = on, modifier = Modifier.size(76.dp))
+    if (on) {
+        ScanningVisual(modifier = Modifier.size(76.dp), size = 76.dp, active = true)
+    } else {
+        PulseDot(active = false, modifier = Modifier.size(76.dp))
+    }
     Column(modifier = Modifier.weight(1f)) {
         Text(
             text = if (on) {
@@ -737,6 +713,7 @@ private fun PulseDot(active: Boolean, modifier: Modifier = Modifier) {
                         .border(2.dp, accent, CircleShape),
                 )
             }
+
         }
         // The core bead: lit from above and ringed like the waiting disc, so
         // "on" still reads as a small physical object, not a flat dot.
@@ -791,6 +768,7 @@ private fun NavRail(
     onNavigateToSend: () -> Unit,
     onNavigateToFiles: () -> Unit,
     onNavigateToSettings: () -> Unit,
+    homeFocus: FocusRequester,
 ) {
     val colors = AppTheme.colors
     Column(
@@ -824,6 +802,7 @@ private fun NavRail(
             icon = AppIconKind.TV,
             label = stringResource(R.string.nav_home),
             selected = true,
+            focusRequester = homeFocus,
             onClick = {},
         )
         RailItem(
@@ -887,6 +866,7 @@ private fun RailItem(
     icon: AppIconKind,
     label: String,
     selected: Boolean,
+    focusRequester: FocusRequester? = null,
     onClick: () -> Unit,
 ) {
     val colors = AppTheme.colors
@@ -934,6 +914,7 @@ private fun RailItem(
             },
             modifier = Modifier
                 .fillMaxWidth()
+                .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                 .onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
             colors = ClickableSurfaceDefaults.colors(
@@ -996,96 +977,6 @@ private fun DeviceTile(peer: Peer, onClick: () -> Unit) {
                     color = colors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-/** One live transfer: direction, peer, progress, bytes — a rail card. */
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun TransferCard(session: TransferSession) {
-    val colors = AppTheme.colors
-    val receiving = session.direction == TransferDirection.RECEIVING
-    Surface(
-        modifier = Modifier.width(330.dp),
-        shape = RoundedCornerShape(14.dp),
-        colors = SurfaceDefaults.colors(containerColor = colors.card),
-        border = Border(BorderStroke(1.dp, colors.cardBorder)),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                AppIcon(
-                    kind = if (receiving) AppIconKind.RECEIVE else AppIconKind.SEND,
-                    tint = colors.accent,
-                    size = 26.dp,
-                )
-                Text(
-                    text = if (receiving) {
-                        stringResource(R.string.monitor_receiving_from, session.peerAlias)
-                    } else {
-                        stringResource(R.string.monitor_sending_to, session.peerAlias)
-                    },
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            TvProgressBar(progress = session.progressPercent / 100f)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = stringResource(
-                    R.string.progress_label,
-                    formatBytes(session.transferredBytes),
-                    formatBytes(session.totalBytes),
-                ) + " · ${session.progressPercent}%",
-                fontSize = 13.sp,
-                color = colors.textMuted,
-            )
-        }
-    }
-}
-
-/** Live discovery indicator shown while the device rail is still empty. */
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun SearchingRow() {
-    val colors = AppTheme.colors
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = SurfaceDefaults.colors(containerColor = colors.card),
-        border = Border(BorderStroke(1.dp, colors.cardBorder)),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            ScanningVisual(size = 104.dp)
-            Column {
-                Text(
-                    text = stringResource(R.string.monitor_searching),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.textPrimary,
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.monitor_searching_desc),
-                    fontSize = 13.sp,
-                    color = colors.textMuted,
                 )
             }
         }

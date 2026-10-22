@@ -12,6 +12,9 @@ enum class TransferStatus {
     CANCELLED,
 }
 
+/** Work that can continue after the byte stream itself has reached 100%. */
+enum class TransferStage { TRANSFERRING, FINALIZING, VERIFYING, PUBLISHING, WAITING_FOR_RECEIVER }
+
 /** Per-file progress, kept cheap: plain immutable data, recomputed on change. */
 data class FileTransferState(
     val fileId: String,
@@ -22,6 +25,7 @@ data class FileTransferState(
     val status: TransferStatus = TransferStatus.PENDING,
     val localPath: String? = null,
     val checksumVerified: Boolean = false,
+    val checksumPresent: Boolean = false,
     val error: String? = null,
 ) {
     val progress: Float
@@ -38,11 +42,16 @@ data class TransferSession(
     val files: Map<String, FileTransferState>,
     val startedAt: Long = System.currentTimeMillis(),
     val status: TransferStatus = TransferStatus.PENDING,
+    val stage: TransferStage = TransferStage.TRANSFERRING,
+    val stageProgress: Float = 0f,
+    val speedBytesPerSecond: Long = 0L,
 ) {
     val totalBytes: Long get() = files.values.sumOf { it.totalBytes }
     val transferredBytes: Long get() = files.values.sumOf { it.receivedBytes }
     val progressPercent: Int
         get() = if (totalBytes > 0) ((transferredBytes * 100) / totalBytes).toInt() else 0
+    val estimatedSecondsRemaining: Long
+        get() = if (speedBytesPerSecond > 0) (totalBytes - transferredBytes).coerceAtLeast(0) / speedBytesPerSecond else -1L
     val fileCount: Int get() = files.size
 }
 
@@ -51,4 +60,11 @@ fun formatBytes(bytes: Long): String = when {
     bytes < 1024 * 1024 -> "${bytes / 1024} KB"
     bytes < 1024L * 1024 * 1024 -> String.format("%.1f MB", bytes / (1024.0 * 1024.0))
     else -> String.format("%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
+}
+
+fun formatDuration(seconds: Long): String = when {
+    seconds < 0 -> "—"
+    seconds < 60 -> "${seconds}s"
+    seconds < 3600 -> "${seconds / 60}m ${seconds % 60}s"
+    else -> "${seconds / 3600}h ${(seconds % 3600) / 60}m"
 }

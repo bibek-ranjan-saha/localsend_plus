@@ -193,6 +193,23 @@ object NotificationHelper {
         safeNotify(context, notifId, notif)
     }
 
+    fun showFailureNotification(context: Context, fileName: String, reason: String) {
+        val notifId = NOTIF_ID_RESULT_BASE + 2
+        val text = when {
+            reason.startsWith("checksum_mismatch") -> context.getString(R.string.notif_checksum_failed_text, fileName)
+            reason == "shared_copy_failed" -> context.getString(R.string.notif_shared_copy_failed_text, fileName)
+            else -> context.getString(R.string.notif_save_failed_text, fileName)
+        }
+        val notification = NotificationCompat.Builder(context, CHANNEL_TRANSFERS)
+            .setContentTitle(context.getString(R.string.notif_failed_title))
+            .setContentText(text)
+            .setSmallIcon(android.R.drawable.stat_notify_error)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .build()
+        safeNotify(context, notifId, notification)
+    }
+
     fun cancel(context: Context, notifId: Int) {
         NotificationManagerCompat.from(context).cancel(notifId)
     }

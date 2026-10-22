@@ -28,8 +28,8 @@ android {
         // and covers every Android TV in practice (TV boxes on 6.0 are extinct).
         minSdk = 24
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 4
+        versionName = "1.1.1"
     }
 
     androidResources {
@@ -83,6 +83,12 @@ android {
         buildConfig = true
     }
 
+    // Upload the R8 mapping file and native symbols to Crashlytics so its stack
+    // traces are deobfuscated. Defaults are not always enabled for native symbols.
+    firebaseCrashlytics {
+        mappingFileUploadEnabled = true
+        nativeSymbolUploadEnabled = true
+    }
 }
 
 dependencies {
@@ -121,6 +127,9 @@ dependencies {
     // HTTP (LocalSend protocol client + subnet scan)
     implementation(libs.okhttp)
 
+    // SFTP (remote file browsing and transfers)
+    implementation(libs.jsch)
+
     // AppFunctions (Google Assistant / on-device AI agents, API 36+)
     implementation(libs.androidx.appfunctions)
     ksp(libs.androidx.appfunctions.compiler)
@@ -134,13 +143,6 @@ dependencies {
 ksp {
     // Bundles all @AppFunction metadata into a single assets XML for the agent.
     arg("appfunctions:aggregateAppFunctions", "true")
-}
-
-// Upload the R8 mapping file and native symbols to Crashlytics so its stack
-// traces are deobfuscated. Defaults are not always enabled for native symbols.
-firebaseCrashlytics {
-    mappingFileUploadEnabled = true
-    nativeSymbolUploadEnabled = true
 }
 
 // Play Console does not read mapping.txt from inside the App Bundle: the

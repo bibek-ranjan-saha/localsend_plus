@@ -24,14 +24,35 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.tv.material3.Surface
+import androidx.tv.material3.SurfaceDefaults
+import androidx.tv.material3.Text
 import androidx.core.content.ContextCompat
 import com.crazylabs.localsendplus.service.LocalSendService
 import com.crazylabs.localsendplus.core.FirebaseEvents
+import com.crazylabs.localsendplus.core.LocalSendCore
+import com.crazylabs.localsendplus.data.model.TransferSession
+import com.crazylabs.localsendplus.data.model.TransferStatus
 import com.crazylabs.localsendplus.ui.components.AppBackground
+import com.crazylabs.localsendplus.ui.components.TvButton
+import com.crazylabs.localsendplus.ui.components.AnimatedPopupDialog
+import com.crazylabs.localsendplus.ui.components.POPUP_EXIT_DURATION_MS
+import com.crazylabs.localsendplus.ui.components.TransferResultPopup
 import com.crazylabs.localsendplus.ui.files.FileManagerScreen
 import com.crazylabs.localsendplus.ui.files.StorageAccess
 import com.crazylabs.localsendplus.ui.home.HomeScreen
@@ -39,7 +60,11 @@ import com.crazylabs.localsendplus.ui.onboarding.OnboardingScreen
 import com.crazylabs.localsendplus.ui.send.SendScreen
 import com.crazylabs.localsendplus.ui.settings.SettingsScreen
 import com.crazylabs.localsendplus.ui.theme.LocalSendPlusTheme
+import com.crazylabs.localsendplus.ui.theme.AppTheme
+import com.crazylabs.localsendplus.ui.theme.MotionTokens
 import com.crazylabs.localsendplus.ui.theme.ThemeController
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
@@ -102,6 +127,12 @@ class MainActivity : AppCompatActivity() {
     private val filesStartReceived = mutableStateOf(false)
 
     /**
+     * A one-shot request for an already-open File Manager to jump to the
+     * received folder. The screen consumes it and resets it to zero.
+     */
+    private val fileReceivedSignal = mutableIntStateOf(0)
+
+    /**
      * Applies the language chosen in Settings.
      *
      * Android 13+ has a system-wide per-app language store that
@@ -140,7 +171,9 @@ class MainActivity : AppCompatActivity() {
 
         // Returning user — re-start service automatically. First-timers meet the
         // onboarding first; the service starts when they finish it.
-        if (!LocalSendService.isRunning.get() && firstLaunchDone) {
+        if (!LocalSendService.isRunning.get() && firstLaunchDone &&
+            prefs.getBoolean("receive_enabled", true)
+        ) {
             LocalSendService.start(this)
         }
 
@@ -224,9 +257,13 @@ class MainActivity : AppCompatActivity() {
                         return true
                     }
 
-                    // System back: pop while we have somewhere to go, otherwise
-                    // let the platform handle it (which exits the app from Home).
-                    BackHandler(enabled = backStack.size > 1) { back() }
+                    var showExitConfirmation by rememberSaveable { mutableStateOf(false) }
+                    val exitScope = rememberCoroutineScope()
+                    // Back navigates normally inside the app; from Home it asks
+                    // before stopping the receiver and interrupting transfers.
+                    BackHandler(enabled = true) {
+                        if (backStack.size > 1) back() else showExitConfirmation = true
+                    }
 
                     // React to "open file manager" intents arriving while alive.
                     LaunchedEffect(fileNavSignal.value) {
@@ -239,6 +276,79 @@ class MainActivity : AppCompatActivity() {
                     }
 
                     val current = backStack.last()
+                    val receiveSessions by LocalSendCore.receive.sessionFlow.collectAsState()
+                    val sendSessions by LocalSendCore.send.sessionFlow.collectAsState()
+                    val activeTransferCount = (receiveSessions + sendSessions).count {
+                        it.status == TransferStatus.PENDING || it.status == TransferStatus.IN_PROGRESS
+                    }
+
+                    // Completion feedback belongs to the activity, not one
+                    // screen: a receive can finish while the user is browsing
+                    // files, and a send finishes on the Send screen.
+                    var resultPrompt by remember { mutableStateOf<TransferSession?>(null) }
+                    var showResultPrompt by remember { mutableStateOf(false) }
+                    var completionTrackingReady by remember { mutableStateOf(false) }
+                    val promptedSessions = remember(prefs) {
+                        prefs.getStringSet("completion_prompts_shown", emptySet())?.toMutableSet()
+                            ?: mutableSetOf()
+                    }
+                    // Suppress completions that were already waiting when this
+                    // activity was first composed. Otherwise reopening the app
+                    // can replay old result cards one after another.
+                    LaunchedEffect(Unit) {
+                        val alreadyFinished = (receiveSessions + sendSessions)
+                            .filter {
+                                it.status in setOf(
+                                    TransferStatus.COMPLETED,
+                                    TransferStatus.FAILED,
+                                    TransferStatus.INCOMPLETE,
+                                )
+                            }
+                            .mapTo(HashSet()) { it.sessionId }
+                        if (alreadyFinished.isNotEmpty()) {
+                            promptedSessions += alreadyFinished
+                            prefs.edit()
+                                .putStringSet("completion_prompts_shown", promptedSessions.toSet())
+                                .apply()
+                        }
+                        completionTrackingReady = true
+                    }
+                    LaunchedEffect(
+                        receiveSessions,
+                        sendSessions,
+                        resultPrompt,
+                        completionTrackingReady,
+                    ) {
+                        if (!completionTrackingReady || resultPrompt != null) return@LaunchedEffect
+                        val finished = (receiveSessions + sendSessions).filter {
+                            it.status in setOf(
+                                TransferStatus.COMPLETED,
+                                TransferStatus.FAILED,
+                                TransferStatus.INCOMPLETE,
+                            ) && it.sessionId !in promptedSessions
+                        }
+                        if (finished.isNotEmpty()) {
+                            // Several sessions can settle in the same frame
+                            // (for example a sender retry or a batch of files).
+                            // Consume all of them and show one card for the
+                            // newest, instead of stacking duplicate popups.
+                            promptedSessions += finished.map { it.sessionId }
+                            if (promptedSessions.size > 100) {
+                                promptedSessions.firstOrNull()?.let(promptedSessions::remove)
+                            }
+                            prefs.edit()
+                                .putStringSet("completion_prompts_shown", promptedSessions.toSet())
+                                .apply()
+                            resultPrompt = finished.maxByOrNull { it.startedAt }
+                            showResultPrompt = true
+                        }
+                    }
+                    LaunchedEffect(showResultPrompt, resultPrompt?.sessionId) {
+                        if (!showResultPrompt && resultPrompt != null) {
+                            delay(if (simpleUi) 0L else POPUP_EXIT_DURATION_MS.toLong())
+                            resultPrompt = null
+                        }
+                    }
                     LaunchedEffect(current) {
                         FirebaseEvents.track("screen_opened", "screen_name" to current.name.lowercase())
                     }
@@ -285,13 +395,19 @@ class MainActivity : AppCompatActivity() {
                             val forward = targetState.depth >= initialState.depth
                             val direction = if (forward) 1 else -1
                             val enter = slideInHorizontally(
-                                animationSpec = spring(dampingRatio = 0.9f, stiffness = 420f),
-                            ) { width -> direction * width / 16 } +
-                                fadeIn(tween(190))
+                                animationSpec = spring(
+                                    dampingRatio = MotionTokens.ScreenSpringDampingRatio,
+                                    stiffness = MotionTokens.ScreenSpringStiffness,
+                                ),
+                            ) { width -> direction * width / MotionTokens.ScreenSlideDivisor } +
+                                fadeIn(tween(MotionTokens.ComponentEnterMs))
                             val exit = slideOutHorizontally(
-                                animationSpec = spring(dampingRatio = 1f, stiffness = 500f),
-                            ) { width -> -direction * width / 20 } +
-                                fadeOut(tween(150))
+                                animationSpec = spring(
+                                    dampingRatio = MotionTokens.ScreenSpringDampingRatio,
+                                    stiffness = MotionTokens.ScreenSpringStiffness,
+                                ),
+                            ) { width -> -direction * width / MotionTokens.ScreenSlideDivisor } +
+                                fadeOut(tween(MotionTokens.ComponentExitMs))
                             enter togetherWith exit
                             }
                         },
@@ -318,8 +434,11 @@ class MainActivity : AppCompatActivity() {
                                 onBack = {
                                     back()
                                     filesStartReceived.value = false
+                                    fileReceivedSignal.intValue = 0
                                 },
                                 startInReceived = filesStartReceived.value,
+                                openReceivedSignal = fileReceivedSignal.intValue,
+                                onReceivedSignalHandled = { fileReceivedSignal.intValue = 0 },
                             )
                             Screen.SEND -> SendScreen(
                                 onBack = {
@@ -329,6 +448,70 @@ class MainActivity : AppCompatActivity() {
                                 initialPeerId = sendTargetId.value,
                             )
                         }
+                    }
+                    TransferResultPopup(
+                        result = resultPrompt,
+                        // Exit confirmation owns the window when open; the
+                        // result returns after it is dismissed.
+                        visible = showResultPrompt && !showExitConfirmation,
+                        onDismiss = { showResultPrompt = false },
+                        onViewReceivedFiles = {
+                            exitScope.launch {
+                                delay(if (simpleUi) 0L else POPUP_EXIT_DURATION_MS.toLong())
+                                if (backStack.lastOrNull() == Screen.FILES) {
+                                    fileReceivedSignal.intValue++
+                                } else {
+                                    filesStartReceived.value = true
+                                    open(Screen.FILES)
+                                }
+                            }
+                        },
+                    )
+                    AnimatedPopupDialog(
+                        visible = showExitConfirmation,
+                        onDismissRequest = { showExitConfirmation = false },
+                    ) {
+                            Surface(
+                                shape = RoundedCornerShape(18.dp),
+                                colors = SurfaceDefaults.colors(containerColor = AppTheme.colors.card),
+                            ) {
+                                Column(Modifier.padding(28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    Text(
+                                        stringResource(R.string.exit_confirmation_title),
+                                        fontSize = 21.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = AppTheme.colors.textPrimary,
+                                    )
+                                    Text(
+                                        text = if (activeTransferCount > 0) {
+                                            stringResource(R.string.exit_confirmation_active, activeTransferCount)
+                                        } else {
+                                            stringResource(R.string.exit_confirmation_idle)
+                                        },
+                                        fontSize = 15.sp,
+                                        color = AppTheme.colors.textSecondary,
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        TvButton(
+                                            label = stringResource(R.string.exit_cancel),
+                                            onClick = { showExitConfirmation = false },
+                                        )
+                                        TvButton(
+                                            label = stringResource(R.string.exit_confirm),
+                                            primary = true,
+                                            onClick = {
+                                                showExitConfirmation = false
+                                                exitScope.launch {
+                                                    delay(if (simpleUi) 0L else POPUP_EXIT_DURATION_MS.toLong())
+                                                    LocalSendCore.send.cancelAll()
+                                                    LocalSendService.stop(this@MainActivity)
+                                                    finish()
+                                                }
+                                            },
+                                        )
+                                    }
+                                }
+                            }
                     }
                     }
                 }
@@ -352,7 +535,9 @@ class MainActivity : AppCompatActivity() {
         // first-timers have finished the onboarding.
         val onboarded = getSharedPreferences("localsend_prefs", MODE_PRIVATE)
             .getBoolean("first_launch_done", false)
-        if (onboarded && !LocalSendService.isRunning.get()) {
+        val receiveEnabled = getSharedPreferences("localsend_prefs", MODE_PRIVATE)
+            .getBoolean("receive_enabled", true)
+        if (onboarded && receiveEnabled && !LocalSendService.isRunning.get()) {
             LocalSendService.start(this)
         }
     }
