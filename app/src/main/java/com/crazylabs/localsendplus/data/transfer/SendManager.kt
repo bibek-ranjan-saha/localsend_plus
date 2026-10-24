@@ -12,7 +12,9 @@ import com.crazylabs.localsendplus.data.model.PrepareUploadRequest
 import com.crazylabs.localsendplus.data.model.TransferDirection
 import com.crazylabs.localsendplus.data.model.TransferSession
 import com.crazylabs.localsendplus.data.model.TransferStatus
+import com.crazylabs.localsendplus.data.model.TransferStage
 import com.crazylabs.localsendplus.data.network.LocalSendClient
+import com.crazylabs.localsendplus.data.network.UploadResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -55,26 +58,26 @@ class SendManager(
         val localId = UUID.randomUUID().toString()
         val cancelFlag = AtomicBoolean(false)
         cancelled[localId] = cancelFlag
+        remotePeerPorts[localId] = peer.info.port
 
-        val metadata = LinkedHashMap<String, FileMetadata>()
-        files.forEachIndexed { index, file ->
+        val initialFiles = files.mapIndexed { index, file ->
             val id = index.toString()
-            metadata[id] = FileMetadata(
-                id = id,
+            FileTransferState(
+                fileId = id,
                 fileName = file.name,
-                size = file.length(),
                 fileType = mimeOf(file),
+                totalBytes = 0L,
+                localPath = file.absolutePath,
+                status = TransferStatus.PENDING,
             )
-        }
+        }.associateBy { it.fileId }
 
         val initial = TransferSession(
             sessionId = localId,
             direction = TransferDirection.SENDING,
             peerAlias = peer.info.alias,
             peerIp = peer.ip,
-            files = metadata.mapValues { (id, meta) ->
-                FileTransferState(id, meta.fileName, meta.fileType, meta.size, status = TransferStatus.PENDING)
-            },
+            files = initialFiles,
             status = TransferStatus.PENDING,
         )
         sessions[localId] = initial
@@ -82,6 +85,34 @@ class SendManager(
 
         scope.launch {
             try {
+            // File metadata and sizes touch the filesystem; build them here,
+            // on the IO dispatcher, rather than in the caller (the UI thread).
+            val metadata = withContext(Dispatchers.IO) {
+                val resolved = LinkedHashMap<String, FileMetadata>()
+                files.forEachIndexed { index, file ->
+                    val id = index.toString()
+                    resolved[id] = FileMetadata(
+                        id = id,
+                        fileName = file.name,
+                        size = file.length(),
+                        fileType = mimeOf(file),
+                    )
+                }
+                resolved
+            }
+            update(localId) { session ->
+                session.copy(
+                    files = session.files.mapValues { (id, state) ->
+                        state.copy(totalBytes = metadata[id]?.size ?: state.totalBytes)
+                    },
+                )
+            }
+            files.forEachIndexed { index, file ->
+                val advertisedSize = metadata[index.toString()]?.size ?: 0L
+                if (!file.exists() || !file.isFile || !file.canRead() || file.length() != advertisedSize) {
+                    throw IllegalStateException("Source file is unavailable or changed: ${file.name}")
+                }
+            }
             val request = PrepareUploadRequest(info = settings.deviceInfo(), files = metadata)
             val response = client.prepareUpload(peer.ip, peer.info.port, request)
             if (response == null) {
@@ -97,14 +128,21 @@ class SendManager(
             var allOk = true
             for ((fileId, file) in files.mapIndexed { i, f -> i.toString() to f }) {
                 if (cancelFlag.get()) break
+                val fileMetadata = metadata[fileId]
                 val token = response.files[fileId]
-                if (token == null) {
-                    setFile(localId, fileId, TransferStatus.FAILED)
+                if (token == null || fileMetadata == null) {
+                    setFile(localId, fileId, TransferStatus.FAILED, "Upload permission or session token unavailable")
                     allOk = false
-                    continue
+                    break
+                }
+                if (!file.exists() || !file.isFile || !file.canRead() || file.length() != fileMetadata.size) {
+                    setFile(localId, fileId, TransferStatus.FAILED, "Source file was removed or changed")
+                    allOk = false
+                    break
                 }
                 setFile(localId, fileId, TransferStatus.IN_PROGRESS)
-                val ok = client.uploadFile(
+                update(localId) { it.copy(stage = TransferStage.TRANSFERRING, stageProgress = 0f) }
+                val result = client.uploadFile(
                     ip = peer.ip,
                     port = peer.info.port,
                     sessionId = response.sessionId,
@@ -114,9 +152,29 @@ class SendManager(
                     mimeType = mimeOf(file),
                 ) { sent, total ->
                     setFileProgress(localId, fileId, sent, total)
+                    if (total > 0 && sent >= total) {
+                        update(localId) { it.copy(stage = TransferStage.WAITING_FOR_RECEIVER) }
+                    }
                 }
-                setFile(localId, fileId, if (ok) TransferStatus.COMPLETED else TransferStatus.FAILED)
-                if (!ok) allOk = false
+                if (cancelFlag.get()) {
+                    setFile(localId, fileId, TransferStatus.CANCELLED, "Canceled")
+                } else {
+                    val ok = result == UploadResult.SUCCESS
+                    setFile(localId, fileId, if (ok) TransferStatus.COMPLETED else TransferStatus.FAILED,
+                        when (result) {
+                            UploadResult.SUCCESS -> null
+                            UploadResult.SOURCE_CHANGED -> "Source file was removed or changed during transfer"
+                            UploadResult.REMOTE_FAILURE -> "The receiver could not save or verify this file"
+                        })
+                    if (!ok) {
+                        allOk = false
+                        break
+                    }
+                }
+            }
+
+            if ((!allOk || cancelFlag.get()) && remoteSession[localId] != null) {
+                client.cancel(peer.ip, peer.info.port, remoteSession.getValue(localId))
             }
 
             val finalStatus = when {
@@ -124,18 +182,20 @@ class SendManager(
                 allOk -> TransferStatus.COMPLETED
                 else -> TransferStatus.FAILED
             }
-            update(localId) { it.copy(status = finalStatus) }
+            update(localId) { it.copy(status = finalStatus, stage = TransferStage.TRANSFERRING) }
             FirebaseEvents.track("send_finished", "status" to finalStatus.name.lowercase(), "file_count" to files.size)
             Log.i(TAG, "send $localId finished: $finalStatus")
             } catch (error: Exception) {
                 FirebaseDiagnostics.recordException(error)
                 update(localId) { it.copy(status = TransferStatus.FAILED) }
-                markAllFiles(localId, TransferStatus.FAILED)
+                markAllFiles(localId, TransferStatus.FAILED, error.message ?: "Transfer failed")
                 FirebaseEvents.track("send_finished", "status" to "failed", "file_count" to files.size)
                 Log.e(TAG, "send failed unexpectedly", error)
             } finally {
                 cancelled.remove(localId)
                 remoteSession.remove(localId)
+                remotePeerPorts.remove(localId)
+                progressSamples.keys.removeIf { it.startsWith("$localId:") }
             }
         }
 
@@ -149,10 +209,30 @@ class SendManager(
         val session = sessions[localId]
         if (remoteId != null && session != null) {
             scope.launch {
-                client.cancel(session.peerIp, com.crazylabs.localsendplus.data.model.DeviceInfo.DEFAULT_PORT, remoteId)
+                client.cancel(
+                    session.peerIp,
+                    remotePeerPorts[localId] ?: com.crazylabs.localsendplus.data.model.DeviceInfo.DEFAULT_PORT,
+                    remoteId,
+                )
             }
         }
-        update(localId) { it.copy(status = TransferStatus.CANCELLED) }
+        update(localId) { session ->
+            session.copy(
+                status = TransferStatus.CANCELLED,
+                files = session.files.mapValues { (_, file) ->
+                    if (file.status == TransferStatus.PENDING || file.status == TransferStatus.IN_PROGRESS) {
+                        file.copy(status = TransferStatus.CANCELLED, error = "Canceled")
+                    } else file
+                },
+            )
+        }
+    }
+
+    fun cancelAll() {
+        sessions.values
+            .filter { it.status == TransferStatus.PENDING || it.status == TransferStatus.IN_PROGRESS }
+            .map { it.sessionId }
+            .forEach(::cancel)
     }
 
     fun clearFinished() {
@@ -174,31 +254,55 @@ class SendManager(
     }
 
     private val remoteSession = ConcurrentHashMap<String, String>()
+    private val remotePeerPorts = ConcurrentHashMap<String, Int>()
+    private val progressSamples = ConcurrentHashMap<String, Pair<Long, Long>>()
 
-    private fun setFile(id: String, fileId: String, status: TransferStatus) {
+    private fun setFile(id: String, fileId: String, status: TransferStatus, error: String? = null) {
         update(id) { session ->
             val file = session.files[fileId] ?: return@update session
             session.copy(files = session.files + (fileId to file.copy(
                 status = status,
+                error = error,
                 receivedBytes = if (status == TransferStatus.COMPLETED) file.totalBytes else file.receivedBytes,
             )))
         }
     }
 
     private fun setFileProgress(id: String, fileId: String, sent: Long, total: Long) {
+        val key = "$id:$fileId"
+        val now = System.currentTimeMillis()
+        val previous = progressSamples.put(key, sent to now)
+        val speed = previous?.let { (bytes, time) ->
+            val elapsed = now - time
+            if (elapsed > 0L && sent >= bytes) ((sent - bytes) * 1_000L) / elapsed else 0L
+        } ?: 0L
         update(id) { session ->
             val file = session.files[fileId] ?: return@update session
-            session.copy(files = session.files + (fileId to file.copy(receivedBytes = sent, totalBytes = total)))
+            session.copy(
+                files = session.files + (fileId to file.copy(receivedBytes = sent, totalBytes = total)),
+                speedBytesPerSecond = speed,
+            )
         }
     }
 
-    private fun markAllFiles(id: String, status: TransferStatus) {
+    private fun markAllFiles(id: String, status: TransferStatus, error: String? = null) {
         update(id) { session ->
-            session.copy(files = session.files.mapValues { (_, f) -> f.copy(status = status) })
+            session.copy(files = session.files.mapValues { (_, file) ->
+                if (file.status == TransferStatus.PENDING || file.status == TransferStatus.IN_PROGRESS) {
+                    file.copy(status = status, error = error)
+                } else file
+            })
         }
     }
 
     private fun publish() {
+        val finished = sessions.values
+            .filter { it.status != TransferStatus.IN_PROGRESS && it.status != TransferStatus.PENDING }
+            .sortedByDescending { it.startedAt }
+        val keep = finished.take(20).mapTo(HashSet()) { it.sessionId }
+        sessions.entries.removeIf { (id, session) ->
+            session.status != TransferStatus.IN_PROGRESS && session.status != TransferStatus.PENDING && id !in keep
+        }
         _sessionFlow.value = sessions.values.sortedByDescending { it.startedAt }
     }
 

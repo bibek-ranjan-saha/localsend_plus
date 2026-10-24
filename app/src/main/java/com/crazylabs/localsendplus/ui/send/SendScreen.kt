@@ -48,90 +48,27 @@ import com.crazylabs.localsendplus.core.FirebaseDiagnostics
 import com.crazylabs.localsendplus.data.model.Peer
 import com.crazylabs.localsendplus.data.model.TransferSession
 import com.crazylabs.localsendplus.data.model.TransferStatus
-import com.crazylabs.localsendplus.data.model.formatBytes
 import com.crazylabs.localsendplus.ui.components.AnimatedAppear
 import com.crazylabs.localsendplus.ui.components.AppIcon
 import com.crazylabs.localsendplus.ui.components.ScanningVisual
 import com.crazylabs.localsendplus.ui.components.ScreenScaffold
 import com.crazylabs.localsendplus.ui.components.SectionHeader
 import com.crazylabs.localsendplus.ui.components.StatusPill
+import com.crazylabs.localsendplus.ui.components.TransferLiveMetrics
+import com.crazylabs.localsendplus.ui.components.TransferProgressLine
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.components.TvCard
 import com.crazylabs.localsendplus.ui.components.TvProgressBar
+import com.crazylabs.localsendplus.ui.components.transferBarProgress
 import com.crazylabs.localsendplus.ui.components.iconForDeviceType
 import com.crazylabs.localsendplus.ui.files.FileBrowser
+import com.crazylabs.localsendplus.ui.files.StorageAccess
 import com.crazylabs.localsendplus.ui.files.rememberFileBrowserState
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import com.crazylabs.localsendplus.util.NetworkMonitor
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.io.File
-
-package com.crazylabs.localsendplus.ui.send
-
-import android.os.Environment
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.tv.material3.ExperimentalTvMaterial3Api
-import androidx.tv.material3.Surface
-import androidx.tv.material3.SurfaceDefaults
-import androidx.tv.material3.Text
-import com.crazylabs.localsendplus.R
-import com.crazylabs.localsendplus.core.LocalSendCore
-import com.crazylabs.localsendplus.core.FirebaseEvents
-import com.crazylabs.localsendplus.core.FirebaseDiagnostics
-import com.crazylabs.localsendplus.data.model.Peer
-import com.crazylabs.localsendplus.data.model.TransferSession
-import com.crazylabs.localsendplus.data.model.TransferStatus
-import com.crazylabs.localsendplus.data.model.formatBytes
-import com.crazylabs.localsendplus.ui.components.AnimatedAppear
-import com.crazylabs.localsendplus.ui.components.AppIcon
-import com.crazylabs.localsendplus.ui.components.ScanningVisual
-import com.crazylabs.localsendplus.ui.components.ScreenScaffold
-import com.crazylabs.localsendplus.ui.components.SectionHeader
-import com.crazylabs.localsendplus.ui.components.StatusPill
-import com.crazylabs.localsendplus.ui.components.TvButton
-import com.crazylabs.localsendplus.ui.components.TvCard
-import com.crazylabs.localsendplus.ui.components.TvProgressBar
-import com.crazylabs.localsendplus.ui.components.iconForDeviceType
-import com.crazylabs.localsendplus.ui.files.FileBrowser
-import com.crazylabs.localsendplus.ui.files.rememberFileBrowserState
-import com.crazylabs.localsendplus.ui.theme.AppTheme
-import com.crazylabs.localsendplus.util.NetworkMonitor
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /** The three stages of a send: pick device, pick files, watch it go. */
@@ -161,15 +98,20 @@ fun SendScreen(
 
     // Sending is LAN-only, so a missing Wi-Fi/Ethernet link is surfaced before
     // the user ever waits on an empty device list. Re-checked on every return
-    // to the foreground, because fixing it happens in system settings.
-    var hasNetwork by remember { mutableStateOf(NetworkMonitor.hasLocalNetwork(context)) }
+    // to the foreground, because fixing it happens in system settings. The
+    // lookup itself is a binder call, so it runs off-main.
+    var hasNetwork by remember { mutableStateOf(true) }
     val activity = context as? androidx.activity.ComponentActivity
+    fun refreshNetwork() {
+        scope.launch {
+            hasNetwork = withContext(Dispatchers.IO) { NetworkMonitor.hasLocalNetwork(context) }
+        }
+    }
+    LaunchedEffect(Unit) { refreshNetwork() }
     DisposableEffect(activity) {
         if (activity == null) return@DisposableEffect onDispose {}
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                hasNetwork = NetworkMonitor.hasLocalNetwork(context)
-            }
+            if (event == Lifecycle.Event.ON_RESUME) refreshNetwork()
         }
         activity.lifecycle.addObserver(observer)
         onDispose { activity.lifecycle.removeObserver(observer) }
@@ -292,5 +234,369 @@ fun SendScreen(
                 onDone = onBack,
             )
         }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun DevicePicker(
+    peers: List<Peer>,
+    scanning: Boolean,
+    scanFailed: Boolean,
+    hasNetwork: Boolean,
+    onScan: () -> Unit,
+    onOpenNetworkSettings: () -> Unit,
+    onPick: (Peer) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = AppTheme.colors
+    val firstPeerFocus = remember { FocusRequester() }
+    val scanFocus = remember { FocusRequester() }
+    val networkFocus = remember { FocusRequester() }
+
+    // Land on the first device as soon as discovery finds one; without a
+    // network the only useful control is the one that fixes that; otherwise
+    // it is "Scan network".
+    LaunchedEffect(peers.isNotEmpty(), hasNetwork) {
+        runCatching {
+            when {
+                peers.isNotEmpty() -> firstPeerFocus.requestFocus()
+                !hasNetwork -> networkFocus.requestFocus()
+                else -> scanFocus.requestFocus()
+            }
+        }
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SectionHeader(stringResource(R.string.send_choose_device))
+            Spacer(Modifier.weight(1f))
+            TvButton(
+                label = if (scanning) stringResource(R.string.scanning)
+                else stringResource(R.string.send_scan),
+                modifier = Modifier.focusRequester(scanFocus),
+                onClick = onScan,
+            )
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        if (peers.isEmpty()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = SurfaceDefaults.colors(containerColor = colors.card),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(22.dp),
+                ) {
+                    ScanningVisual(
+                        size = 128.dp,
+                        active = hasNetwork,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = when {
+                                !hasNetwork -> stringResource(R.string.no_network)
+                                scanFailed -> stringResource(R.string.error_network)
+                                scanning -> stringResource(R.string.scanning)
+                                else -> stringResource(R.string.no_devices_found)
+                            },
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textPrimary,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = if (!hasNetwork) {
+                                stringResource(R.string.no_network_hint)
+                            } else {
+                                stringResource(R.string.no_devices_hint)
+                            },
+                            fontSize = 13.sp,
+                            color = colors.textMuted,
+                        )
+                        if (!hasNetwork) {
+                            Spacer(Modifier.height(12.dp))
+                            TvButton(
+                                label = stringResource(R.string.open_settings),
+                                modifier = Modifier.focusRequester(networkFocus),
+                                primary = true,
+                                onClick = onOpenNetworkSettings,
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                items(peers, key = { it.id }) { peer ->
+                    AnimatedAppear {
+                        TvCard(
+                            onClick = { onPick(peer) },
+                            modifier = if (peer == peers.first()) {
+                                Modifier.focusRequester(firstPeerFocus)
+                            } else {
+                                Modifier
+                            },
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(18.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(end = 4.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    AppIcon(
+                                        kind = iconForDeviceType(peer.info.deviceType),
+                                        tint = colors.accent,
+                                        size = 28.dp,
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = peer.info.alias,
+                                        fontSize = 17.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "${peer.info.deviceModel ?: peer.info.deviceType} · ${peer.ip}",
+                                        fontSize = 12.sp,
+                                        color = colors.textSecondary,
+                                    )
+                                }
+                                StatusPill(text = stringResource(R.string.cd_status_online), active = true)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun FilePicker(
+    selected: Set<String>,
+    onToggle: (File) -> Unit,
+    onSend: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = AppTheme.colors
+    val context = LocalContext.current
+    val saveDir = remember { LocalSendCore.settings.saveDirectory }
+    var root by remember { mutableStateOf<File?>(null) }
+    LaunchedEffect(Unit) {
+        root = withContext(Dispatchers.IO) {
+            saveDir.mkdirs()
+            @Suppress("DEPRECATION")
+            val external = Environment.getExternalStorageDirectory()
+            if (StorageAccess.hasFullAccess(context) && external != null) external else saveDir
+        }
+    }
+    val browserRoot = root
+    if (browserRoot == null) {
+        Box(
+            modifier = modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.media_preparing),
+                fontSize = 15.sp,
+                color = colors.textMuted,
+            )
+        }
+        return
+    }
+    val rootLabel = if (browserRoot.absolutePath == saveDir.absolutePath) {
+        stringResource(R.string.breadcrumb_received)
+    } else {
+        stringResource(R.string.breadcrumb_root)
+    }
+    val receivedLabel = stringResource(R.string.breadcrumb_received)
+    val crumbLabels = mapOf(
+        browserRoot.absolutePath to rootLabel,
+        saveDir.absolutePath to receivedLabel,
+    )
+    val state = rememberFileBrowserState(browserRoot)
+
+    BackHandler(enabled = state.canGoUp) { state.up() }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SectionHeader(stringResource(R.string.send_choose_files))
+            Spacer(Modifier.weight(1f))
+            TvButton(label = stringResource(R.string.file_manager_received)) { state.open(saveDir) }
+            TvButton(label = stringResource(R.string.file_manager_storage)) { state.reset() }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        Box(modifier = Modifier.weight(1f)) {
+            FileBrowser(
+                state = state,
+                emptyText = stringResource(R.string.folder_empty),
+                modifier = Modifier.fillMaxSize(),
+                labels = crumbLabels,
+                allowMultiSelect = true,
+                selectedPaths = selected,
+                onToggleSelect = onToggle,
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = pluralStringResource(R.plurals.file_count_plural, selected.size, selected.size),
+                fontSize = 14.sp,
+                color = colors.textMuted,
+            )
+            Spacer(Modifier.weight(1f))
+            TvButton(
+                label = if (selected.isEmpty()) stringResource(R.string.send_select_hint)
+                else pluralStringResource(R.plurals.send_action, selected.size, selected.size),
+                primary = selected.isNotEmpty(),
+                onClick = { if (selected.isNotEmpty()) onSend() },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun TransferProgress(
+    session: TransferSession?,
+    waitingText: String,
+    onCancel: () -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = AppTheme.colors
+    val finished = session != null &&
+        session.status != TransferStatus.PENDING &&
+        session.status != TransferStatus.IN_PROGRESS
+
+    val actionFocus = remember { FocusRequester() }
+    LaunchedEffect(finished) { runCatching { actionFocus.requestFocus() } }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        SectionHeader(
+            when (session?.status) {
+                TransferStatus.COMPLETED -> stringResource(R.string.transfer_complete)
+                TransferStatus.FAILED -> stringResource(R.string.transfer_failed)
+                TransferStatus.CANCELLED -> stringResource(R.string.transfer_cancelled)
+                TransferStatus.INCOMPLETE -> stringResource(R.string.transfer_incomplete)
+                TransferStatus.PENDING -> stringResource(R.string.transfer_starting)
+                else -> stringResource(R.string.transfer_in_progress)
+            }
+        )
+
+        Spacer(Modifier.height(16.dp))
+
+        if (session == null) {
+            Text(waitingText, fontSize = 15.sp, color = colors.textMuted)
+        } else {
+            Text(
+                text = stringResource(R.string.send_to, session.peerAlias),
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.textPrimary,
+            )
+            Spacer(Modifier.height(10.dp))
+            val barProgress = session.transferBarProgress()
+            TvProgressBar(
+                progress = barProgress ?: 0f,
+                indeterminate = barProgress == null,
+                stage = session.stage,
+            )
+            Spacer(Modifier.height(8.dp))
+            TransferProgressLine(session)
+            TransferLiveMetrics(session)
+
+            Spacer(Modifier.height(18.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                session.files.values.forEach { file ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = file.fileName,
+                            modifier = Modifier.weight(1f),
+                            fontSize = 14.sp,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = file.error ?: statusLabel(file.status),
+                            modifier = Modifier.weight(0.55f),
+                            fontSize = 13.sp,
+                            color = if (file.error != null) colors.error else statusColor(file.status),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(24.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (finished) {
+                TvButton(
+                    label = stringResource(R.string.done),
+                    modifier = Modifier.focusRequester(actionFocus),
+                    onClick = onDone,
+                )
+            } else {
+                TvButton(
+                    label = stringResource(R.string.cancel_transfer),
+                    modifier = Modifier.focusRequester(actionFocus),
+                    containerColor = colors.error,
+                    onClick = onCancel,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun statusLabel(status: TransferStatus): String = when (status) {
+    TransferStatus.PENDING -> stringResource(R.string.status_pending)
+    TransferStatus.IN_PROGRESS -> stringResource(R.string.transfer_in_progress)
+    TransferStatus.COMPLETED -> stringResource(R.string.status_complete)
+    TransferStatus.INCOMPLETE -> stringResource(R.string.status_incomplete)
+    TransferStatus.FAILED -> stringResource(R.string.status_failed)
+    TransferStatus.CANCELLED -> stringResource(R.string.status_cancelled)
+}
+
+@Composable
+private fun statusColor(status: TransferStatus): Color {
+    val colors = AppTheme.colors
+    return when (status) {
+        TransferStatus.COMPLETED -> colors.success
+        TransferStatus.FAILED, TransferStatus.INCOMPLETE -> colors.error
+        else -> colors.textMuted
     }
 }

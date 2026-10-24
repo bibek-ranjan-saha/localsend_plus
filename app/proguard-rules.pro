@@ -93,3 +93,11 @@
     public static int v(...);
     public static int d(...);
 }
+
+# ---------------------------------------------------------------------------
+# JSch (SFTP)
+# ---------------------------------------------------------------------------
+# JSch resolves crypto, key-exchange and MAC implementations by class name at
+# runtime. Keep the library so R8 cannot strip those implementations.
+-keep class com.jcraft.jsch.** { *; }
+-dontwarn com.jcraft.jsch.**

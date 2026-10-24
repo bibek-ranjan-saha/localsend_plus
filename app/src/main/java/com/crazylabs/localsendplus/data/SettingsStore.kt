@@ -3,6 +3,7 @@ package com.crazylabs.localsendplus.data
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
+import android.os.Environment
 import com.crazylabs.localsendplus.data.model.DeviceInfo
 import java.io.File
 import java.util.UUID
@@ -18,6 +19,14 @@ class SettingsStore(private val appContext: Context) {
 
     private val prefs: SharedPreferences =
         appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    /**
+     * The save location is consulted from several screens and from the HTTP
+     * receive server. Resolve it once (and create it on an IO thread at app
+     * start) instead of asking the storage manager every time a screen opens.
+     */
+    @Volatile
+    private var cachedSaveDirectory: File? = null
 
     // ── Identity ──────────────────────────────────────────────────────────────
 
@@ -53,6 +62,11 @@ class SettingsStore(private val appContext: Context) {
         get() = prefs.getBoolean(KEY_START_ON_BOOT, false)
         set(value) = prefs.edit().putBoolean(KEY_START_ON_BOOT, value).apply()
 
+    /** Whether the user currently wants the receiver service running. */
+    var receiveEnabled: Boolean
+        get() = prefs.getBoolean(KEY_RECEIVE_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_RECEIVE_ENABLED, value).apply()
+
     var notifyIncoming: Boolean
         get() = prefs.getBoolean(KEY_NOTIFY_INCOMING, true)
         set(value) = prefs.edit().putBoolean(KEY_NOTIFY_INCOMING, value).apply()
@@ -75,22 +89,41 @@ class SettingsStore(private val appContext: Context) {
     /**
      * Where received files land.
      *
-     * Defaults to the app-specific external directory, which needs no storage
-     * permission on any API level and is always writable — critical for a
-     * receiver that must work unattended on a TV. Users can point it elsewhere
-     * in Settings.
+     * Prefer shared Downloads when Android grants all-files access so received
+     * media is visible to other apps. Fall back to the app folder otherwise.
      */
     val saveDirectory: File
-        get() {
-            val custom = prefs.getString(KEY_SAVE_PATH, null)
-            if (!custom.isNullOrBlank()) return File(custom)
-            val external = appContext.getExternalFilesDir("LocalSend")
-            return external ?: File(appContext.filesDir, "LocalSend")
+        get() = cachedSaveDirectory ?: synchronized(this) {
+            cachedSaveDirectory ?: resolveSaveDirectory().also { cachedSaveDirectory = it }
         }
+
+    /** Resolve and create the receive folder. Call from a background scope. */
+    fun prepareSaveDirectory(): File = saveDirectory.apply { mkdirs() }
+
+    fun invalidateSaveDirectory() {
+        cachedSaveDirectory = null
+    }
+
+    private fun resolveSaveDirectory(): File {
+        val custom = prefs.getString(KEY_SAVE_PATH, null)
+        if (!custom.isNullOrBlank()) return File(custom)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()) {
+            @Suppress("DEPRECATION")
+            return File(
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                "LocalSend",
+            )
+        }
+        val external = appContext.getExternalFilesDir("LocalSend")
+        return external ?: File(appContext.filesDir, "LocalSend")
+    }
 
     var savePathOverride: String?
         get() = prefs.getString(KEY_SAVE_PATH, null)
-        set(value) = prefs.edit().putString(KEY_SAVE_PATH, value).apply()
+        set(value) {
+            prefs.edit().putString(KEY_SAVE_PATH, value).apply()
+            cachedSaveDirectory = null
+        }
 
     var firstLaunchDone: Boolean
         get() = prefs.getBoolean(KEY_FIRST_LAUNCH, false)
@@ -108,6 +141,7 @@ class SettingsStore(private val appContext: Context) {
         private const val KEY_DEVICE_NAME = "device_name"
         private const val KEY_AUTO_ACCEPT = "auto_accept"
         private const val KEY_START_ON_BOOT = "start_on_boot"
+        private const val KEY_RECEIVE_ENABLED = "receive_enabled"
         private const val KEY_NOTIFY_INCOMING = "notify_incoming"
         private const val KEY_NOTIFY_COMPLETE = "notify_complete"
         private const val KEY_NOTIFY_INCOMPLETE = "notify_incomplete"

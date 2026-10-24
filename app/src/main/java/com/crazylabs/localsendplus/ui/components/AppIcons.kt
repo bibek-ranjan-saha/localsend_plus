@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
  * theme (including the user's accent), which keeps the app looking deliberate
  * instead of assembled from mismatched clip-art.
  */
-enum class AppIconKind { TV, PHONE, DESKTOP, FOLDER, FILE, SEND, RECEIVE, LINK, SLIDERS }
+enum class AppIconKind { TV, PHONE, DESKTOP, FOLDER, FILE, IMAGE, VIDEO, MUSIC, SEND, RECEIVE, LINK, SLIDERS }
 
 @Composable
 fun AppIcon(
@@ -45,6 +45,9 @@ fun AppIcon(
             AppIconKind.DESKTOP -> drawDesktop(tint, stroke)
             AppIconKind.FOLDER -> drawFolder(tint, stroke)
             AppIconKind.FILE -> drawFile(tint, stroke)
+            AppIconKind.IMAGE -> drawImageIcon(tint, stroke)
+            AppIconKind.VIDEO -> drawVideoIcon(tint, stroke)
+            AppIconKind.MUSIC -> drawMusicIcon(tint, stroke)
             AppIconKind.SEND -> drawSend(tint, stroke)
             AppIconKind.RECEIVE -> drawReceive(tint, stroke)
             AppIconKind.LINK -> drawLink(tint, stroke)
@@ -118,6 +121,86 @@ private fun DrawScope.drawFile(tint: Color, stroke: Stroke) {
     drawLine(tint, Offset(0.60f * w, 0.30f * h), Offset(0.80f * w, 0.30f * h), stroke.width * 0.8f, StrokeCap.Round)
     drawLine(tint, Offset(0.34f * w, 0.56f * h), Offset(0.68f * w, 0.56f * h), stroke.width * 0.8f, StrokeCap.Round)
     drawLine(tint, Offset(0.34f * w, 0.72f * h), Offset(0.68f * w, 0.72f * h), stroke.width * 0.8f, StrokeCap.Round)
+}
+
+private fun DrawScope.drawImageIcon(tint: Color, stroke: Stroke) {
+    val w = size.width
+    val h = size.height
+    roundRect(0.08f * w, 0.12f * h, 0.92f * w, 0.88f * h, 0.08f * w, tint, stroke)
+    drawCircle(tint, radius = 0.075f * w, center = Offset(0.32f * w, 0.33f * h))
+    val mountains = Path().apply {
+        moveTo(0.17f * w, 0.76f * h)
+        lineTo(0.40f * w, 0.50f * h)
+        lineTo(0.56f * w, 0.66f * h)
+        lineTo(0.67f * w, 0.56f * h)
+        lineTo(0.84f * w, 0.76f * h)
+    }
+    drawPath(mountains, tint, style = stroke)
+}
+
+private fun DrawScope.drawVideoIcon(tint: Color, stroke: Stroke) {
+    val w = size.width
+    val h = size.height
+    roundRect(0.08f * w, 0.18f * h, 0.92f * w, 0.82f * h, 0.08f * w, tint, stroke)
+    val play = Path().apply {
+        moveTo(0.42f * w, 0.35f * h)
+        lineTo(0.42f * w, 0.65f * h)
+        lineTo(0.66f * w, 0.50f * h)
+        close()
+    }
+    drawPath(play, tint)
+}
+
+private fun DrawScope.drawMusicIcon(tint: Color, stroke: Stroke) {
+    val w = size.width
+    val h = size.height
+    drawCircle(tint, radius = 0.11f * w, center = Offset(0.30f * w, 0.74f * h))
+    drawCircle(tint, radius = 0.11f * w, center = Offset(0.65f * w, 0.64f * h))
+    drawLine(tint, Offset(0.40f * w, 0.72f * h), Offset(0.40f * w, 0.28f * h), stroke.width, StrokeCap.Round)
+    drawLine(tint, Offset(0.75f * w, 0.62f * h), Offset(0.75f * w, 0.18f * h), stroke.width, StrokeCap.Round)
+    drawLine(tint, Offset(0.40f * w, 0.28f * h), Offset(0.75f * w, 0.18f * h), stroke.width, StrokeCap.Round)
+}
+
+/**
+ * The app's favourite mark. A drawn star keeps its weight and join style
+ * consistent with the rest of the icon set; the old text glyph changed shape
+ * with the font and read as punctuation on a TV.
+ */
+@Composable
+fun FavoriteStar(
+    filled: Boolean,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 22.dp,
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val cx = this.size.width / 2f
+        val cy = this.size.height / 2f
+        val outer = this.size.minDimension * 0.43f
+        val inner = outer * 0.44f
+        val star = Path()
+        repeat(10) { index ->
+            val angle = (-Math.PI / 2.0 + index * Math.PI / 5.0).toFloat()
+            val radius = if (index % 2 == 0) outer else inner
+            val x = cx + radius * kotlin.math.cos(angle)
+            val y = cy + radius * kotlin.math.sin(angle)
+            if (index == 0) star.moveTo(x, y) else star.lineTo(x, y)
+        }
+        star.close()
+        if (filled) {
+            drawPath(star, tint)
+        } else {
+            drawPath(
+                star,
+                tint,
+                style = Stroke(
+                    width = this.size.minDimension * 0.10f,
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round,
+                ),
+            )
+        }
+    }
 }
 
 private fun DrawScope.drawSend(tint: Color, stroke: Stroke) {

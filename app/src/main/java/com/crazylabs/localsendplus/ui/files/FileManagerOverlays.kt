@@ -240,7 +240,14 @@ internal fun isVideoFile(file: File): Boolean = file.extension.lowercase() in
 
 /** Local playback with Media3's built-in controls and audio/subtitle track menu. */
 @Composable
-internal fun VideoPlayer(file: File, onDismiss: () -> Unit) {
+internal fun VideoPlayer(
+    file: File,
+    onDismiss: () -> Unit,
+    onShare: () -> Unit,
+    onOpenExternal: () -> Unit,
+    onPrevious: (() -> Unit)?,
+    onNext: (() -> Unit)?,
+) {
     val context = LocalContext.current
     var volumeBoost by remember(file) { mutableStateOf(false) }
     val player = remember(file) {
@@ -289,11 +296,20 @@ internal fun VideoPlayer(file: File, onDismiss: () -> Unit) {
             },
             update = { it.player = player },
         )
-        TvButton(
-            label = if (volumeBoost) "Volume boost: on" else "Volume boost: off",
+        Row(
             modifier = Modifier.align(Alignment.TopEnd).padding(24.dp),
-            primary = volumeBoost,
-            onClick = { volumeBoost = !volumeBoost },
-        )
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            onPrevious?.let { TvButton(label = stringResource(R.string.player_previous), onClick = it) }
+            onNext?.let { TvButton(label = stringResource(R.string.player_next), onClick = it) }
+            TvButton(label = stringResource(R.string.action_share), onClick = onShare)
+            TvButton(label = stringResource(R.string.open_with_another_app), onClick = onOpenExternal)
+            TvButton(label = stringResource(R.string.close), onClick = onDismiss)
+            TvButton(
+                label = if (volumeBoost) "Volume boost: on" else "Volume boost: off",
+                primary = volumeBoost,
+                onClick = { volumeBoost = !volumeBoost },
+            )
+        }
     }
 }

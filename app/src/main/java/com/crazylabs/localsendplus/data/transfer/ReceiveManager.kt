@@ -1,6 +1,12 @@
 package com.crazylabs.localsendplus.data.transfer
 
 import android.content.Context
+import android.content.ContentValues
+import android.media.MediaScannerConnection
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.util.Log
 import com.crazylabs.localsendplus.data.SettingsStore
 import com.crazylabs.localsendplus.core.FirebaseEvents
@@ -10,6 +16,7 @@ import com.crazylabs.localsendplus.data.model.FileTransferState
 import com.crazylabs.localsendplus.data.model.TransferDirection
 import com.crazylabs.localsendplus.data.model.TransferSession
 import com.crazylabs.localsendplus.data.model.TransferStatus
+import com.crazylabs.localsendplus.data.model.TransferStage
 import com.crazylabs.localsendplus.data.model.formatBytes
 import com.crazylabs.localsendplus.data.network.LocalSendServerHandler
 import com.crazylabs.localsendplus.notification.NotificationHelper
@@ -71,6 +78,7 @@ class ReceiveManager(
                 fileName = meta.fileName,
                 fileType = meta.fileType,
                 totalBytes = meta.size,
+                checksumPresent = !meta.sha256.isNullOrEmpty(),
             )
         }
         sessions[sessionId] = TransferSession(
@@ -134,6 +142,8 @@ class ReceiveManager(
     ) {
         updateFile(sessionId, fileId) { it.copy(receivedBytes = received, status = TransferStatus.IN_PROGRESS) }
         val session = sessions[sessionId] ?: return
+        sessions[sessionId] = session.copy(speedBytesPerSecond = speedBps.coerceAtLeast(0L))
+        publish()
         if (session.fileCount == 1) {
             NotificationHelper.showProgressNotification(
                 context = context,
@@ -153,20 +163,62 @@ class ReceiveManager(
         localPath: String,
         verified: Boolean,
     ) {
+        val fileBeforeSave = sessions[sessionId]?.files?.get(fileId) ?: return
+        if (!verified) {
+            val rejectedFile = File(localPath)
+            val removed = !rejectedFile.exists() || rejectedFile.delete()
+            updateFile(sessionId, fileId) {
+                it.copy(
+                    status = TransferStatus.FAILED,
+                    localPath = if (removed) null else localPath,
+                    checksumVerified = false,
+                    error = if (removed) "checksum_mismatch" else "checksum_mismatch_delete_failed",
+                )
+            }
+            NotificationHelper.showFailureNotification(context, fileBeforeSave.fileName, "checksum_mismatch")
+            finishIfSettled(sessionId)
+            return
+        }
+        if (!sessions.containsKey(sessionId)) return
+        var sharedCopySaved = true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            updateStage(sessionId, TransferStage.PUBLISHING, 0f)
+            sharedCopySaved = publishToSharedMedia(
+                File(localPath), fileBeforeSave.fileType, fileBeforeSave.fileName,
+                shouldCancel = { !sessions.containsKey(sessionId) },
+            ) { copied, total ->
+                updateStage(sessionId, TransferStage.PUBLISHING,
+                    if (total > 0L) copied.toFloat() / total else 1f)
+            }
+        } else {
+            // Legacy versions need the media scanner to expose the saved item.
+            MediaScannerConnection.scanFile(context, arrayOf(localPath), null, null)
+        }
         updateFile(sessionId, fileId) {
             it.copy(
                 receivedBytes = it.totalBytes,
                 status = TransferStatus.COMPLETED,
                 localPath = localPath,
-                checksumVerified = verified,
+                checksumVerified = fileBeforeSave.checksumPresent,
+                error = if (sharedCopySaved) null else "shared_copy_failed",
             )
         }
-        val session = sessions[sessionId] ?: return
-        val allDone = session.files.values.all { it.status == TransferStatus.COMPLETED }
-        if (allDone) {
-            FirebaseEvents.track("receive_finished", "status" to "completed", "file_count" to session.fileCount)
-            finishSession(session, TransferStatus.COMPLETED)
+        if (!sharedCopySaved) {
+            NotificationHelper.showFailureNotification(context, fileBeforeSave.fileName, "shared_copy_failed")
         }
+        finishIfSettled(sessionId)
+    }
+
+    override fun onUploadStage(sessionId: String, stage: TransferStage) {
+        updateStage(sessionId, stage, 0f)
+    }
+
+    override fun onUploadVerificationProgress(sessionId: String, checkedBytes: Long, totalBytes: Long) {
+        updateStage(
+            sessionId,
+            TransferStage.VERIFYING,
+            if (totalBytes > 0) (checkedBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else 1f,
+        )
     }
 
     override fun onUploadIncomplete(
@@ -191,16 +243,29 @@ class ReceiveManager(
                 NotificationHelper.NOTIF_ID_RESULT_BASE + 1,
             )
         }
-        if (session.files.values.none { it.status == TransferStatus.PENDING || it.status == TransferStatus.IN_PROGRESS }) {
-            FirebaseEvents.track("receive_finished", "status" to "incomplete", "file_count" to session.fileCount)
-            finishSession(session, TransferStatus.INCOMPLETE)
+        finishIfSettled(sessionId)
+    }
+
+    override fun onUploadFailed(sessionId: String, fileId: String, error: String, recoverablePath: String?) {
+        updateFile(sessionId, fileId) {
+            it.copy(status = TransferStatus.FAILED, localPath = recoverablePath, error = error)
         }
+        sessions[sessionId]?.files?.get(fileId)?.fileName?.let {
+            NotificationHelper.showFailureNotification(context, it, error)
+        }
+        finishIfSettled(sessionId)
     }
 
     override fun onSessionCancelled(sessionId: String) {
-        sessions[sessionId]?.let { finishSession(it, TransferStatus.CANCELLED) }
+        sessions[sessionId]?.let {
+            deleteIncompleteFiles(it)
+            finishSession(it, TransferStatus.CANCELLED)
+        }
         sessions.remove(sessionId)
-        NotificationHelper.cancel(context, NotificationHelper.NOTIF_ID_PROGRESS_BASE)
+        NotificationHelper.cancel(context, NotificationHelper.NOTIF_ID_RESULT_BASE + 1)
+        if (sessions.values.none { it.status == TransferStatus.IN_PROGRESS || it.status == TransferStatus.PENDING }) {
+            NotificationHelper.cancel(context, NotificationHelper.NOTIF_ID_PROGRESS_BASE)
+        }
         publish()
     }
 
@@ -218,8 +283,13 @@ class ReceiveManager(
 
     fun cancel(sessionId: String) {
         FirebaseEvents.track("receive_cancelled")
-        sessions[sessionId]?.let { finishSession(it, TransferStatus.CANCELLED) }
+        sessions[sessionId]?.let {
+            deleteIncompleteFiles(it)
+            finishSession(it, TransferStatus.CANCELLED)
+        }
         sessions.remove(sessionId)
+        NotificationHelper.cancel(context, NotificationHelper.NOTIF_ID_PROGRESS_BASE)
+        NotificationHelper.cancel(context, NotificationHelper.NOTIF_ID_RESULT_BASE + 1)
         publish()
     }
 
@@ -254,8 +324,8 @@ class ReceiveManager(
     private fun finishSession(session: TransferSession, status: TransferStatus) {
         sessions[session.sessionId] = session.copy(status = status)
         publish()
+        NotificationHelper.cancel(context, NotificationHelper.NOTIF_ID_PROGRESS_BASE)
         if (status == TransferStatus.COMPLETED && settings.notifyComplete) {
-            NotificationHelper.cancel(context, NotificationHelper.NOTIF_ID_PROGRESS_BASE)
             NotificationHelper.showCompleteNotification(
                 context = context,
                 senderAlias = session.peerAlias,
@@ -266,6 +336,87 @@ class ReceiveManager(
         Log.i(TAG, "session ${session.sessionId} finished: $status")
     }
 
+    private fun finishIfSettled(sessionId: String) {
+        val session = sessions[sessionId] ?: return
+        if (session.files.values.any { it.status == TransferStatus.PENDING || it.status == TransferStatus.IN_PROGRESS }) return
+        val result = when {
+            session.files.values.all { it.status == TransferStatus.COMPLETED } -> TransferStatus.COMPLETED
+            session.files.values.any { it.status == TransferStatus.INCOMPLETE } -> TransferStatus.INCOMPLETE
+            else -> TransferStatus.FAILED
+        }
+        FirebaseEvents.track("receive_finished", "status" to result.name.lowercase(), "file_count" to session.fileCount)
+        finishSession(session, result)
+    }
+
+    private fun updateStage(sessionId: String, stage: TransferStage, progress: Float) {
+        val session = sessions[sessionId] ?: return
+        sessions[sessionId] = session.copy(stage = stage, stageProgress = progress.coerceIn(0f, 1f))
+        publish()
+    }
+
+    private fun deleteIncompleteFiles(session: TransferSession) {
+        session.files.values
+            .filter { it.status == TransferStatus.INCOMPLETE }
+            .mapNotNull { it.localPath }
+            .forEach { path ->
+                val file = File(path)
+                if (file.exists() && !file.delete()) Log.w(TAG, "could not remove cancelled partial file: $path")
+            }
+    }
+
+    /** Copy a private received file into shared media storage for external players. */
+    private fun publishToSharedMedia(
+        source: File,
+        mimeType: String,
+        displayName: String,
+        shouldCancel: () -> Boolean,
+        onProgress: (Long, Long) -> Unit,
+    ): Boolean {
+        val (collection, relativePath) = when {
+            mimeType.startsWith("video/") -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI to "${Environment.DIRECTORY_MOVIES}/LocalSend"
+            mimeType.startsWith("audio/") -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI to "${Environment.DIRECTORY_MUSIC}/LocalSend"
+            mimeType.startsWith("image/") -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI to "${Environment.DIRECTORY_PICTURES}/LocalSend"
+            else -> MediaStore.Downloads.EXTERNAL_CONTENT_URI to "${Environment.DIRECTORY_DOWNLOADS}/LocalSend"
+        }
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val resolver = context.contentResolver
+        var uri: Uri? = null
+        return try {
+            uri = resolver.insert(collection, values) ?: return false
+            resolver.openOutputStream(uri, "w")?.use { output ->
+                source.inputStream().use { input ->
+                    val buffer = ByteArray(64 * 1024)
+                    var copied = 0L
+                    var lastReport = System.currentTimeMillis()
+                    var count: Int
+                    while (input.read(buffer).also { count = it } != -1) {
+                        if (shouldCancel()) error("Transfer cancelled")
+                        output.write(buffer, 0, count)
+                        copied += count
+                        val now = System.currentTimeMillis()
+                        if (now - lastReport >= 200L || copied == source.length()) {
+                            onProgress(copied, source.length())
+                            lastReport = now
+                        }
+                    }
+                    onProgress(copied, source.length())
+                }
+            } ?: error("Could not open shared media destination")
+            if (shouldCancel()) error("Transfer cancelled")
+            resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+            true
+        } catch (error: Exception) {
+            Log.w(TAG, "could not publish playable media copy", error)
+            uri?.let { runCatching { resolver.delete(it, null, null) } }
+            false
+        }
+    }
+
     private fun rollback(sessionId: String) {
         sessions.remove(sessionId)
         pendingApproval.remove(sessionId)
@@ -274,6 +425,13 @@ class ReceiveManager(
     }
 
     private fun publish() {
+        val finished = sessions.values
+            .filter { it.status != TransferStatus.IN_PROGRESS && it.status != TransferStatus.PENDING }
+            .sortedByDescending { it.startedAt }
+        val keep = finished.take(20).mapTo(HashSet()) { it.sessionId }
+        sessions.entries.removeIf { (id, session) ->
+            session.status != TransferStatus.IN_PROGRESS && session.status != TransferStatus.PENDING && id !in keep
+        }
         _sessionFlow.value = sessions.values.sortedByDescending { it.startedAt }
     }
 }

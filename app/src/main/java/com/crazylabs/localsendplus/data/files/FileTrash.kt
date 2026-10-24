@@ -1,0 +1,145 @@
+package com.crazylabs.localsendplus.data.files
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.util.UUID
+
+data class TrashedFile(
+    val id: String,
+    val name: String,
+    val originalPath: String,
+    val trashPath: String,
+    val deletedAt: Long,
+)
+
+/** Recoverable storage for deletes explicitly initiated from the file manager. */
+object FileTrash {
+    private const val PREFS = "file_trash"
+    private const val INDEX = "entries"
+    private val lock = Any()
+
+    fun list(context: Context): List<TrashedFile> = synchronized(lock) {
+        val stored = readEntries(context)
+        val live = stored.filter { File(it.trashPath).exists() }
+        if (live.size != stored.size) writeEntries(context, live)
+        live.sortedByDescending { it.deletedAt }
+    }
+
+    fun moveToTrash(context: Context, source: File): Boolean = synchronized(lock) {
+        try {
+            if (!source.exists() || !source.canRead()) return false
+            val id = UUID.randomUUID().toString()
+            val directory = File(context.getExternalFilesDir(null) ?: context.filesDir, "LocalSendTrash")
+            if (!directory.exists() && !directory.mkdirs()) return false
+            val destination = File(directory, "$id-${source.name}")
+            moveWithoutDataLoss(source, destination)
+            val entries = readEntries(context) + TrashedFile(
+                id = id,
+                name = source.name,
+                originalPath = source.absolutePath,
+                trashPath = destination.absolutePath,
+                deletedAt = System.currentTimeMillis(),
+            )
+            try {
+                writeEntries(context, entries)
+            } catch (error: Exception) {
+                moveWithoutDataLoss(destination, source)
+                throw error
+            }
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun restore(context: Context, entry: TrashedFile): Boolean = synchronized(lock) {
+        try {
+            val source = File(entry.trashPath)
+            if (!source.exists() || !source.canRead()) return false
+            val original = File(entry.originalPath)
+            val parent = original.parentFile ?: return false
+            if (!parent.exists() && !parent.mkdirs()) return false
+            val destination = uniqueRestorePath(original)
+            moveWithoutDataLoss(source, destination)
+            try {
+                writeEntries(context, readEntries(context).filterNot { it.id == entry.id })
+            } catch (error: Exception) {
+                moveWithoutDataLoss(destination, source)
+                throw error
+            }
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun deletePermanently(context: Context, entry: TrashedFile): Boolean = synchronized(lock) {
+        try {
+            val file = File(entry.trashPath)
+            if (file.exists() && !file.deleteRecursively()) return false
+            writeEntries(context, readEntries(context).filterNot { it.id == entry.id })
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun moveWithoutDataLoss(source: File, destination: File) {
+        if (source.renameTo(destination)) return
+        try {
+            if (source.isDirectory) source.copyRecursively(destination, overwrite = false)
+            else source.copyTo(destination, overwrite = false)
+        } catch (error: Exception) {
+            destination.deleteRecursively()
+            throw error
+        }
+        if (!source.deleteRecursively()) {
+            destination.deleteRecursively()
+            error("Could not remove original after copying")
+        }
+    }
+
+    private fun uniqueRestorePath(original: File): File {
+        if (!original.exists()) return original
+        val extension = original.extension.takeIf { it.isNotEmpty() }?.let { ".$it" }.orEmpty()
+        val base = original.name.removeSuffix(extension)
+        var index = 1
+        while (true) {
+            val candidate = File(original.parentFile, "$base (restored $index)$extension")
+            if (!candidate.exists()) return candidate
+            index++
+        }
+    }
+
+    private fun readEntries(context: Context): List<TrashedFile> = runCatching {
+        val json = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(INDEX, "[]") ?: "[]"
+        val array = JSONArray(json)
+        (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            TrashedFile(
+                id = item.optString("id"),
+                name = item.optString("name"),
+                originalPath = item.optString("original"),
+                trashPath = item.optString("trash"),
+                deletedAt = item.optLong("deletedAt"),
+            ).takeIf { it.id.isNotBlank() && it.trashPath.isNotBlank() && it.originalPath.isNotBlank() }
+        }
+    }.getOrDefault(emptyList())
+
+    private fun writeEntries(context: Context, entries: List<TrashedFile>) {
+        val array = JSONArray()
+        entries.forEach { entry ->
+            array.put(JSONObject().apply {
+                put("id", entry.id)
+                put("name", entry.name)
+                put("original", entry.originalPath)
+                put("trash", entry.trashPath)
+                put("deletedAt", entry.deletedAt)
+            })
+        }
+        check(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(INDEX, array.toString()).commit()) { "Could not save recycle-bin index" }
+    }
+}

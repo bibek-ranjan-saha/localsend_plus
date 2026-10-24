@@ -60,8 +60,17 @@ class LocalSendService : Service() {
         const val ACTION_CANCEL_SESSION = "CANCEL_SESSION"
         const val EXTRA_SESSION_ID = "session_id"
 
-        fun start(context: Context) = sendAction(context, ACTION_START)
-        fun stop(context: Context) = context.stopService(Intent(context, LocalSendService::class.java))
+        fun start(context: Context) {
+            context.getSharedPreferences("localsend_prefs", Context.MODE_PRIVATE)
+                .edit().putBoolean("receive_enabled", true).apply()
+            sendAction(context, ACTION_START)
+        }
+
+        fun stop(context: Context) {
+            context.getSharedPreferences("localsend_prefs", Context.MODE_PRIVATE)
+                .edit().putBoolean("receive_enabled", false).apply()
+            context.stopService(Intent(context, LocalSendService::class.java))
+        }
 
         fun acceptSession(context: Context, sessionId: String) =
             sendAction(context, ACTION_ACCEPT_SESSION, sessionId)
@@ -88,6 +97,14 @@ class LocalSendService : Service() {
     override fun onCreate() {
         super.onCreate()
         NotificationHelper.createChannels(this)
+        // Promote immediately. On Android 8+ the system gives a
+        // startForegroundService() caller only a few seconds before it kills
+        // the process, and cold-starting the LocalSend core on a TV can easily
+        // take longer than that on a debug build or a slow box.
+        startForeground(
+            NotificationHelper.NOTIF_ID_SERVICE,
+            NotificationHelper.buildServiceNotification(this),
+        )
         LocalSendCore.init(applicationContext)
         LocalSendCore.start()
         observeActiveTransfers()

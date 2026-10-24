@@ -9,6 +9,9 @@ import com.crazylabs.localsendplus.data.transfer.ReceiveManager
 import com.crazylabs.localsendplus.data.transfer.SendManager
 import com.squareup.moshi.Moshi
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /**
  * Tiny hand-rolled service locator.
@@ -19,6 +22,13 @@ import java.util.concurrent.atomic.AtomicBoolean
  * and are created once, lazily, on first [init].
  */
 object LocalSendCore {
+
+    /**
+     * Process-wide background work that must outlive a screen (release of
+     * native media objects, SFTP teardown, preference warm-up). UI code should
+     * use this instead of running short blocking clean-up on the main thread.
+     */
+    val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val initialized = AtomicBoolean(false)
 
