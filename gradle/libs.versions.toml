@@ -12,6 +12,7 @@ coroutines = "1.9.0"
 moshi = "1.15.2"
 okhttp = "4.12.0"
 appfunctions = "1.0.0-alpha13"
+media3 = "1.7.1"
 firebaseBom = "34.7.0"
 
 [libraries]
@@ -33,6 +34,8 @@ moshi-codegen = { group = "com.squareup.moshi", name = "moshi-kotlin-codegen", v
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 androidx-appfunctions = { group = "androidx.appfunctions", name = "appfunctions", version.ref = "appfunctions" }
 androidx-appfunctions-compiler = { group = "androidx.appfunctions", name = "appfunctions-compiler", version.ref = "appfunctions" }
+androidx-media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }
+androidx-media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "media3" }
 tv-material = { group = "androidx.tv", name = "tv-material", version.ref = "tvMaterial" }
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashlytics" }

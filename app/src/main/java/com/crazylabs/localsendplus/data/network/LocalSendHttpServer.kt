@@ -8,15 +8,12 @@ import com.crazylabs.localsendplus.data.model.PrepareUploadRequest
 import com.crazylabs.localsendplus.data.model.PrepareUploadResponse
 import com.squareup.moshi.Moshi
 import java.io.BufferedInputStream
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.ServerSocket
 import java.net.Socket
-import java.net.URLDecoder
-import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -72,8 +69,6 @@ class LocalSendHttpServer(
     companion object {
         private const val TAG = "LocalSendHttpServer"
         private const val CHUNK_SIZE = 64 * 1024
-        private const val MAX_HEAD_BYTES = 64 * 1024
-        private const val CRLFCRLF = 0x0D0A0D0A
     }
 
     private val isRunning = AtomicBoolean(false)
@@ -291,138 +286,5 @@ class LocalSendHttpServer(
         }
     }
 
-    // ── HTTP parsing helpers ──────────────────────────────────────────────────
 
-    private class Head(
-        val method: String,
-        val path: String,
-        val query: Map<String, String>,
-        val headers: Map<String, String>,
-    ) {
-        val contentLength: Long get() = headers["content-length"]?.toLongOrNull() ?: 0L
-    }
-
-    /**
-     * Reads the request head (request line + headers) from [input], consuming
-     * exactly up to the terminating CRLFCRLF. Body bytes remain untouched in
-     * the stream for the caller to read.
-     */
-    private fun readHead(input: BufferedInputStream): Head? {
-        val headBytes = ByteArrayOutputStream(512)
-        var tail = 0
-        while (true) {
-            val b = input.read()
-            if (b == -1) return null
-            headBytes.write(b)
-            tail = (tail shl 8) or (b and 0xFF)
-            if (tail == CRLFCRLF) break
-            if (headBytes.size() > MAX_HEAD_BYTES) return null
-        }
-
-        val text = headBytes.toString("ISO-8859-1")
-        val lines = text.split("\r\n")
-        if (lines.isEmpty()) return null
-
-        val requestLine = lines[0].split(" ")
-        if (requestLine.size < 2) return null
-        val method = requestLine[0].uppercase()
-        val target = requestLine[1]
-        val qIndex = target.indexOf('?')
-        val path = if (qIndex >= 0) target.substring(0, qIndex) else target
-        val query = if (qIndex >= 0) parseQuery(target.substring(qIndex + 1)) else emptyMap()
-
-        val headers = HashMap<String, String>(8)
-        for (i in 1 until lines.size) {
-            val line = lines[i]
-            if (line.isEmpty()) continue
-            val colon = line.indexOf(':')
-            if (colon > 0) {
-                headers[line.substring(0, colon).trim().lowercase()] =
-                    line.substring(colon + 1).trim()
-            }
-        }
-        return Head(method, path, query, headers)
-    }
-
-    private fun readBodyString(input: InputStream, contentLength: Long): String {
-        if (contentLength <= 0 || contentLength > MAX_HEAD_BYTES) return ""
-        val bytes = ByteArray(contentLength.toInt())
-        var offset = 0
-        while (offset < bytes.size) {
-            val read = input.read(bytes, offset, bytes.size - offset)
-            if (read == -1) break
-            offset += read
-        }
-        return String(bytes, 0, offset, Charsets.UTF_8)
-    }
-
-    private fun parseQuery(query: String): Map<String, String> {
-        if (query.isEmpty()) return emptyMap()
-        val map = HashMap<String, String>(4)
-        for (pair in query.split('&')) {
-            if (pair.isEmpty()) continue
-            val eq = pair.indexOf('=')
-            if (eq > 0) {
-                val key = URLDecoder.decode(pair.substring(0, eq), "UTF-8")
-                val value = URLDecoder.decode(pair.substring(eq + 1), "UTF-8")
-                map[key] = value
-            }
-        }
-        return map
-    }
-
-    private fun respondJson(out: OutputStream, status: Int, json: String) {
-        val body = json.toByteArray(Charsets.UTF_8)
-        val reason = when (status) {
-            200 -> "OK"
-            400 -> "Bad Request"
-            403 -> "Forbidden"
-            404 -> "Not Found"
-            500 -> "Internal Server Error"
-            else -> "Error"
-        }
-        val header = "HTTP/1.1 $status $reason\r\n" +
-            "Content-Type: application/json\r\n" +
-            "Content-Length: ${body.size}\r\n" +
-            "Connection: close\r\n\r\n"
-        out.write(header.toByteArray(Charsets.US_ASCII))
-        out.write(body)
-        out.flush()
-    }
-
-    // ── File helpers ──────────────────────────────────────────────────────────
-
-    private fun sanitiseFileName(name: String): String {
-        val base = name.substringAfterLast('/').substringAfterLast('\\')
-        val cleaned = base.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001f]"), "_").trim()
-        return cleaned.ifEmpty { "file" }
-    }
-
-    /** Avoids overwriting an existing file by appending " (1)", " (2)" … */
-    private fun uniqueDestination(dir: File, name: String): File {
-        var candidate = File(dir, name)
-        if (!candidate.exists()) return candidate
-        val dot = name.lastIndexOf('.')
-        val stem = if (dot > 0) name.substring(0, dot) else name
-        val ext = if (dot > 0) name.substring(dot) else ""
-        var i = 1
-        while (candidate.exists()) {
-            candidate = File(dir, "$stem ($i)$ext")
-            i++
-        }
-        return candidate
-    }
-
-    private fun verifySha256(file: File, expected: String): Boolean = try {
-        val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { ins ->
-            val buf = ByteArray(64 * 1024)
-            var n: Int
-            while (ins.read(buf).also { n = it } != -1) digest.update(buf, 0, n)
-        }
-        digest.digest().joinToString("") { "%02x".format(it) }.equals(expected, ignoreCase = true)
-    } catch (e: Exception) {
-        Log.w(TAG, "sha256 check failed", e)
-        false
-    }
 }

@@ -1,5 +1,6 @@
 package com.crazylabs.localsendplus.ui.files
 
+import android.media.audiofx.LoudnessEnhancer
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -46,12 +47,17 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -67,6 +73,7 @@ import com.crazylabs.localsendplus.ui.components.ScreenScaffold
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import java.io.File
+
 
 /**
  * Full file manager.
@@ -166,6 +173,7 @@ fun FileManagerScreen(
     var filter by remember { mutableStateOf(FileFilter.ALL) }
     var favorites by remember { mutableStateOf(loadFavorites(context)) }
     var previewFile by remember { mutableStateOf<File?>(null) }
+    var videoPlayerFile by remember { mutableStateOf<File?>(null) }
     var clipboard by remember { mutableStateOf<List<File>>(emptyList()) }
     var clipboardMove by remember { mutableStateOf(false) }
     var showCleanupConfirm by remember { mutableStateOf(false) }
@@ -241,7 +249,7 @@ fun FileManagerScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalControlsFocusable provides (!anyDialog && previewFile == null)) {
+        CompositionLocalProvider(LocalControlsFocusable provides (!anyDialog && previewFile == null && videoPlayerFile == null)) {
             ScreenScaffold(
                 title = stringResource(R.string.file_manager_title),
                 onBack = onBack,
@@ -295,7 +303,17 @@ fun FileManagerScreen(
                 val compactHeight = maxHeight < 760.dp
                 if (maxWidth < 720.dp) {
                     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        BasicSearchField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth())
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            BasicSearchField(value = query, onValueChange = { query = it }, modifier = Modifier.weight(1f))
+                            if (query.isNotBlank()) {
+                                TvButton(label = stringResource(R.string.file_search_clear), compact = true,
+                                    onClick = { query = "" })
+                            }
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -319,8 +337,6 @@ fun FileManagerScreen(
                                 onClick = { exitSelection(); state.reset() })
                             TvButton(label = stringResource(R.string.action_clean_storage), compact = true,
                                 onClick = { showCleanupConfirm = true })
-                            if (query.isNotBlank()) TvButton(label = stringResource(R.string.file_search_clear), compact = true,
-                                onClick = { query = "" })
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(
@@ -358,7 +374,11 @@ fun FileManagerScreen(
                                 },
                                 onOpenFile = { file ->
                                     FirebaseEvents.track("feature_used", "feature_name" to "file_open")
-                                    if (isImageFile(file)) previewFile = file else openFileWithTv(context, file)?.let { message = it }
+                                    when {
+                                        isImageFile(file) -> previewFile = file
+                                        isVideoFile(file) -> videoPlayerFile = file
+                                        else -> openFileWithTv(context, file)?.let { message = it }
+                                    }
                                 },
                                 query = query, filter = filter, favoritePaths = favorites,
                                 onResultsChanged = { searchResultCount = it },
@@ -386,10 +406,17 @@ fun FileManagerScreen(
                         ) {
                             Text(stringResource(R.string.file_search_heading), fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold, color = colors.textMuted)
-                            BasicSearchField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth())
-                            if (query.isNotEmpty()) {
-                                TvButton(label = stringResource(R.string.file_search_clear), fillWidth = true,
-                                    onClick = { query = "" })
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                BasicSearchField(value = query, onValueChange = { query = it },
+                                    modifier = Modifier.weight(1f))
+                                if (query.isNotEmpty()) {
+                                    TvButton(label = stringResource(R.string.file_search_clear), compact = true,
+                                        onClick = { query = "" })
+                                }
                             }
                             Spacer(Modifier.height(4.dp))
                             Text(stringResource(R.string.file_filter_heading), fontSize = 13.sp,
@@ -469,8 +496,11 @@ fun FileManagerScreen(
                                 },
                                 onOpenFile = { file ->
                                     FirebaseEvents.track("feature_used", "feature_name" to "file_open")
-                                    if (isImageFile(file)) previewFile = file
-                                    else openFileWithTv(context, file)?.let { message = it }
+                                    when {
+                                        isImageFile(file) -> previewFile = file
+                                        isVideoFile(file) -> videoPlayerFile = file
+                                        else -> openFileWithTv(context, file)?.let { message = it }
+                                    }
                                 },
                                 query = query,
                                 filter = filter,
@@ -532,241 +562,8 @@ fun FileManagerScreen(
         previewFile?.let { file ->
             ImageViewer(file = file, onDismiss = { previewFile = null }, onShare = { shareFiles(context, listOf(file)) })
         }
-    }
-}
-
-/**
- * Explains which access level is missing and offers it in one press.
- * Non-blocking on purpose: the browser below still works with whatever the
- * app is allowed to see, so this never traps the user.
- */
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun PermissionBanner(
-    description: String,
-    actionLabel: String,
-    onAction: () -> Unit,
-) {
-    val colors = AppTheme.colors
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = SurfaceDefaults.colors(containerColor = colors.accent.copy(alpha = 0.14f)),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.perm_title),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.textPrimary,
-                )
-                Text(
-                    text = description,
-                    fontSize = 13.sp,
-                    color = colors.textSecondary,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-            TvButton(
-                label = actionLabel,
-                primary = true,
-                onClick = onAction,
-            )
+        videoPlayerFile?.let { file ->
+            VideoPlayer(file = file, onDismiss = { videoPlayerFile = null })
         }
     }
-}
-
-/** Opens [file] in whatever the TV provides. Returns an error message on failure. */private fun openFileWithTv(context: Context, file: File): String? {
-    return try {
-        val uri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            file,
-        )
-        val mime = MimeTypeMap.getSingleton()
-            .getMimeTypeFromExtension(file.extension.lowercase())
-            ?: "*/*"
-        val intent = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, mime)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
-        null
-    } catch (_: ActivityNotFoundException) {
-        context.getString(R.string.open_failed)
-    } catch (e: Exception) {
-        e.message ?: context.getString(R.string.error_unknown)
-    }
-}
-
-/**
- * Simple modal card used for confirmations and messages. Kept hand-rolled so it
- * matches the TV focus/border language and avoids pulling in extra dialogs.
- */
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-fun DialogOverlay(
-    title: String,
-    message: String,
-    confirmLabel: String,
-    onConfirm: () -> Unit,
-    dismissLabel: String? = null,
-    onDismiss: (() -> Unit)? = null,
-    confirmColor: Color = Color.Unspecified,
-) {
-    val colors = AppTheme.colors
-    val confirmBg = if (confirmColor == Color.Unspecified) colors.accent else confirmColor
-    val confirmFocus = remember { FocusRequester() }
-
-    // Land focus inside the dialog, and let Back dismiss it.
-    LaunchedEffect(Unit) { runCatching { confirmFocus.requestFocus() } }
-    if (onDismiss != null) BackHandler { onDismiss() }
-
-    Box(
-        modifier = Modifier.fillMaxSize().background(Color(0xCC000000)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(
-            modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(0.95f),
-            shape = RoundedCornerShape(16.dp),
-            colors = SurfaceDefaults.colors(containerColor = colors.card),
-        ) {
-            Column(modifier = Modifier.padding(28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(text = title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
-                Text(text = message, fontSize = 15.sp, color = colors.textMuted)
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    if (dismissLabel != null && onDismiss != null) {
-                        TvButton(label = dismissLabel, onClick = onDismiss)
-                    }
-                    TvButton(
-                        label = confirmLabel,
-                        modifier = Modifier.focusRequester(confirmFocus),
-                        containerColor = confirmBg,
-                        onClick = onConfirm,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BasicSearchField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
-    var focused by remember { mutableStateOf(false) }
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        singleLine = true,
-        textStyle = androidx.compose.ui.text.TextStyle(color = colors.textPrimary, fontSize = 16.sp),
-        cursorBrush = SolidColor(colors.accent),
-        modifier = modifier
-            .background(colors.surface, RoundedCornerShape(10.dp))
-            .border(
-                width = if (focused) 2.dp else 1.dp,
-                color = if (focused) colors.accent else colors.textMuted.copy(alpha = 0.35f),
-                shape = RoundedCornerShape(10.dp),
-            )
-            .onFocusChanged { focused = it.isFocused }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        decorationBox = { inner ->
-            if (value.isBlank()) Text(stringResource(R.string.file_search_hint), color = colors.textMuted, fontSize = 16.sp)
-            inner()
-        },
-    )
-}
-
-
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun ImageViewer(file: File, onDismiss: () -> Unit, onShare: () -> Unit) {
-    val colors = AppTheme.colors
-    BackHandler { onDismiss() }
-    Box(Modifier.fillMaxSize().background(Color(0xEE000000)), contentAlignment = Alignment.Center) {
-        Surface(shape = RoundedCornerShape(16.dp), colors = SurfaceDefaults.colors(containerColor = colors.card)) {
-            Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()?.let { bitmap ->
-                    Image(bitmap = bitmap, contentDescription = file.name, modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp))
-                } ?: Text(stringResource(R.string.image_preview_failed), color = colors.textSecondary)
-                Text(file.name, color = colors.textPrimary, modifier = Modifier.padding(vertical = 10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TvButton(label = stringResource(R.string.action_share), onClick = onShare)
-                    TvButton(label = stringResource(R.string.close), onClick = onDismiss)
-                }
-            }
-        }
-    }
-}
-
-private fun isImageFile(file: File): Boolean = file.extension.lowercase() in
-    setOf("jpg", "jpeg", "png", "gif", "webp", "bmp")
-
-@Composable
-private fun fileFilters(): List<Pair<FileFilter, String>> = listOf(
-    FileFilter.ALL to stringResource(R.string.category_all),
-    FileFilter.IMAGES to stringResource(R.string.category_image),
-    FileFilter.VIDEOS to stringResource(R.string.category_video),
-    FileFilter.MUSIC to stringResource(R.string.category_audio),
-    FileFilter.DOCUMENTS to stringResource(R.string.category_document),
-    FileFilter.FAVORITES to stringResource(R.string.file_filter_favorites),
-)
-
-private fun FileFilter.labelResource(): Int = when (this) {
-    FileFilter.ALL -> R.string.category_all
-    FileFilter.IMAGES -> R.string.category_image
-    FileFilter.VIDEOS -> R.string.category_video
-    FileFilter.MUSIC -> R.string.category_audio
-    FileFilter.DOCUMENTS -> R.string.category_document
-    FileFilter.FAVORITES -> R.string.file_filter_favorites
-}
-
-private fun loadFavorites(context: Context): Set<String> = context
-    .getSharedPreferences("localsend_prefs", Context.MODE_PRIVATE)
-    .getStringSet("favorite_paths", emptySet())?.toSet().orEmpty()
-
-private fun saveFavorites(context: Context, paths: Set<String>) {
-    context.getSharedPreferences("localsend_prefs", Context.MODE_PRIVATE)
-        .edit().putStringSet("favorite_paths", paths).apply()
-}
-
-private fun cleanupTemporaryFiles(context: Context, receiveDirectory: File): Int {
-    var deleted = 0
-    fun removeTemporaryFiles(folder: File, depth: Int = 0) {
-        if (depth > 12) return
-        folder.listFiles()?.forEach { file ->
-            if (file.isDirectory) removeTemporaryFiles(file, depth + 1)
-            else if (file.extension.lowercase() in setOf("tmp", "part", "temp", "download") &&
-                runCatching { file.delete() }.getOrDefault(false)
-            ) deleted++
-        }
-    }
-    removeTemporaryFiles(receiveDirectory)
-    context.cacheDir.listFiles()?.forEach { file ->
-        if (runCatching { if (file.isDirectory) file.deleteRecursively() else file.delete() }.getOrDefault(false)) deleted++
-    }
-    return deleted
-}
-
-private fun shareFiles(context: Context, files: List<File>) {
-    if (files.isEmpty()) return
-    val uris = files.map { FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", it) }
-    val intent = if (uris.size == 1) Intent(Intent.ACTION_SEND).apply {
-        type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(files.first().extension.lowercase()) ?: "*/*"
-        putExtra(Intent.EXTRA_STREAM, uris.first())
-    } else Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-        type = "*/*"
-        putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
-    }
-    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    context.startActivity(Intent.createChooser(intent, context.getString(R.string.share_file)))
 }

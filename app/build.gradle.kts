@@ -125,6 +125,10 @@ dependencies {
     implementation(libs.androidx.appfunctions)
     ksp(libs.androidx.appfunctions.compiler)
 
+    // Local video playback with embedded audio/subtitle track selection.
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.ui)
+
     // Debug tools
     debugImplementation(libs.androidx.compose.ui.tooling)
     androidTestImplementation(platform(libs.androidx.compose.bom))
@@ -138,7 +142,7 @@ ksp {
 
 // Upload the R8 mapping file and native symbols to Crashlytics so its stack
 // traces are deobfuscated. Defaults are not always enabled for native symbols.
-firebaseCrashlytics {
+android.firebaseCrashlytics {
     mappingFileUploadEnabled = true
     nativeSymbolUploadEnabled = true
 }
