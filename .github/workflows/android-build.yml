@@ -15,9 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -39,13 +39,13 @@ jobs:
           # Kotlin errors look like: e: file:///path/File.kt:12:5 message
           grep -E '^e: ' build.log | sed -E "s#file://$GITHUB_WORKSPACE/##" > errors.txt || true
           if [ -s errors.txt ]; then
-            # Up to 40 annotations, each carrying one compiler error.
-            head -40 errors.txt | while IFS= read -r line; do
-              msg="${line#e: }"
-              file="${msg%%:*}"
-              rest="${msg#*:}"
-              ln="${rest%%:*}"
-              echo "::error file=${file},line=${ln}::${msg}"
+            # GitHub keeps only 10 error annotations per step, so pack the
+            # errors into at most 10 annotations of up to 15 errors each.
+            echo "Kotlin errors: $(wc -l < errors.txt)"
+            split -l 15 errors.txt chunk_
+            for c in $(ls chunk_* | head -10); do
+              body=$(sed 's/%/%25/g' "$c" | sed ':a;N;$!ba;s/\n/%0A/g')
+              echo "::error title=Kotlin errors::${body}"
             done
           else
             # Not a compile error: surface the Gradle failure summary.
