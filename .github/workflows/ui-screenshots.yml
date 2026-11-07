@@ -55,7 +55,7 @@ jobs:
           sudo cp /tmp/beach-holiday.mp4 /tmp/road-trip-song.mp3 /tmp/family-picture.png /home/tvtest/media/
           echo "notes" | sudo tee /home/tvtest/media/readme.txt > /dev/null
           sudo chown -R tvtest:tvtest /home/tvtest
-          printf 'Port 2222\nPasswordAuthentication yes\nKbdInteractiveAuthentication yes\nUsePAM yes\nSubsystem sftp internal-sftp\n' | sudo tee /etc/ssh/sshd_config.d/99-tvtest.conf > /dev/null
+          printf 'Port 2222\nPasswordAuthentication yes\nKbdInteractiveAuthentication yes\nUsePAM yes\n' | sudo tee /etc/ssh/sshd_config.d/99-tvtest.conf > /dev/null
           sudo mkdir -p /run/sshd
           sudo /usr/sbin/sshd -t
           sudo /usr/sbin/sshd -p 2222
