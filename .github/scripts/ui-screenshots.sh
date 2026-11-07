@@ -86,6 +86,57 @@ kill "$SENDER" 2>/dev/null
 sleep 3
 adb shell am force-stop "$PKG"
 
+# ── SFTP: browse a real server and play from it ───────────────────────────
+# The server address is saved ahead (only the password is encrypted), so the
+# app opens straight to the password field. Gboard is disabled so typing with
+# adb never brings up an on-screen keyboard over the screenshots.
+cat > /tmp/sftp_profile.xml <<'XML'
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="host">10.0.2.2</string>
+    <int name="port" value="2222" />
+    <string name="username">tvtest</string>
+    <string name="remote_path">/home/tvtest/media</string>
+</map>
+XML
+adb push /tmp/sftp_profile.xml /data/local/tmp/sftp_profile.xml
+adb shell chmod 644 /data/local/tmp/sftp_profile.xml
+adb shell am force-stop "$PKG"
+adb shell run-as "$PKG" cp /data/local/tmp/sftp_profile.xml shared_prefs/sftp_profile.xml
+adb shell pm disable-user --user 0 com.google.android.inputmethod.latin > /dev/null 2>&1
+
+fresh --es navigate_to files
+sleep 5
+# SFTP is the second location in the Files side pane (TV layout).
+adb shell input tap 344 670
+shot sftp-1-password 4
+adb shell input text tvpass123
+key KEYCODE_DPAD_DOWN
+key KEYCODE_DPAD_DOWN
+shot sftp-2-form-filled 1
+key KEYCODE_DPAD_CENTER
+shot sftp-3-list 8
+# From Back, down into the list: video, picture, song, text (alphabetical).
+key KEYCODE_DPAD_DOWN
+shot sftp-4-list-focus 1
+key KEYCODE_DPAD_CENTER
+shot sftp-5-video 10
+key KEYCODE_DPAD_UP
+shot sftp-6-video-controls 2
+key KEYCODE_BACK
+sleep 2
+key KEYCODE_DPAD_DOWN
+key KEYCODE_DPAD_CENTER
+shot sftp-7-picture 8
+key KEYCODE_BACK
+sleep 2
+key KEYCODE_DPAD_DOWN
+key KEYCODE_DPAD_CENTER
+shot sftp-8-song 8
+key KEYCODE_BACK
+sleep 2
+adb shell am force-stop "$PKG"
+
 # ── Phone size ─────────────────────────────────────────────────────────────
 adb shell settings put system user_rotation 0
 adb shell wm size 1080x2340

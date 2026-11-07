@@ -38,6 +38,30 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon :app:assembleDebug
 
+      # A real SFTP server on this machine, with sample media, so the test
+      # can browse it and play from it. The emulator reaches it at 10.0.2.2.
+      - name: Start a test SFTP server
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq openssh-server ffmpeg > /dev/null
+          sudo useradd -m tvtest
+          echo 'tvtest:tvpass123' | sudo chpasswd
+          sudo mkdir -p /home/tvtest/media
+          ffmpeg -loglevel error -f lavfi -i testsrc=duration=30:size=1280x720:rate=25 \
+            -f lavfi -i sine=frequency=440:duration=30 -c:v libx264 -preset veryfast -pix_fmt yuv420p \
+            -c:a aac -shortest /tmp/beach-holiday.mp4
+          ffmpeg -loglevel error -f lavfi -i sine=frequency=330:duration=40 -c:a libmp3lame /tmp/road-trip-song.mp3
+          ffmpeg -loglevel error -f lavfi -i testsrc=size=1600x900 -frames:v 1 /tmp/family-picture.png
+          sudo cp /tmp/beach-holiday.mp4 /tmp/road-trip-song.mp3 /tmp/family-picture.png /home/tvtest/media/
+          echo "notes" | sudo tee /home/tvtest/media/readme.txt > /dev/null
+          sudo chown -R tvtest:tvtest /home/tvtest
+          printf 'Port 2222\nPasswordAuthentication yes\nKbdInteractiveAuthentication yes\nUsePAM yes\nSubsystem sftp internal-sftp\n' | sudo tee /etc/ssh/sshd_config.d/99-tvtest.conf > /dev/null
+          sudo mkdir -p /run/sshd
+          sudo /usr/sbin/sshd -t
+          sudo /usr/sbin/sshd -p 2222
+          sleep 1
+          ss -ltn | grep 2222
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
