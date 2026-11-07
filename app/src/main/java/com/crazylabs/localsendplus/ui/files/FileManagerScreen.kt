@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.font.FontWeight
@@ -631,7 +632,7 @@ fun FileManagerScreen(
                     verticalAlignment = Alignment.Top,
                 ) {
                     Surface(
-                        modifier = Modifier.width(280.dp).fillMaxSize(),
+                        modifier = Modifier.width(248.dp).fillMaxSize(),
                         shape = RoundedCornerShape(12.dp),
                         colors = SurfaceDefaults.colors(containerColor = colors.card),
                     ) {
@@ -639,15 +640,36 @@ fun FileManagerScreen(
                             modifier = Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(18.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Text(stringResource(R.string.file_search_heading), fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold, color = colors.textMuted)
+                            // Where to look comes first: the folders people open most.
+                            TvButton(label = stringResource(R.string.file_manager_received),
+                                modifier = Modifier.focusRequester(folderFocus), fillWidth = true,
+                                containerColor = colors.surface, contentColor = colors.textPrimary,
+                                onClick = ::openReceivedFolder)
+                            if (root.absolutePath != saveDir.absolutePath) {
+                                TvButton(label = stringResource(R.string.file_manager_storage), fillWidth = true,
+                                    containerColor = colors.surface, contentColor = colors.textPrimary,
+                                    onClick = { exitSelection(); state.reset() })
+                            }
+                            usbLocations.forEach { location ->
+                                TvButton(label = location.label, fillWidth = true,
+                                    containerColor = colors.surface, contentColor = colors.textPrimary,
+                                    onClick = { exitSelection(); state.openLocation(location.root) })
+                            }
+                            TvButton(label = stringResource(R.string.sftp_action), fillWidth = true,
+                                modifier = Modifier.focusRequester(sftpFocus),
+                                containerColor = colors.surface, contentColor = colors.textPrimary,
+                                onClick = { exitSelection(); sftpUploads = emptyList(); showSftp = true })
+
+                            Spacer(Modifier.height(6.dp))
+                            Text(stringResource(R.string.file_search_heading), fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold, color = colors.textSecondary)
+                            BasicSearchField(value = query, onValueChange = ::updateQuery,
+                                modifier = Modifier.fillMaxWidth())
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                BasicSearchField(value = query, onValueChange = ::updateQuery,
-                                    modifier = Modifier.weight(1f))
                                 TvButton(
                                     label = stringResource(if (searchFromRoot) R.string.search_scope_root else R.string.search_scope_folder),
                                     compact = true,
@@ -656,39 +678,29 @@ fun FileManagerScreen(
                                 if (query.isNotEmpty()) TvButton(label = stringResource(R.string.file_search_clear), compact = true,
                                     onClick = { query = "" })
                             }
-                            Spacer(Modifier.height(4.dp))
-                            Text(stringResource(R.string.file_filter_heading), fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold, color = colors.textMuted)
+
+                            Spacer(Modifier.height(6.dp))
+                            Text(stringResource(R.string.file_filter_heading), fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold, color = colors.textSecondary)
                             fileFilters().forEach { (kind, label) ->
-                                TvButton(label = (if (filter == kind) "✓  " else "") + label,
+                                TvButton(label = (if (filter == kind) "\u2713  " else "") + label,
                                     fillWidth = true,
                                     containerColor = if (filter == kind) colors.accent.copy(alpha = 0.18f) else Color.Transparent,
-                                    contentColor = if (filter == kind) colors.accent else colors.textSecondary,
-                                     onClick = { updateFilter(kind) })
+                                    contentColor = if (filter == kind) colors.textPrimary else colors.textSecondary,
+                                    onClick = { updateFilter(kind) })
                             }
                             if (compactHeight) {
-                                Text(stringResource(R.string.scroll_hint), fontSize = 11.sp,
+                                Text(stringResource(R.string.scroll_hint), fontSize = 14.sp,
                                     color = colors.textMuted, modifier = Modifier.padding(start = 6.dp, top = 2.dp))
                             }
-                            Spacer(Modifier.height(8.dp))
-                            TvButton(label = stringResource(R.string.file_manager_received),
-                                modifier = Modifier.focusRequester(folderFocus), fillWidth = true,
-                                onClick = ::openReceivedFolder)
-                            if (root.absolutePath != saveDir.absolutePath) {
-                                TvButton(label = stringResource(R.string.file_manager_storage), fillWidth = true,
-                                    onClick = { exitSelection(); state.reset() })
-                            }
-                            TvButton(label = stringResource(R.string.action_clean_storage), fillWidth = true,
-                                onClick = { showCleanupConfirm = true })
+
+                            // Housekeeping last, set apart from navigation.
+                            Spacer(Modifier.height(6.dp))
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
                             TvButton(label = stringResource(R.string.action_recycle_bin), fillWidth = true,
                                 onClick = ::openRecycleBin)
-                            TvButton(label = stringResource(R.string.sftp_action), fillWidth = true,
-                                modifier = Modifier.focusRequester(sftpFocus),
-                                onClick = { exitSelection(); sftpUploads = emptyList(); showSftp = true })
-                            usbLocations.forEach { location ->
-                                TvButton(label = location.label, fillWidth = true,
-                                    onClick = { exitSelection(); state.openLocation(location.root) })
-                            }
+                            TvButton(label = stringResource(R.string.action_clean_storage), fillWidth = true,
+                                onClick = { showCleanupConfirm = true })
                         }
                     }
 
@@ -703,26 +715,6 @@ fun FileManagerScreen(
                                     else stringResource(R.string.file_filter_active, stringResource(filter.labelResource())),
                                     fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = colors.textPrimary,
                                 )
-                            }
-                            if (selectMode && selected.isNotEmpty()) {
-                                if (selected.size == 1) {
-                                    TvButton(label = stringResource(R.string.action_details), compact = true, onClick = {
-                                        infoFile = File(selected.first())
-                                    })
-                                }
-                                TvButton(label = stringResource(R.string.action_copy), compact = true, onClick = {
-                                    clipboard = selected.map { File(it) }; clipboardMove = false; exitSelection(); message = context.getString(R.string.files_copied)
-                                })
-                                TvButton(label = stringResource(R.string.action_move), compact = true, onClick = {
-                                    clipboard = selected.map { File(it) }; clipboardMove = true; exitSelection(); message = context.getString(R.string.files_ready_to_move)
-                                })
-                                TvButton(label = stringResource(R.string.action_share), compact = true, onClick = {
-                                    shareFiles(context, selected.map { File(it) }); exitSelection()
-                                })
-                                TvButton(label = stringResource(R.string.sftp_upload_action), compact = true,
-                                    onClick = { sftpUploads = selected.map { File(it) }; showSftp = true })
-                                TvButton(label = stringResource(R.string.delete_file), compact = true, containerColor = colors.error,
-                                    onClick = { pendingDelete = selected.map { File(it) } })
                             }
                         }
                         if (clipboard.isNotEmpty()) {
@@ -769,6 +761,56 @@ fun FileManagerScreen(
                                 onResultsChanged = { searchResultCount = it },
                                 onToggleFavorite = ::toggleFavorite,
                             )
+                        }
+                        // Pinned while items are selected: what is selected
+                        // and everything that can be done with it.
+                        if (selectMode && selected.isNotEmpty()) {
+                            Spacer(Modifier.height(10.dp))
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = SurfaceDefaults.colors(containerColor = colors.card),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Text(
+                                        text = pluralStringResource(R.plurals.file_count_plural, selected.size, selected.size),
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.textPrimary,
+                                        maxLines = 1,
+                                    )
+                                    // Scrolls sideways if the actions do not fit.
+                                    Row(
+                                        modifier = Modifier.weight(1f)
+                                            .horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        if (selected.size == 1) {
+                                            TvButton(label = stringResource(R.string.action_details), compact = true, onClick = {
+                                                infoFile = File(selected.first())
+                                            })
+                                        }
+                                        TvButton(label = stringResource(R.string.action_copy), compact = true, onClick = {
+                                            clipboard = selected.map { File(it) }; clipboardMove = false; exitSelection(); message = context.getString(R.string.files_copied)
+                                        })
+                                        TvButton(label = stringResource(R.string.action_move), compact = true, onClick = {
+                                            clipboard = selected.map { File(it) }; clipboardMove = true; exitSelection(); message = context.getString(R.string.files_ready_to_move)
+                                        })
+                                        TvButton(label = stringResource(R.string.action_share), compact = true, onClick = {
+                                            shareFiles(context, selected.map { File(it) }); exitSelection()
+                                        })
+                                        TvButton(label = stringResource(R.string.sftp_upload_action), compact = true,
+                                            onClick = { sftpUploads = selected.map { File(it) }; showSftp = true })
+                                        TvButton(label = stringResource(R.string.delete_file), compact = true, containerColor = colors.error,
+                                            onClick = { pendingDelete = selected.map { File(it) } })
+                                    }
+                                }
+                            }
                         }
                     }
                 }
