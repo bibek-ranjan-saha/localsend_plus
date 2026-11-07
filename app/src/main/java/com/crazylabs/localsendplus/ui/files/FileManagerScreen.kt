@@ -905,7 +905,7 @@ fun FileManagerScreen(
                 val previous = previousPreview?.let { previous -> { previewFile = previous } }
                 val next = nextPreview?.let { next -> { previewFile = next } }
                 if (isVideoFile(file)) {
-                    VideoPlayer(
+                    ExoVideoPlayer(
                         file = file,
                         onDismiss = closePlayer,
                         onShare = { shareFiles(context, listOf(file)) },
