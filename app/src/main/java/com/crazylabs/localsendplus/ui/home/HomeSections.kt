@@ -257,7 +257,7 @@ private fun DeviceTile(peer: Peer, onClick: () -> Unit, modifier: Modifier = Mod
 
 /** A plain description such as "Mobile · Pixel 8", never the IP address. */
 @Composable
-private fun deviceTypeLabel(peer: Peer): String {
+internal fun deviceTypeLabel(peer: Peer): String {
     val type = when (peer.info.deviceType.lowercase()) {
         "mobile" -> stringResource(R.string.device_type_mobile)
         "desktop" -> stringResource(R.string.device_type_desktop)

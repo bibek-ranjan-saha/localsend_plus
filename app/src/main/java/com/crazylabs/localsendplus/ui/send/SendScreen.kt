@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -65,6 +68,9 @@ import com.crazylabs.localsendplus.ui.files.FileBrowser
 import com.crazylabs.localsendplus.ui.files.StorageAccess
 import com.crazylabs.localsendplus.ui.files.rememberFileBrowserState
 import com.crazylabs.localsendplus.ui.theme.AppTheme
+import com.crazylabs.localsendplus.ui.theme.MotionTokens
+import com.crazylabs.localsendplus.ui.components.StaggeredAppear
+import com.crazylabs.localsendplus.ui.home.deviceTypeLabel
 import com.crazylabs.localsendplus.util.NetworkMonitor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -174,16 +180,13 @@ fun SendScreen(
             if (step == SendStep.FILES) step = SendStep.DEVICE else onBack()
         },
         actions = {
-            target?.let {
-                Text(
-                    text = stringResource(R.string.send_to, it.info.alias),
-                    fontSize = 15.sp,
-                    color = AppTheme.colors.textSecondary,
-                )
-            }
-            if (step == SendStep.FILES) {
-                TvButton(label = stringResource(R.string.send_change)) { step = SendStep.DEVICE }
-            }
+            StepIndicator(
+                currentStep = when (step) {
+                    SendStep.DEVICE -> 1
+                    SendStep.FILES -> 2
+                    SendStep.SENDING -> 3
+                },
+            )
         },
     ) {
         when (step) {
@@ -208,6 +211,8 @@ fun SendScreen(
 
             SendStep.FILES -> FilePicker(
                 modifier = Modifier.fillMaxSize(),
+                targetName = target?.info?.alias,
+                onChangeDevice = { step = SendStep.DEVICE },
                 selected = selected,
                 onToggle = { file ->
                     val path = file.absolutePath
@@ -272,8 +277,15 @@ private fun DevicePicker(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            SectionHeader(stringResource(R.string.send_choose_device))
-            Spacer(Modifier.weight(1f))
+            Text(
+                text = stringResource(R.string.send_choose_device),
+                modifier = Modifier.weight(1f),
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             TvButton(
                 label = if (scanning) stringResource(R.string.scanning)
                 else stringResource(R.string.send_scan),
@@ -320,8 +332,8 @@ private fun DevicePicker(
                             } else {
                                 stringResource(R.string.no_devices_hint)
                             },
-                            fontSize = 13.sp,
-                            color = colors.textMuted,
+                            fontSize = 15.sp,
+                            color = colors.textSecondary,
                         )
                         if (!hasNetwork) {
                             Spacer(Modifier.height(12.dp))
@@ -337,8 +349,8 @@ private fun DevicePicker(
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                items(peers, key = { it.id }) { peer ->
-                    AnimatedAppear {
+                itemsIndexed(peers, key = { _, peer -> peer.id }) { index, peer ->
+                    StaggeredAppear(index = index) {
                         TvCard(
                             onClick = { onPick(peer) },
                             modifier = if (peer == peers.first()) {
@@ -372,9 +384,11 @@ private fun DevicePicker(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
-                                        text = "${peer.info.deviceModel ?: peer.info.deviceType} · ${peer.ip}",
-                                        fontSize = 12.sp,
+                                        text = deviceTypeLabel(peer),
+                                        fontSize = 14.sp,
                                         color = colors.textSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                                 StatusPill(text = stringResource(R.string.cd_status_online), active = true)
@@ -390,6 +404,8 @@ private fun DevicePicker(
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun FilePicker(
+    targetName: String?,
+    onChangeDevice: () -> Unit,
     selected: Set<String>,
     onToggle: (File) -> Unit,
     onSend: () -> Unit,
@@ -440,10 +456,28 @@ private fun FilePicker(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            SectionHeader(stringResource(R.string.send_choose_files))
-            Spacer(Modifier.weight(1f))
-            TvButton(label = stringResource(R.string.file_manager_received)) { state.open(saveDir) }
-            TvButton(label = stringResource(R.string.file_manager_storage)) { state.reset() }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.send_choose_files),
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                targetName?.let {
+                    Text(
+                        text = stringResource(R.string.send_to, it),
+                        fontSize = 15.sp,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            TvButton(label = stringResource(R.string.send_change), containerColor = colors.card, onClick = onChangeDevice)
+            TvButton(label = stringResource(R.string.file_manager_received), containerColor = colors.card) { state.open(saveDir) }
+            TvButton(label = stringResource(R.string.file_manager_storage), containerColor = colors.card) { state.reset() }
         }
 
         Spacer(Modifier.height(14.dp))
@@ -460,24 +494,8 @@ private fun FilePicker(
             )
         }
 
-        Spacer(Modifier.height(16.dp))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = pluralStringResource(R.plurals.file_count_plural, selected.size, selected.size),
-                fontSize = 14.sp,
-                color = colors.textMuted,
-            )
-            Spacer(Modifier.weight(1f))
-            TvButton(
-                label = if (selected.isEmpty()) stringResource(R.string.send_select_hint)
-                else pluralStringResource(R.plurals.send_action, selected.size, selected.size),
-                primary = selected.isNotEmpty(),
-                onClick = { if (selected.isNotEmpty()) onSend() },
-            )
-        }
+        Spacer(Modifier.height(12.dp))
+        SelectionBar(selected = selected, onSend = onSend)
     }
 }
 
@@ -499,15 +517,18 @@ private fun TransferProgress(
     LaunchedEffect(finished) { runCatching { actionFocus.requestFocus() } }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        SectionHeader(
-            when (session?.status) {
+        Text(
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold,
+            color = colors.textPrimary,
+            text = when (session?.status) {
                 TransferStatus.COMPLETED -> stringResource(R.string.transfer_complete)
                 TransferStatus.FAILED -> stringResource(R.string.transfer_failed)
                 TransferStatus.CANCELLED -> stringResource(R.string.transfer_cancelled)
                 TransferStatus.INCOMPLETE -> stringResource(R.string.transfer_incomplete)
                 TransferStatus.PENDING -> stringResource(R.string.transfer_starting)
                 else -> stringResource(R.string.transfer_in_progress)
-            }
+            },
         )
 
         Spacer(Modifier.height(16.dp))
@@ -523,6 +544,20 @@ private fun TransferProgress(
             )
             Spacer(Modifier.height(10.dp))
             val barProgress = session.transferBarProgress()
+            val percent by animateIntAsState(
+                targetValue = ((barProgress ?: 0f) * 100).toInt().coerceIn(0, 100),
+                animationSpec = if (AppTheme.simpleUi) snap() else tween(MotionTokens.ProgressDurationMs * 2),
+                label = "sendPercent",
+            )
+            if (barProgress != null) {
+                Text(
+                    text = "$percent%",
+                    fontSize = 44.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textPrimary,
+                )
+                Spacer(Modifier.height(6.dp))
+            }
             TvProgressBar(
                 progress = barProgress ?: 0f,
                 indeterminate = barProgress == null,
@@ -543,7 +578,7 @@ private fun TransferProgress(
                         Text(
                             text = file.fileName,
                             modifier = Modifier.weight(1f),
-                            fontSize = 14.sp,
+                            fontSize = 16.sp,
                             color = colors.textPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -551,7 +586,7 @@ private fun TransferProgress(
                         Text(
                             text = file.error ?: statusLabel(file.status),
                             modifier = Modifier.weight(0.55f),
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             color = if (file.error != null) colors.error else statusColor(file.status),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
