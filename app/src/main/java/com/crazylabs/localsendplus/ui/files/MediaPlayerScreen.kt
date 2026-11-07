@@ -105,12 +105,23 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-private enum class MediaKind { IMAGE, VIDEO, AUDIO }
+internal enum class MediaKind { IMAGE, VIDEO, AUDIO }
 
-private fun mediaKind(file: File): MediaKind = when (file.extension.lowercase()) {
+internal fun mediaKind(file: File): MediaKind = when (file.extension.lowercase()) {
     "jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "heif" -> MediaKind.IMAGE
     "mp4", "mkv", "webm", "avi", "mov", "m4v", "3gp", "ts", "mpeg", "mpg" -> MediaKind.VIDEO
     else -> MediaKind.AUDIO
+}
+
+private val audioExtensions = setOf("mp3", "m4a", "aac", "flac", "wav", "ogg", "oga", "opus", "wma", "amr", "mka")
+
+/** The media kind for a file name, or null when the app cannot play it. */
+internal fun mediaKindOrNull(name: String): MediaKind? {
+    val ext = name.substringAfterLast('.', "").lowercase()
+    if (ext.isEmpty()) return null
+    if (ext in audioExtensions) return MediaKind.AUDIO
+    val kind = mediaKind(File(name))
+    return if (kind == MediaKind.AUDIO) null else kind
 }
 
 /**
@@ -126,6 +137,7 @@ fun MediaPlayerScreen(
     onOpenExternal: (() -> Unit)? = null,
     onPrevious: (() -> Unit)? = null,
     onNext: (() -> Unit)? = null,
+    shareLabel: String? = null,
 ) {
     BackHandler { onClose() }
     val view = LocalView.current
@@ -161,6 +173,7 @@ fun MediaPlayerScreen(
                 file = file,
                 onClose = onClose,
                 onShare = onShare,
+                shareLabel = shareLabel,
                 onOpenExternal = onOpenExternal,
             )
         }
@@ -711,6 +724,7 @@ private fun ImagePlayer(
     file: File,
     onClose: () -> Unit,
     onShare: () -> Unit,
+    shareLabel: String? = null,
     onOpenExternal: (() -> Unit)? = null,
 ) {
     var failed by remember(file) { mutableStateOf(false) }
@@ -765,7 +779,7 @@ private fun ImagePlayer(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             TvButton(
-                label = stringResource(R.string.action_share),
+                label = shareLabel ?: stringResource(R.string.action_share),
                 containerColor = Color.White.copy(alpha = 0.14f),
                 contentColor = Color.White,
                 onClick = onShare,
@@ -792,7 +806,7 @@ private fun ImagePlayer(
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun PlaybackChrome(
+internal fun PlaybackChrome(
     title: String,
     subtitle: String,
     playing: Boolean,
@@ -815,6 +829,7 @@ private fun PlaybackChrome(
     onSeekBy: ((Long) -> Unit)? = null,
     onPrevious: (() -> Unit)? = null,
     onNext: (() -> Unit)? = null,
+    shareLabel: String? = null,
 ) {
     Box(Modifier.fillMaxSize()) {
         if (showHeader) {
@@ -908,7 +923,7 @@ private fun PlaybackChrome(
                     )
                 }
                 TvButton(
-                    label = stringResource(R.string.action_share),
+                    label = shareLabel ?: stringResource(R.string.action_share),
                     containerColor = Color.White.copy(alpha = 0.14f),
                     contentColor = Color.White,
                     onClick = onShare,
@@ -1217,7 +1232,7 @@ private fun PlayerTimeline(
 private fun Modifier.graphicsAlpha(alpha: Float): Modifier =
     graphicsLayer { this.alpha = alpha }
 
-private fun formatPlaybackTime(ms: Long): String {
+internal fun formatPlaybackTime(ms: Long): String {
     val totalSeconds = (ms.coerceAtLeast(0L) / 1_000L)
     val hours = totalSeconds / 3_600
     val minutes = (totalSeconds % 3_600) / 60

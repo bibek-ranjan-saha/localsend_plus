@@ -131,6 +131,11 @@ fun SftpScreen(
     val progressFlow = remember { MutableStateFlow<SftpProgress?>(null) }
     val progress by progressFlow.collectAsState()
 
+    // The remote file open in the player, and the row to return focus to.
+    var viewing by remember { mutableStateOf<RemoteEntry?>(null) }
+    var lastOpened by remember { mutableStateOf<String?>(null) }
+    val returnFocus = remember { FocusRequester() }
+
     var popupVisible by remember { mutableStateOf(false) }
     var closing by remember { mutableStateOf(false) }
     val scrimAlpha by animateFloatAsState(if (popupVisible) 0.8f else 0f, label = "sftpScrim")
@@ -299,7 +304,20 @@ fun SftpScreen(
         if (parent != null && currentPath != sessionRoot) load(parent) else dismiss()
     }
 
-    BackHandler(enabled = !closing) { leaveScreen() }
+    fun openViewer(entry: RemoteEntry) {
+        lastOpened = entry.path
+        viewing = entry
+    }
+
+    fun closeViewer() {
+        viewing = null
+        scope.launch {
+            delay(80)
+            runCatching { returnFocus.requestFocus() }
+        }
+    }
+
+    BackHandler(enabled = !closing && viewing == null) { leaveScreen() }
 
     LaunchedEffect(Unit) {
         // Reading the profile and decrypting the password hits SharedPreferences
@@ -522,7 +540,16 @@ fun SftpScreen(
                                                     }
                                                 }
                                                 items(entries, key = { it.path }) { entry ->
+                                                    val playable = !entry.isDirectory && !uploadMode &&
+                                                        mediaKindOrNull(entry.name) != null
                                                     RemoteRow(
+                                                        modifier = if (entry.path == lastOpened) {
+                                                            Modifier.focusRequester(returnFocus)
+                                                        } else {
+                                                            Modifier
+                                                        },
+                                                        actionLabel = if (playable) stringResource(R.string.sftp_download) else null,
+                                                        onAction = { download(entry) },
                                                         badge = if (entry.isDirectory) "DIR" else entry.name
                                                             .substringAfterLast('.', "")
                                                             .uppercase()
@@ -542,6 +569,7 @@ fun SftpScreen(
                                                             when {
                                                                 entry.isDirectory -> load(entry.path)
                                                                 uploadMode -> notice = context.getString(R.string.sftp_pick_folder_hint)
+                                                                playable -> openViewer(entry)
                                                                 else -> download(entry)
                                                             }
                                                         },
@@ -606,6 +634,27 @@ fun SftpScreen(
                     }
                 }
             }
+        }
+
+        // Full-screen player above the browser. Previous and next step
+        // through the playable files of the same kind in this folder.
+        viewing?.let { open ->
+            val kind = mediaKindOrNull(open.name)
+            val siblings = entries.filter { !it.isDirectory && mediaKindOrNull(it.name) == kind }
+            val index = siblings.indexOfFirst { it.path == open.path }
+            val status = progress?.takeIf { it.label == open.name }?.let { active ->
+                val percent = if (active.total > 0) (active.transferred * 100 / active.total).toInt() else 0
+                context.getString(R.string.sftp_downloading, percent)
+            } ?: notice ?: error
+            SftpMediaViewer(
+                entry = open,
+                client = client,
+                status = status,
+                onClose = ::closeViewer,
+                onDownload = { download(open) },
+                onPrevious = siblings.getOrNull(index - 1)?.let { previous -> { openViewer(previous) } },
+                onNext = siblings.getOrNull(index + 1)?.let { next -> { openViewer(next) } },
+            )
         }
     }
 }
@@ -779,9 +828,17 @@ private fun RemoteRow(
     subtitle: String,
     directory: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: () -> Unit = {},
 ) {
     val colors = AppTheme.colors
-    TvCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+    TvCard(onClick = onClick, modifier = modifier.weight(1f)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -799,7 +856,7 @@ private fun RemoteRow(
             ) {
                 Text(
                     text = badge,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (directory) colors.accent else colors.textSecondary,
                 )
@@ -808,7 +865,7 @@ private fun RemoteRow(
                 Text(
                     text = title,
                     color = colors.textPrimary,
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -816,8 +873,8 @@ private fun RemoteRow(
                 if (subtitle.isNotBlank()) {
                     Text(
                         text = subtitle,
-                        color = colors.textMuted,
-                        fontSize = 11.sp,
+                        color = colors.textSecondary,
+                        fontSize = 14.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -829,6 +886,10 @@ private fun RemoteRow(
                 fontSize = 18.sp,
             )
         }
+    }
+    if (actionLabel != null) {
+        TvButton(label = actionLabel, compact = true, onClick = onAction)
+    }
     }
 }
 

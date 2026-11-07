@@ -142,6 +142,19 @@ class SftpClient(private val context: Context) : Closeable {
         }
     }
 
+    /**
+     * Opens an extra SFTP channel on the connected session for streaming.
+     * Blocking: Media3 calls it on its loader thread. The caller disconnects
+     * the channel when it is done; closing the client ends it too.
+     */
+    fun openStreamChannel(): ChannelSftp {
+        val active = session
+        if (active == null || !active.isConnected) error("Not connected to an SFTP server")
+        val streamChannel = active.openChannel("sftp") as ChannelSftp
+        streamChannel.connect(CONNECT_TIMEOUT_MS)
+        return streamChannel
+    }
+
     suspend fun disconnect() {
         withContext(Dispatchers.IO) {
             mutex.withLock { disconnectLocked() }

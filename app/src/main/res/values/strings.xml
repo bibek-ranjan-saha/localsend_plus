@@ -130,6 +130,8 @@
     <string name="sftp_pick_folder_hint">Open a folder first, then press Upload here.</string>
     <string name="sftp_parent_folder">Parent folder</string>
     <string name="sftp_saved">Downloaded %1$s</string>
+    <string name="sftp_download">Download</string>
+    <string name="sftp_downloading">Downloading %1$d%%</string>
     <string name="sftp_uploaded">Uploaded %1$d file(s).</string>
     <string name="sftp_upload_partial">Uploaded %1$d of %2$d file(s).</string>
     <string name="sftp_error_fields">Enter a server, a valid port and a username.</string>
