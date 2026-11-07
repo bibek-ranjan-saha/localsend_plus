@@ -1,0 +1,64 @@
+name: Android build
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Compile, unit test and lint (debug)
+        id: build
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace \
+            :app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug \
+            2>&1 | tee build.log
+
+      - name: Report compiler errors as annotations
+        if: failure()
+        run: |
+          # Kotlin errors look like: e: file:///path/File.kt:12:5 message
+          grep -E '^e: ' build.log | sed -E "s#file://$GITHUB_WORKSPACE/##" > errors.txt || true
+          if [ -s errors.txt ]; then
+            # Up to 40 annotations, each carrying one compiler error.
+            head -40 errors.txt | while IFS= read -r line; do
+              msg="${line#e: }"
+              file="${msg%%:*}"
+              rest="${msg#*:}"
+              ln="${rest%%:*}"
+              echo "::error file=${file},line=${ln}::${msg}"
+            done
+          else
+            # Not a compile error: surface the Gradle failure summary.
+            summary=$(grep -A25 'What went wrong' build.log | head -30 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')
+            echo "::error title=Gradle failure::${summary:-See build.log artifact}"
+          fi
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-reports
+          path: |
+            build.log
+            app/build/reports/
+          if-no-files-found: ignore
