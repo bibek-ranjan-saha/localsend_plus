@@ -50,51 +50,64 @@ fun ScreenScaffold(
     val colors = AppTheme.colors
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val compact = maxWidth < 600.dp
-        val horizontalPadding = if (compact) 16.dp else 28.dp
+        val compact = windowClassFor(maxWidth) == WindowClass.COMPACT
+        val insets = screenInsetsFor(maxWidth)
         Column(modifier = Modifier.fillMaxSize()) {
-        // ── Sticky header ─────────────────────────────────────────────────────
-        Box(modifier = Modifier.fillMaxWidth().background(colors.background)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = horizontalPadding, vertical = if (compact) 4.dp else 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                TvButton(
-                    label = "\u2039 " + stringResource(R.string.go_back),
-                    // Back is a fill-only control: solid accent when focused,
-                    // no ring — the fill alone is the strongest "this leaves
-                    // the screen" signal, and it never looks double-marked.
-                    filledFocus = true,
-                    onClick = onBack,
-                )
-                Text(
-                    text = title,
-                    modifier = Modifier.weight(1f),
-                    fontSize = 21.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                actions()
+            // ── Sticky header ─────────────────────────────────────────────────
+            // The top margin keeps the Back button inside the TV's title-safe
+            // area, so overscan on older sets never cuts it off.
+            Box(modifier = Modifier.fillMaxWidth().background(colors.background)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = insets.horizontal,
+                            end = insets.horizontal,
+                            top = insets.vertical,
+                            bottom = if (compact) 6.dp else 10.dp,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    TvButton(
+                        label = "\u2039 " + stringResource(R.string.go_back),
+                        // A card-coloured fill makes Back visible as a button
+                        // before it is focused; focus fills it with the accent.
+                        containerColor = colors.card,
+                        contentColor = colors.textPrimary,
+                        filledFocus = true,
+                        onClick = onBack,
+                    )
+                    Text(
+                        text = title,
+                        modifier = Modifier.weight(1f),
+                        fontSize = if (compact) 20.sp else 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    actions()
+                }
+            }
+
+            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.divider.copy(alpha = 0.65f)))
+
+            // ── Body ──────────────────────────────────────────────────────────
+            AnimatedAppear(modifier = Modifier.weight(1f)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(
+                            start = insets.horizontal,
+                            end = insets.horizontal,
+                            top = if (compact) 8.dp else 16.dp,
+                            bottom = insets.vertical,
+                        ),
+                ) {
+                    content()
+                }
             }
         }
-
-        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.divider.copy(alpha = 0.65f)))
-
-        // ── Body ──────────────────────────────────────────────────────────────
-        AnimatedAppear(modifier = Modifier.weight(1f)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = horizontalPadding, vertical = if (compact) 8.dp else 16.dp),
-            ) {
-                content()
-            }
-        }
-    }
     }
 }

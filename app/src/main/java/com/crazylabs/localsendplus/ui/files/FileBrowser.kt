@@ -612,7 +612,7 @@ private fun BackRow(
         TvFocusFrame(
             focused = focused,
             cornerRadius = 14.dp,
-            ringColor = colors.accent,
+            ringColor = colors.focusRing,
             // The accent fill is the focus cue, exactly like the app's other
             // back actions. The frame still reserves the shared inset.
             ringEnabled = false,
@@ -876,7 +876,7 @@ private fun FavoriteAction(
     TvFocusFrame(
         focused = focused,
         cornerRadius = 14.dp,
-        ringColor = colors.accent,
+        ringColor = colors.focusRing,
         modifier = modifier
             .height(60.dp)
             .graphicsLayer {

@@ -86,7 +86,7 @@ internal fun NavRow(
     TvFocusFrame(
         focused = focused,
         cornerRadius = cornerRadius,
-        ringColor = colors.accent,
+        ringColor = colors.focusRing,
         modifier = modifier.graphicsLayer {
             scaleX = scale
             scaleY = scale
@@ -230,7 +230,7 @@ internal fun AboutParagraph(text: String) {
     TvFocusFrame(
         focused = focused,
         cornerRadius = cornerRadius,
-        ringColor = colors.accent,
+        ringColor = colors.focusRing,
     ) {
         Column(
             modifier = Modifier

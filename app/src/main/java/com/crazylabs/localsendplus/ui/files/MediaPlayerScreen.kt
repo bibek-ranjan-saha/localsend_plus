@@ -972,7 +972,7 @@ private fun PlayerIconButton(
     TvFocusFrame(
         focused = focused,
         cornerRadius = size / 2,
-        ringColor = colors.accent,
+        ringColor = colors.focusRing,
         modifier = modifier,
     ) {
         Surface(

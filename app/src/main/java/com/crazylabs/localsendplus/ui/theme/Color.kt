@@ -54,6 +54,11 @@ data class AppColors(
     val error: Color,
     val incomplete: Color,
     val info: Color,
+    /**
+     * Focus outline. High-contrast against every surface and every accent, so
+     * the focused control is findable from the sofa whichever accent is picked.
+     */
+    val focusRing: Color,
 )
 
 internal fun darkColors(accent: AccentOption): AppColors {
@@ -79,6 +84,7 @@ internal fun darkColors(accent: AccentOption): AppColors {
         error = Color(0xFFF04747),
         incomplete = Color(0xFFFF9800),
         info = Color(0xFF4FC3F7),
+        focusRing = Color(0xFFFFFFFF),
     )
 }
 
@@ -105,5 +111,6 @@ internal fun lightColors(accent: AccentOption): AppColors {
         error = Color(0xFFD3383B),
         incomplete = Color(0xFFC96A00),
         info = Color(0xFF1B7FC4),
+        focusRing = Color(0xFF111315),
     )
 }

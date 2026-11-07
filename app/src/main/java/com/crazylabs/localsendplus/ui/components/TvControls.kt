@@ -89,7 +89,7 @@ import com.crazylabs.localsendplus.ui.theme.MotionTokens
  */
 
 /** Thickness of the focus ring. */
-private val RingWidth = 2.dp
+private val RingWidth = 3.dp
 
 /** Distance between the control's edge and the ring. */
 private val RingGap = 2.dp
@@ -259,7 +259,7 @@ fun TvCard(
     TvFocusFrame(
         focused = focused,
         cornerRadius = cornerRadius,
-        ringColor = colors.accent,
+        ringColor = colors.focusRing,
         ringGap = 0.dp,
         modifier = modifier.graphicsLayer {
             scaleX = scale
@@ -361,8 +361,10 @@ fun TvButton(
     TvFocusFrame(
         focused = focused,
         cornerRadius = cornerRadius,
-        ringColor = colors.accent,
-        ringEnabled = !filledFocus,
+        ringColor = colors.focusRing,
+        // A primary or coloured button only brightens slightly on focus, which
+        // is hard to see on a TV. Those always get the ring as well.
+        ringEnabled = !filledFocus || primary || !isPlain,
         modifier = modifier.graphicsLayer {
             scaleX = scale
             scaleY = scale
@@ -442,7 +444,7 @@ fun TvToggleRow(
     TvFocusFrame(
         focused = focused && enabled,
         cornerRadius = cornerRadius,
-        ringColor = colors.accent,
+        ringColor = colors.focusRing,
         modifier = modifier.graphicsLayer {
             scaleX = scale
             scaleY = scale
@@ -554,7 +556,7 @@ fun AccentSwatch(
     val scale = rememberFocusScale(focused)
     val ring by animateColorAsState(
         targetValue = when {
-            focused -> colors.accent
+            focused -> colors.focusRing
             selected -> color
             else -> Color.Transparent
         },
@@ -598,12 +600,11 @@ fun AccentSwatch(
 @Composable
 fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     Text(
-        text = text.uppercase(),
+        text = text,
         modifier = modifier,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Bold,
-        color = AppTheme.colors.accentSecondary,
-        letterSpacing = 1.2.sp,
+        fontSize = 16.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = AppTheme.colors.textSecondary,
     )
 }
 
