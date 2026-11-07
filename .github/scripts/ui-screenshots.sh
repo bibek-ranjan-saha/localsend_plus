@@ -40,6 +40,15 @@ for f in holiday-clip.mp4 family-photo.jpg road-trip-mix.mp3 recipe-book.pdf; do
   sleep 1
 done
 
+# Keep system "app isn't responding" dialogs (the emulator's own launcher is
+# slow on CI) from covering the screenshots.
+adb shell settings put global hide_error_dialogs 1
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null
+sleep 5
+
+# Each screen starts from a cold launch so one step cannot affect the next.
+fresh() { adb shell am force-stop "$PKG"; sleep 1; start_app "$@"; }
+
 # ── TV size ────────────────────────────────────────────────────────────────
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1
@@ -47,21 +56,22 @@ adb shell wm size 1920x1080
 adb shell wm density 320
 sleep 2
 
-start_app
-shot tv-1-home 8
-key KEYCODE_DPAD_RIGHT
-shot tv-2-home-focus-moved 2
-key KEYCODE_DPAD_LEFT
-
-key KEYCODE_DPAD_CENTER
-shot tv-3-send-device 6
-key KEYCODE_BACK
-sleep 2
-
-start_app --es navigate_to files
-shot tv-4-files 5
-key KEYCODE_BACK
-sleep 2
+for theme in dark light; do
+  if [ "$theme" = dark ]; then adb shell cmd uimode night yes; else adb shell cmd uimode night no; fi
+  sleep 2
+  fresh
+  shot "tv-$theme-1-home" 8
+  key KEYCODE_DPAD_RIGHT
+  shot "tv-$theme-2-focus-right" 2
+  key KEYCODE_DPAD_LEFT
+  key KEYCODE_DPAD_CENTER
+  shot "tv-$theme-3-send-device" 8
+  fresh --es navigate_to files
+  shot "tv-$theme-4-files" 6
+done
+adb shell cmd uimode night yes
+fresh
+sleep 6
 
 # Incoming request from the bundled test sender, through adb port forwarding.
 adb forward tcp:53317 tcp:53317
@@ -82,13 +92,12 @@ adb shell wm size 1080x2340
 adb shell wm density 420
 sleep 2
 
-start_app
+fresh
 shot phone-1-home 8
-start_app --es navigate_to send
-shot phone-2-send 6
-key KEYCODE_BACK
-start_app --es navigate_to files
-shot phone-3-files 5
+fresh --es navigate_to send
+shot phone-2-send 8
+fresh --es navigate_to files
+shot phone-3-files 6
 
 adb shell wm size reset
 adb shell wm density reset

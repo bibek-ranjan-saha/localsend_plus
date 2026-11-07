@@ -362,9 +362,10 @@ fun TvButton(
         focused = focused,
         cornerRadius = cornerRadius,
         ringColor = colors.focusRing,
-        // A primary or coloured button only brightens slightly on focus, which
-        // is hard to see on a TV. Those always get the ring as well.
-        ringEnabled = !filledFocus || primary || !isPlain,
+        // Every focused button gets the ring. A focused plain button fills
+        // with the accent, which on its own looks the same as an unfocused
+        // primary button beside it; the ring removes that doubt.
+        ringEnabled = true,
         modifier = modifier.graphicsLayer {
             scaleX = scale
             scaleY = scale

@@ -186,10 +186,12 @@ internal fun NearbyDevices(
         when {
             // The status card already explains and fixes a missing network.
             !hasNetwork -> HintCard(
+                compact = compact,
                 title = stringResource(R.string.no_network),
                 body = stringResource(R.string.no_network_hint),
             )
             peers.isEmpty() -> HintCard(
+                compact = compact,
                 title = if (scanning) stringResource(R.string.scanning) else stringResource(R.string.monitor_no_devices),
                 body = stringResource(R.string.no_devices_hint),
                 action = {
@@ -273,7 +275,7 @@ internal fun deviceTypeLabel(peer: Peer): String {
 /** An explanation with an optional fix, shown when a list would be empty. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun HintCard(title: String, body: String, action: (@Composable () -> Unit)? = null) {
+private fun HintCard(title: String, body: String, compact: Boolean = false, action: (@Composable () -> Unit)? = null) {
     val colors = AppTheme.colors
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -281,22 +283,33 @@ private fun HintCard(title: String, body: String, action: (@Composable () -> Uni
         colors = SurfaceDefaults.colors(containerColor = colors.surface),
         border = Border(BorderStroke(1.dp, colors.cardBorder)),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.textPrimary,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(text = body, fontSize = 15.sp, color = colors.textSecondary)
+        val text: @Composable () -> Unit = {
+            Text(
+                text = title,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+                color = colors.textPrimary,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(text = body, fontSize = 15.sp, color = colors.textSecondary)
+        }
+        if (compact) {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)) {
+                text()
+                if (action != null) {
+                    Spacer(Modifier.height(12.dp))
+                    action()
+                }
             }
-            action?.invoke()
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) { text() }
+                action?.invoke()
+            }
         }
     }
 }

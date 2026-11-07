@@ -250,7 +250,7 @@ internal fun StatusCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = HeroMinHeight)
-                .padding(horizontal = 22.dp, vertical = 18.dp),
+                .padding(horizontal = 22.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.Center,
         ) {
             when (status) {
@@ -279,7 +279,7 @@ internal fun StatusCard(
                     Spacer(Modifier.height(14.dp))
                     TvButton(
                         label = stringResource(R.string.monitor_disable),
-                        containerColor = colors.surface,
+                        containerColor = colors.track,
                         contentColor = colors.textPrimary,
                         onClick = onToggleReceive,
                     )
@@ -424,7 +424,7 @@ internal fun IncomingCard(
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = stringResource(R.string.monitor_incoming_title, session.peerAlias),
+                    text = session.peerAlias,
                     fontSize = if (compact) 24.sp else 30.sp,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary,
@@ -462,7 +462,7 @@ internal fun IncomingCard(
                     )
                     TvButton(
                         label = stringResource(R.string.reject),
-                        containerColor = colors.surface,
+                        containerColor = colors.track,
                         contentColor = colors.textPrimary,
                         onClick = onReject,
                     )

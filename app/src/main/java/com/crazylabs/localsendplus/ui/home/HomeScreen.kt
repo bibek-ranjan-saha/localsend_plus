@@ -247,10 +247,10 @@ fun HomeScreen(
                 contentPadding = PaddingValues(
                     start = insets.horizontal,
                     end = insets.horizontal,
-                    top = if (compact) insets.vertical else 16.dp,
+                    top = if (compact) insets.vertical else 10.dp,
                     bottom = insets.vertical,
                 ),
-                verticalArrangement = Arrangement.spacedBy(if (compact) 18.dp else 22.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 16.dp else 14.dp),
             ) {
                 if (compact) {
                     item(key = "brand") { Brand() }
@@ -322,7 +322,7 @@ internal sealed interface StatusState {
     data object Off : StatusState
 }
 
-internal val HeroMinHeight: Dp = 172.dp
+internal val HeroMinHeight: Dp = 144.dp
 
 // ── Navigation ───────────────────────────────────────────────────────────────
 
