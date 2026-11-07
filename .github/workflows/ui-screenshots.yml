@@ -1,0 +1,73 @@
+name: UI screenshots
+
+# Installs the debug build on an emulator, captures the main screens at TV and
+# phone sizes, and publishes the images to the ci-screenshots/<branch> branch
+# so they can be reviewed without downloading artifacts.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["feature/**"]
+    paths:
+      - "app/**"
+      - ".github/workflows/ui-screenshots.yml"
+      - ".github/scripts/ui-screenshots.sh"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ui-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Capture screenshots on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/scripts/ui-screenshots.sh
+
+      - name: Publish screenshots
+        if: always()
+        run: |
+          set -e
+          [ -d screenshots ] || { echo "no screenshots"; exit 0; }
+          rm -rf /tmp/shots && cp -r screenshots /tmp/shots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898315+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan shots-tmp
+          git rm -rfq . || true
+          git clean -fdxq
+          cp -r /tmp/shots/. .
+          echo "Screenshots for ${GITHUB_SHA}" > README.md
+          git add -A
+          git commit -qm "Screenshots for ${GITHUB_SHA}"
+          git push -qf origin "HEAD:refs/heads/ci-screenshots/${GITHUB_REF_NAME}"
