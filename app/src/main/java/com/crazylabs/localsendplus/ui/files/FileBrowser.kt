@@ -575,9 +575,10 @@ private fun BreadcrumbBar(
 }
 
 /**
- * The way back up: a clearly labelled row that spans the list width, so it
- * lines up with the breadcrumb trail and the file cards. It fills with the
- * accent on focus like the app's other back affordances.
+ * The way back up: a compact pill that sits in the same left gutter as the
+ * breadcrumb trail, rather than a full-width bar. Keeping it button-sized makes
+ * it read as one more navigation control instead of a banner, and left-aligning
+ * it means its edge lines up with the crumbs and the file cards above and below.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -587,16 +588,17 @@ private fun BackRow(
     modifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.colors
+    val gate = LocalControlsFocusable.current
     var focused by remember { mutableStateOf(false) }
     val clickSound = rememberClickSound()
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(10.dp)
     val label = if (parentName.isBlank()) {
         stringResource(R.string.go_back)
     } else {
         stringResource(R.string.back_to_folder, parentName)
     }
     val container by animateColorAsState(
-        targetValue = if (focused) colors.accent else colors.surface.copy(alpha = 0.72f),
+        targetValue = if (focused) colors.accent else colors.surface,
         animationSpec = if (AppTheme.simpleUi) snap() else tween(160),
         label = "backContainer",
     )
@@ -605,33 +607,27 @@ private fun BackRow(
         animationSpec = if (AppTheme.simpleUi) snap() else tween(160),
         label = "backContent",
     )
-    val chevronBackground by animateColorAsState(
-        targetValue = if (focused) {
-            colors.onAccent.copy(alpha = 0.18f)
-        } else {
-            colors.accent.copy(alpha = 0.12f)
-        },
+    val borderColor by animateColorAsState(
+        targetValue = if (focused) colors.accent else colors.cardBorder.copy(alpha = 0.55f),
         animationSpec = if (AppTheme.simpleUi) snap() else tween(160),
-        label = "backChevronBackground",
+        label = "backBorder",
     )
-    val chevronColor by animateColorAsState(
-        targetValue = if (focused) colors.onAccent else colors.accent,
-        animationSpec = if (AppTheme.simpleUi) snap() else tween(160),
-        label = "backChevron",
-    )
+    // Grows like every other control, but the row keeps it anchored to the
+    // left gutter so the pop never pushes it out of alignment.
+    val scale = rememberFocusScale(focused)
 
-    Row(modifier = Modifier.fillMaxWidth()) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Start,
+    ) {
         TvFocusFrame(
             focused = focused,
-            cornerRadius = 14.dp,
+            cornerRadius = 10.dp,
             ringColor = colors.focusRing,
-            // The accent fill plus the shared ring make the way back as
-            // findable as every other focused control.
-            ringEnabled = true,
-            // A full-width row must not grow sideways on focus: that would
-            // push its left edge out of line with the breadcrumb trail. The
-            // accent fill and ring are already strong focus cues.
-            modifier = modifier.fillMaxWidth(),
+            modifier = Modifier.graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
         ) {
             Surface(
                 onClick = {
@@ -639,8 +635,8 @@ private fun BackRow(
                     onClick()
                 },
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
+                    .height(40.dp)
+                    .focusProperties { canFocus = gate }
                     .onFocusChanged { focused = it.isFocused },
                 shape = ClickableSurfaceDefaults.shape(shape),
                 colors = ClickableSurfaceDefaults.colors(
@@ -649,39 +645,29 @@ private fun BackRow(
                 ),
                 border = ClickableSurfaceDefaults.border(
                     border = Border(
-                        border = BorderStroke(
-                            1.dp,
-                            if (focused) colors.accent else colors.cardBorder.copy(alpha = 0.55f),
-                        ),
+                        border = BorderStroke(1.dp, borderColor),
                         shape = shape,
                     ),
                 ),
-                scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.985f),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.97f),
             ) {
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .fillMaxHeight()
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .background(chevronBackground, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "\u2039",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = chevronColor,
-                        )
-                    }
+                    Text(
+                        text = "\u2039",
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = contentColor,
+                    )
                     Text(
                         text = label,
-                        modifier = Modifier.widthIn(max = 330.dp),
-                        fontSize = 16.sp,
+                        modifier = Modifier.widthIn(max = 300.dp),
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = contentColor,
                         maxLines = 1,

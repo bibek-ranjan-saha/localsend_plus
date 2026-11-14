@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -286,28 +287,34 @@ internal fun StatusCard(
                     )
                 }
 
-                StatusState.Receiving -> {
-                    StatusLine(text = stringResource(R.string.tile_label_active), on = true)
-                    Spacer(Modifier.height(6.dp))
-                    DeviceNameText(deviceName)
-                    BodyText(stringResource(R.string.devices_online, peerCount))
-                    Spacer(Modifier.height(14.dp))
-                    TvButton(
-                        label = stringResource(R.string.monitor_disable),
-                        containerColor = colors.track,
-                        contentColor = colors.textPrimary,
-                        onClick = onToggleReceive,
+                // Both states share one branch on purpose. Toggling receiving
+                // used to swap the button between two separate composables,
+                // which dropped focus to the top of the screen. Keeping the
+                // same button node alive and only swapping its label/colours
+                // leaves the remote exactly where the user pressed OK.
+                StatusState.Receiving, StatusState.Off -> {
+                    val receiving = status == StatusState.Receiving
+                    StatusLine(
+                        text = stringResource(
+                            if (receiving) R.string.tile_label_active else R.string.tile_label_inactive,
+                        ),
+                        on = receiving,
                     )
-                }
-
-                StatusState.Off -> {
-                    StatusLine(text = stringResource(R.string.tile_label_inactive), on = false)
                     Spacer(Modifier.height(6.dp))
-                    BodyText(stringResource(R.string.monitor_offline_desc, deviceName))
+                    if (receiving) {
+                        DeviceNameText(deviceName)
+                        BodyText(stringResource(R.string.devices_online, peerCount))
+                    } else {
+                        BodyText(stringResource(R.string.monitor_offline_desc, deviceName))
+                    }
                     Spacer(Modifier.height(14.dp))
                     TvButton(
-                        label = stringResource(R.string.monitor_enable),
-                        primary = true,
+                        label = stringResource(
+                            if (receiving) R.string.monitor_disable else R.string.monitor_enable,
+                        ),
+                        primary = !receiving,
+                        containerColor = if (receiving) colors.track else Color.Unspecified,
+                        contentColor = if (receiving) colors.textPrimary else Color.Unspecified,
                         onClick = onToggleReceive,
                     )
                 }
