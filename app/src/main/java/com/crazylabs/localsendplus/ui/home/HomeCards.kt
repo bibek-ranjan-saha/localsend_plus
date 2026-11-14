@@ -14,8 +14,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -127,8 +129,18 @@ internal fun TopRow(
                 )
             }
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                SendCard(focusRequester = sendFocus, onClick = onSend, modifier = Modifier.weight(1f))
+            // Measure the row to its tallest child and let both cards fill that
+            // height. The Send card and the receiving card are a pair; a 2dp
+            // mismatch between them reads as a broken layout.
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                SendCard(
+                    focusRequester = sendFocus,
+                    onClick = onSend,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                )
                 StatusCard(
                     status = status,
                     activeSessions = activeSessions,
@@ -136,7 +148,7 @@ internal fun TopRow(
                     peerCount = peerCount,
                     compact = false,
                     onToggleReceive = onToggleReceive,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
             }
         }
@@ -175,6 +187,7 @@ internal fun SendCard(
             },
             modifier = Modifier
                 .fillMaxWidth()
+                .fillMaxHeight()
                 .heightIn(min = HeroMinHeight)
                 .focusRequester(focusRequester)
                 .onFocusChanged { focused = it.isFocused },
@@ -189,6 +202,7 @@ internal fun SendCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .fillMaxHeight()
                     .heightIn(min = HeroMinHeight)
                     .padding(horizontal = 24.dp, vertical = 20.dp),
                 verticalArrangement = Arrangement.Center,
@@ -239,9 +253,9 @@ internal fun StatusCard(
     val colors = AppTheme.colors
     val context = LocalContext.current
     // The card's own padding matches the ring inset of the Send card beside
-    // it, so the two cards line up.
+    // it, so the two cards line up after the Send card's focus frame.
     Surface(
-        modifier = modifier.padding(4.dp),
+        modifier = modifier.padding(5.dp).fillMaxHeight(),
         shape = RoundedCornerShape(18.dp),
         colors = SurfaceDefaults.colors(containerColor = colors.card),
         border = Border(BorderStroke(1.dp, colors.cardBorder)),
@@ -249,6 +263,7 @@ internal fun StatusCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .fillMaxHeight()
                 .heightIn(min = HeroMinHeight)
                 .padding(horizontal = 22.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.Center,

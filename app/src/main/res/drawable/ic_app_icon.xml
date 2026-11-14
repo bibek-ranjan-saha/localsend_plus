@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The complete app icon: the same flat brand mark and dark tile used by the
+    launcher, scaled for use inside the app (top bar, onboarding).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="432"
+    android:viewportHeight="432">
+
+    <!-- Rounded dark tile. -->
+    <path
+        android:pathData="M54,0 H378 A54,54 0,0 1 432,54 V378 A54,54 0,0 1 378,432 H54 A54,54 0,0 1 0,378 V54 A54,54 0,0 1 54,0 Z"
+        android:fillColor="#2A2727" />
+
+    <group
+        android:scaleX="0.68"
+        android:scaleY="0.68"
+        android:translateX="69.12"
+        android:translateY="69.12">
+
+        <!-- Segmented transfer ring. -->
+        <path
+            android:pathData="M164,71 A103,103 0,0,1 226,71 M278,99 A103,103 0,0,1 309,151 M319,204 A103,103 0,0,1 315,232 M251,303 A103,103 0,0,1 226,311 M165,309 A103,103 0,0,1 119,282 M76,232 A103,103 0,0,1 72,204 M82,151 A103,103 0,0,1 113,99"
+            android:strokeWidth="29"
+            android:strokeLineCap="round"
+            android:strokeColor="#18E6C5"
+            android:fillColor="@android:color/transparent" />
+
+        <!-- Core disc. -->
+        <path
+            android:pathData="M138,190 a57,57 0 1,0 114,0 a57,57 0 1,0 -114,0"
+            android:fillColor="#18E6C5" />
+
+        <!-- Plus badge. -->
+        <path
+            android:pathData="M260,303 a54,54 0 1,0 108,0 a54,54 0 1,0 -108,0"
+            android:fillColor="#00BFAE" />
+        <path
+            android:pathData="M314,280 V326 M291,303 H337"
+            android:strokeWidth="13"
+            android:strokeLineCap="round"
+            android:strokeColor="#FFFFFF"
+            android:fillColor="@android:color/transparent" />
+    </group>
+</vector>

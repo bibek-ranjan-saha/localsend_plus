@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.animation.core.animateIntAsState
@@ -218,6 +220,10 @@ fun SendScreen(
                     val path = file.absolutePath
                     selected = if (path in selected) selected - path else selected + path
                 },
+                onSelectAll = { files ->
+                    selected = selected + files.map { it.absolutePath }
+                },
+                onClearSelection = { selected = emptySet() },
                 onSend = {
                     val peer = target ?: return@FilePicker
                     val files = selected.map { File(it) }
@@ -408,6 +414,8 @@ private fun FilePicker(
     onChangeDevice: () -> Unit,
     selected: Set<String>,
     onToggle: (File) -> Unit,
+    onSelectAll: (List<File>) -> Unit,
+    onClearSelection: () -> Unit,
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -415,6 +423,7 @@ private fun FilePicker(
     val context = LocalContext.current
     val saveDir = remember { LocalSendCore.settings.saveDirectory }
     var root by remember { mutableStateOf<File?>(null) }
+    var visibleFiles by remember { mutableStateOf<List<File>>(emptyList()) }
     LaunchedEffect(Unit) {
         root = withContext(Dispatchers.IO) {
             saveDir.mkdirs()
@@ -452,35 +461,60 @@ private fun FilePicker(
     BackHandler(enabled = state.canGoUp) { state.up() }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.send_choose_files),
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                targetName?.let {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.send_to, it),
-                        fontSize = 15.sp,
-                        color = colors.textSecondary,
+                        text = stringResource(R.string.send_choose_files),
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    targetName?.let {
+                        Text(
+                            text = stringResource(R.string.send_to, it),
+                            fontSize = 15.sp,
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
+                TvButton(
+                    label = stringResource(R.string.send_change),
+                    compact = true,
+                    containerColor = colors.card,
+                    onClick = onChangeDevice,
+                )
             }
-            TvButton(label = stringResource(R.string.send_change), containerColor = colors.card, onClick = onChangeDevice)
-            TvButton(label = stringResource(R.string.file_manager_received), containerColor = colors.card) { state.open(saveDir) }
-            TvButton(label = stringResource(R.string.file_manager_storage), containerColor = colors.card) { state.reset() }
+            Text(
+                text = stringResource(R.string.send_pick_hint),
+                fontSize = 13.sp,
+                color = colors.textMuted,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                TvButton(
+                    label = stringResource(R.string.file_manager_received),
+                    compact = true,
+                    containerColor = colors.card,
+                ) { state.open(saveDir) }
+                TvButton(
+                    label = stringResource(R.string.file_manager_storage),
+                    compact = true,
+                    containerColor = colors.card,
+                ) { state.reset() }
+            }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
 
         Box(modifier = Modifier.weight(1f)) {
             FileBrowser(
@@ -491,11 +525,18 @@ private fun FilePicker(
                 allowMultiSelect = true,
                 selectedPaths = selected,
                 onToggleSelect = onToggle,
+                onVisibleFilesChanged = { visibleFiles = it },
             )
         }
 
         Spacer(Modifier.height(12.dp))
-        SelectionBar(selected = selected, onSend = onSend)
+        SelectionBar(
+            selected = selected,
+            visibleFileCount = visibleFiles.size,
+            onSelectAll = { onSelectAll(visibleFiles) },
+            onClearSelection = onClearSelection,
+            onSend = onSend,
+        )
     }
 }
 

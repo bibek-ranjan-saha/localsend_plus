@@ -140,7 +140,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     if (pages[index].logo) {
                                         Image(
-                                            painter = painterResource(R.drawable.ic_app_logo),
+                                            painter = painterResource(R.drawable.ic_app_icon),
                                             contentDescription = null,
                                             modifier = Modifier.size(200.dp),
                                         )

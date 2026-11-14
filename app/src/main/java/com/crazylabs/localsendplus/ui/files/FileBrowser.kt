@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -209,12 +210,17 @@ fun FileBrowser(
     favoritePaths: Set<String> = emptySet(),
     onToggleFavorite: (File) -> Unit = {},
     onResultsChanged: (Int) -> Unit = {},
+    /** False while a permission prompt should own the initial focus. */
+    autoFocus: Boolean = true,
+    /** Files in the current listing, for "Select all" style actions. */
+    onVisibleFilesChanged: (List<File>) -> Unit = {},
 ) {
     val dir = state.currentDir
     val version = state.version
     var entries by remember(dir) { mutableStateOf(emptyList<BrowserEntry>()) }
     var searching by remember { mutableStateOf(false) }
     var accessRestricted by remember(dir) { mutableStateOf(false) }
+    val reportVisibleFiles by rememberUpdatedState(onVisibleFilesChanged)
     LaunchedEffect(dir, version, query, filter, favoritePaths) {
         val term = query.trim()
         searching = term.isNotEmpty() || filter != FileFilter.ALL
@@ -235,12 +241,15 @@ fun FileBrowser(
         entries = result.entries
         accessRestricted = result.accessRestricted
         onResultsChanged(entries.size)
+        reportVisibleFiles(entries.filterNot { it.isDirectory }.map { it.file })
         searching = false
     }
 
     val firstFocus = remember(dir) { FocusRequester() }
     val listState = rememberLazyListState()
-    LaunchedEffect(dir) { runCatching { firstFocus.requestFocus() } }
+    LaunchedEffect(dir, autoFocus) {
+        if (autoFocus) runCatching { firstFocus.requestFocus() }
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         BreadcrumbBar(state = state, labels = labels)
@@ -530,7 +539,9 @@ private fun BreadcrumbBar(
             // grows by a few percent, and the scroll container clips anything
             // painted outside its bounds. Without this the ring loses its
             // top/bottom edge and the first/last crumb touches the viewport.
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            // Keep the horizontal inset identical to the file rows so the
+            // trail, the back affordance and the list share one left gutter.
+            .padding(horizontal = 20.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         // Keep a real gap around the separator so the focused button can grow
         // without covering the chevron.
@@ -543,6 +554,9 @@ private fun BreadcrumbBar(
             TvButton(
                 label = label,
                 compact = true,
+                // The last crumb is where the user already is; keeping it out
+                // of the focus order removes a dead end from D-pad traversal.
+                focusable = !isLast,
                 containerColor = if (isLast) colors.accent.copy(alpha = 0.22f) else colors.surface,
                 contentColor = if (isLast) colors.textPrimary else colors.textSecondary,
                 onClick = { state.open(file) },
@@ -561,10 +575,9 @@ private fun BreadcrumbBar(
 }
 
 /**
- * The way back up: a compact, clearly labelled action rather than a full-width
- * banner. It stays deliberately smaller than the file cards so it reads as
- * navigation, and it fills with the accent on focus like the app's other back
- * affordances.
+ * The way back up: a clearly labelled row that spans the list width, so it
+ * lines up with the breadcrumb trail and the file cards. It fills with the
+ * accent on focus like the app's other back affordances.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -576,7 +589,6 @@ private fun BackRow(
     val colors = AppTheme.colors
     var focused by remember { mutableStateOf(false) }
     val clickSound = rememberClickSound()
-    val scale = rememberFocusScale(focused)
     val shape = RoundedCornerShape(14.dp)
     val label = if (parentName.isBlank()) {
         stringResource(R.string.go_back)
@@ -613,13 +625,13 @@ private fun BackRow(
             focused = focused,
             cornerRadius = 14.dp,
             ringColor = colors.focusRing,
-            // The accent fill is the focus cue, exactly like the app's other
-            // back actions. The frame still reserves the shared inset.
-            ringEnabled = false,
-            modifier = modifier.graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            },
+            // The accent fill plus the shared ring make the way back as
+            // findable as every other focused control.
+            ringEnabled = true,
+            // A full-width row must not grow sideways on focus: that would
+            // push its left edge out of line with the breadcrumb trail. The
+            // accent fill and ring are already strong focus cues.
+            modifier = modifier.fillMaxWidth(),
         ) {
             Surface(
                 onClick = {
@@ -627,7 +639,7 @@ private fun BackRow(
                     onClick()
                 },
                 modifier = Modifier
-                    .widthIn(min = 210.dp, max = 440.dp)
+                    .fillMaxWidth()
                     .height(52.dp)
                     .onFocusChanged { focused = it.isFocused },
                 shape = ClickableSurfaceDefaults.shape(shape),

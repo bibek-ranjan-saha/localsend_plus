@@ -7,6 +7,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -110,6 +112,9 @@ internal fun StepIndicator(currentStep: Int, totalSteps: Int = 3, modifier: Modi
 internal fun SelectionBar(
     selected: Set<String>,
     onSend: () -> Unit,
+    visibleFileCount: Int = 0,
+    onSelectAll: () -> Unit = {},
+    onClearSelection: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.colors
@@ -132,10 +137,14 @@ internal fun SelectionBar(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = pluralStringResource(R.plurals.file_count_plural, selected.size, selected.size),
+                    text = if (selected.isEmpty()) {
+                        stringResource(R.string.send_no_files_selected)
+                    } else {
+                        pluralStringResource(R.plurals.file_count_plural, selected.size, selected.size)
+                    },
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = colors.textPrimary,
+                    color = if (selected.isEmpty()) colors.textSecondary else colors.textPrimary,
                     maxLines = 1,
                 )
                 if (selected.isNotEmpty() && totalBytes > 0) {
@@ -148,15 +157,31 @@ internal fun SelectionBar(
                     )
                 }
             }
-            TvButton(
-                label = if (selected.isEmpty()) {
-                    stringResource(R.string.send_choose_files)
-                } else {
-                    pluralStringResource(R.plurals.send_action, selected.size, selected.size)
-                },
-                primary = selected.isNotEmpty(),
-                onClick = { if (selected.isNotEmpty()) onSend() },
-            )
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (visibleFileCount > 0) {
+                    TvButton(
+                        label = stringResource(R.string.send_select_all),
+                        compact = true,
+                        onClick = onSelectAll,
+                    )
+                }
+                if (selected.isNotEmpty()) {
+                    TvButton(
+                        label = stringResource(R.string.send_clear_selection),
+                        compact = true,
+                        onClick = onClearSelection,
+                    )
+                    TvButton(
+                        label = pluralStringResource(R.plurals.send_action, selected.size, selected.size),
+                        primary = true,
+                        onClick = onSend,
+                    )
+                }
+            }
         }
     }
 }

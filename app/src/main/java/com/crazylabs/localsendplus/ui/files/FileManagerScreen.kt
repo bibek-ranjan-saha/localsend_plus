@@ -260,10 +260,25 @@ fun FileManagerScreen(
     // row instead of vanishing.
     val folderFocus = remember { FocusRequester() }
     val sftpFocus = remember { FocusRequester() }
+    val permissionFocus = remember { FocusRequester() }
+    val needsPermission = !hasBasic || !hasFull
+    // Missing access is the first thing the user should be able to fix. The
+    // browser below yields initial focus while the banner is present, so the
+    // D-pad lands on "Allow access"/"Open settings" instead of a file row.
+    LaunchedEffect(needsPermission) {
+        if (needsPermission) {
+            delay(120)
+            runCatching { permissionFocus.requestFocus() }
+        }
+    }
     var dialogWasOpen by remember { mutableStateOf(false) }
-    LaunchedEffect(anyDialog) {
+    LaunchedEffect(anyDialog, needsPermission) {
         if (anyDialog) dialogWasOpen = true
-        else if (dialogWasOpen) runCatching { folderFocus.requestFocus() }
+        else if (dialogWasOpen) {
+            runCatching {
+                if (needsPermission) permissionFocus.requestFocus() else folderFocus.requestFocus()
+            }
+        }
     }
 
     // Put focus back on the SFTP entry after the popup's exit animation.
@@ -476,6 +491,7 @@ fun FileManagerScreen(
                         } else {
                             stringResource(R.string.perm_grant)
                         },
+                        actionModifier = Modifier.focusRequester(permissionFocus),
                         onAction = {
                             if (permanentlyDenied) {
                                 FirebaseEvents.track("permission_settings_opened", "permission" to "storage_basic")
@@ -491,6 +507,7 @@ fun FileManagerScreen(
                     PermissionBanner(
                         description = stringResource(R.string.perm_full_desc),
                         actionLabel = stringResource(R.string.perm_full_action),
+                        actionModifier = Modifier.focusRequester(permissionFocus),
                         onAction = {
                             FirebaseEvents.track("permission_settings_opened", "permission" to "all_files_access")
                             StorageAccess.openFullAccessSettings(context)
@@ -561,7 +578,10 @@ fun FileManagerScreen(
                                     onClick = { exitSelection(); state.openLocation(location.root) })
                             }
                         }
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Text(
                                 text = if (query.isNotBlank()) stringResource(R.string.file_search_results_count, query, searchResultCount)
                                 else stringResource(R.string.file_filter_active, stringResource(filter.labelResource())),
@@ -611,6 +631,7 @@ fun FileManagerScreen(
                                 state = state, emptyText = stringResource(R.string.folder_empty),
                                 modifier = Modifier.fillMaxSize().padding(12.dp), labels = crumbLabels,
                                 allowMultiSelect = selectMode, selectedPaths = selected,
+                                autoFocus = !needsPermission,
                                 onToggleSelect = { file ->
                                     FirebaseEvents.track("feature_used", "feature_name" to "file_selection")
                                     selected = if (file.absolutePath in selected) selected - file.absolutePath else selected + file.absolutePath
@@ -746,6 +767,7 @@ fun FileManagerScreen(
                                 labels = crumbLabels,
                                 allowMultiSelect = selectMode,
                                 selectedPaths = selected,
+                                autoFocus = !needsPermission,
                                 onToggleSelect = { file ->
                                     FirebaseEvents.track("feature_used", "feature_name" to "file_selection")
                                     val path = file.absolutePath
@@ -981,6 +1003,7 @@ private fun PermissionBanner(
     description: String,
     actionLabel: String,
     onAction: () -> Unit,
+    actionModifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.colors
     Surface(
@@ -1011,6 +1034,7 @@ private fun PermissionBanner(
             }
             TvButton(
                 label = actionLabel,
+                modifier = actionModifier,
                 primary = true,
                 onClick = onAction,
             )

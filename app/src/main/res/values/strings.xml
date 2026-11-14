@@ -257,6 +257,10 @@
     <string name="send_change">Change device</string>
     <string name="send_to">To %1$s</string>
     <string name="send_select_hint">Pick a device, then choose the files to send</string>
+    <string name="send_pick_hint">Folders open when chosen. Press OK on a file to add or remove it.</string>
+    <string name="send_select_all">Select all</string>
+    <string name="send_clear_selection">Clear all</string>
+    <string name="send_no_files_selected">No files selected</string>
     <string name="send_waiting_peer">Waiting for the device to accept\u2026</string>
 
     <!-- Settings -->

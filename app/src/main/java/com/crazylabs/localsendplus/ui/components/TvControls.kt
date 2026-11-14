@@ -340,8 +340,19 @@ fun TvButton(
     val isPlain = containerColor == Color.Unspecified ||
         containerColor == colors.card ||
         containerColor == colors.surface
-    val filledBg = if (isPlain) colors.accent else focusFill(bg, colors.isLight)
-    val filledFg = if (isPlain) colors.onAccent else contrastLabel(filledBg)
+    // A primary button is already accent-filled, so brightening its fill on
+    // focus gives it a second cue beside the ring. Without this, a focused
+    // primary button and an unfocused one look the same at a distance.
+    val filledBg = when {
+        primary -> focusFill(bg, colors.isLight)
+        isPlain -> colors.accent
+        else -> focusFill(bg, colors.isLight)
+    }
+    val filledFg = when {
+        primary -> contrastLabel(filledBg)
+        isPlain -> colors.onAccent
+        else -> contrastLabel(filledBg)
+    }
 
     val animatedBg by animateColorAsState(
         targetValue = if (focused && filledFocus) filledBg else bg,

@@ -336,7 +336,7 @@ private fun Brand(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Image(
-            painter = painterResource(R.drawable.ic_app_logo),
+            painter = painterResource(R.drawable.ic_app_icon),
             contentDescription = null,
             modifier = Modifier.size(28.dp),
         )
