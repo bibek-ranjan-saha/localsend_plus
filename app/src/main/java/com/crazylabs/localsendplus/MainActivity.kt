@@ -9,8 +9,10 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.os.LocaleList
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.AnimatedContent
@@ -43,6 +45,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import com.crazylabs.localsendplus.service.LocalSendService
 import com.crazylabs.localsendplus.core.FirebaseEvents
 import com.crazylabs.localsendplus.core.LocalSendCore
@@ -160,7 +163,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Draw behind the system bars on every form factor. AppBackground pads
+        // the actual content by WindowInsets.safeDrawing, so phones/tablets keep
+        // controls clear of the status bar, navigation bar and display cutout,
+        // while TVs simply report zero insets.
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+
+        // Let the app use the whole display in landscape on notched phones.
+        // Content is safe-inset-padded, so nothing is placed inside the cutout.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
 
         requestNotificationPermissionIfNeeded()
         requestStoragePermissionIfNeeded()
@@ -183,6 +200,16 @@ class MainActivity : AppCompatActivity() {
 
         setContent {
             LocalSendPlusTheme {
+                // Keep system-bar icons readable when the in-app theme differs
+                // from the system setting (e.g. dark app on a light system).
+                val lightSystemBars = AppTheme.colors.isLight
+                SideEffect {
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = lightSystemBars
+                        isAppearanceLightNavigationBars = lightSystemBars
+                    }
+                }
+
                 val simpleUi = ThemeController.config.collectAsState().value.simpleUi
                 // One shared backdrop behind every screen, so transitions blend
                 // instead of flashing between two backgrounds.

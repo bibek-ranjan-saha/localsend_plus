@@ -619,24 +619,38 @@ photo picker cannot browse arbitrary folders, SD cards or USB drives.
 
 ---
 
-## 7. Set up the Android TV form factor and store listing
+## 7. Set up the form factors and store listing
 
-### 7.1 Add the TV form factor
+### 7.1 Android TV, phones and tablets from one bundle
 
-Play Console → **Advanced settings → Form factors → Add form factor → Android
-TV**. Requirements:
+The manifest supports every form factor:
 
-- [x] `LEANBACK_LAUNCHER` intent filter (present)
-- [x] `android.software.leanback` required (present)
-- [x] Touchscreen not required (present)
+- [x] `LEANBACK_LAUNCHER` intent filter (TV) **and** `LAUNCHER` (phone/tablet)
+- [x] `android.software.leanback` declared `required="false"`
+- [x] Touchscreen not required (remote-only TVs still install)
+- [x] Touch input fully supported when present
 - [x] 320×180 banner declared in the manifest (`@drawable/tv_banner`, the launcher tile)
+- [x] Safe-area aware layout (status bar, navigation bar, display cutout, TV overscan)
+- [x] Responsive UI: same screens, compact phone layout below 600 dp
+
+> **Do not set `android.software.leanback` to `required="true"` in the bundle you
+> upload to a mobile track.** Play rejects that with *“APKs and bundles must not
+> require following features: android.software.leanback. Some features can only
+> be required in dedicated tracks.”* If you ever ship a dedicated TV-only track,
+> set it to `true` only in that artifact (for example with a product flavour and
+> a `src/tv/AndroidManifest.xml` overlay). The normal universal bundle keeps it
+> `false`.
+
+To add the TV form factor in Play Console, open **Advanced settings → Form
+factors → Add form factor → Android TV**. Then:
+
 - [ ] TV banner uploaded to the store listing
 - [ ] At least two 1920×1080 TV screenshots uploaded
 - [ ] App is fully usable with a D-pad only (no touch-only controls)
 
-The app is intentionally TV-only: it has no phone launcher category and declares
-leanback as required. Do not add phone/tablet form factors unless you also test
-and support them.
+For phones/tablets, use the same bundle and add phone screenshots if desired.
+The first-run UI, Home compact layout and all list scrolling are touch-native;
+media players add tap, double-tap and drag-to-seek.
 
 ### 7.2 Upload the graphics
 

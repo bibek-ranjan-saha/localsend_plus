@@ -72,6 +72,7 @@ import com.crazylabs.localsendplus.data.sftp.SftpDataSource
 import com.crazylabs.localsendplus.ui.components.AppIcon
 import com.crazylabs.localsendplus.ui.components.AppIconKind
 import com.crazylabs.localsendplus.ui.components.TvButton
+import com.crazylabs.localsendplus.ui.components.playerTouchGestures
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import com.crazylabs.localsendplus.ui.theme.MotionTokens
 import java.io.File
@@ -336,9 +337,29 @@ private fun RemoteStream(
 
         // Owns the remote while the controls are hidden: OK plays or pauses,
         // left and right jump 10 seconds, up and down bring the controls back.
+        // On touch screens the same surface provides tap/double-tap controls
+        // and drag-to-seek; audio keeps its always-visible chrome.
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .playerTouchGestures(
+                    enabled = video && prepared && !failed,
+                    durationMs = durationMs,
+                    positionMs = positionMs,
+                    onInteraction = { interaction++ },
+                    onTap = {
+                        interaction++
+                        controlsVisible = !controlsVisible
+                        if (!controlsVisible) runCatching { surfaceFocus.requestFocus() }
+                    },
+                    onDoubleTap = {
+                        togglePlay()
+                        interaction++
+                        controlsVisible = true
+                    },
+                    onSeekPreview = { target, _ -> seekTo(target) },
+                    onSeekCommit = { target, _ -> seekTo(target) },
+                )
                 .focusRequester(surfaceFocus)
                 .onKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onKeyEvent false

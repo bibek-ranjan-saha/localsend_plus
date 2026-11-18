@@ -201,11 +201,12 @@ Once All files access is granted, the granular media permissions are not strictl
 required. If Play pushes back, request them only when All files access is denied
 in a follow-up release.
 
-## 13. Android TV form factor
+## 13. Form factors (TV, phone and tablet)
 
 - Play Console → **Advanced settings → Form factors → Android TV** → add the form factor.
 - Requirements already met: `LEANBACK_LAUNCHER` intent filter, TV banner declared, touchscreen not required.
-- Upload the **TV banner (1280×720)** and **1920×1080 TV screenshots** on the store listing.
+- The same bundle also has a phone/tablet `LAUNCHER` entry and `android.software.leanback` is `required="false"`, so it can be published to mobile tracks. Never mark leanback required in a universal bundle: Play only allows required TV features in dedicated TV-track artifacts.
+- Upload the **TV banner (1280×720)** and **1920×1080 TV screenshots** on the store listing; phone/tablet screenshots are optional.
 
 ## 14. Final release checklist
 

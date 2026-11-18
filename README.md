@@ -4,7 +4,7 @@
 
 # LocalSend Plus
 
-**Free, open-source file sharing for Android TV.** LocalSend Plus sends and receives files between your TV and any LocalSend-compatible device on the same Wi-Fi — LocalSend transfers need no internet connection, no accounts, no ads. It also includes an optional SFTP browser for your own NAS or server, a built-in media player and a recycle bin. Firebase Analytics and diagnostics collect limited usage and technical data as described in the privacy policy.
+**Free, open-source file sharing for Android TV, phones and tablets.** LocalSend Plus sends and receives files between your devices on the same Wi-Fi — LocalSend transfers need no internet connection, no accounts, no ads. It also includes an optional SFTP browser for your own NAS or server, a built-in media player and a recycle bin. Firebase Analytics and diagnostics collect limited usage and technical data as described in the privacy policy.
 
 It speaks the [LocalSend v2](https://localsend.org) protocol, so it works alongside the official LocalSend apps on Windows, macOS, Linux, iOS and Android. Files travel directly between devices on your local network and are never uploaded anywhere.
 
@@ -20,9 +20,10 @@ LocalSend Plus is an independent client and is **not affiliated with or endorsed
 
 ## Features
 
-**Built for the TV remote**
+**Built for the TV remote — usable by touch too**
 
 - D-pad-first interface with clear focus, short navigation and type you can read from the couch
+- Touch works throughout: tap, long lists scroll with a swipe, and media players support tap, double-tap and drag-to-seek
 - First-run onboarding, including a setup page for language, theme and accent before you start
 - Home screen with nearby devices, active transfers and recently received files
 - **Simple UI mode** — strips decorative animation and effects for older or low-power TVs
@@ -53,7 +54,7 @@ LocalSend Plus is an independent client and is **not affiliated with or endorsed
 
 ## Requirements
 
-- **Android TV / Google TV with Android 7.0 (API 24) or newer** — the app is filtered as TV-only in Google Play; phones and tablets can still run a compatible LocalSend app as transfer peers
+- **Android TV / Google TV, phones or tablets with Android 7.0 (API 24) or newer** — one bundle serves every form factor, with the same responsive UI
 - Both devices on the same local network (Wi-Fi or Ethernet). No internet connection is required
 
 ## Building from source

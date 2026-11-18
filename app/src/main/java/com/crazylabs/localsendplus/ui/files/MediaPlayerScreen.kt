@@ -25,6 +25,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -72,6 +74,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -93,10 +96,12 @@ import com.crazylabs.localsendplus.core.LocalSendCore
 import com.crazylabs.localsendplus.data.model.formatBytes
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.components.TvFocusFrame
+import com.crazylabs.localsendplus.ui.components.playerTouchGestures
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import com.crazylabs.localsendplus.ui.theme.MotionTokens
 import java.io.Closeable
 import java.io.File
+import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -333,10 +338,36 @@ private fun VideoPlayer(
 
         // The invisible focus target that owns the hidden-controls state.
         // Pressing OK toggles playback, left/right scrubs, up/down reveals the
-        // controls — exactly the remote grammar of a streaming app.
+        // controls — exactly the remote grammar of a streaming app. The same
+        // surface handles touch: tap shows/hides the chrome, double-tap plays
+        // or pauses, and a horizontal drag scrubs with a live timestamp.
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .playerTouchGestures(
+                    enabled = prepared && !failed,
+                    durationMs = durationMs,
+                    positionMs = positionMs,
+                    onInteraction = { interaction++ },
+                    onTap = {
+                        interaction++
+                        controlsVisible = !controlsVisible
+                        if (!controlsVisible) runCatching { surfaceFocus.requestFocus() }
+                    },
+                    onDoubleTap = {
+                        togglePlay()
+                        interaction++
+                        controlsVisible = true
+                    },
+                    onSeekPreview = { target, delta ->
+                        seekFeedback = SeekFeedback(target, delta)
+                        seekFeedbackVisible = true
+                        seekFeedbackKey++
+                        interaction++
+                        controlsVisible = true
+                    },
+                    onSeekCommit = { target, delta -> seekTo(target, delta) },
+                )
                 .focusRequester(surfaceFocus)
                 .onKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
@@ -422,7 +453,7 @@ private fun VideoPlayer(
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Text(
-                        text = if (feedback.deltaMs < 0) "\u221210s" else "+10s",
+                        text = formatSeekDelta(feedback.deltaMs),
                         color = accent,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
@@ -1155,6 +1186,34 @@ private fun PlayerTimeline(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(30.dp)
+                // Touch scrubbing: tap jumps, drag previews live and commits on
+                // release. The remote path below is unchanged.
+                .pointerInput(durationMs) {
+                    if (durationMs <= 0L) return@pointerInput
+                    detectTapGestures { offset ->
+                        val width = size.width.coerceAtLeast(1)
+                        onInteraction()
+                        onSeek((offset.x / width * durationMs).toLong().coerceIn(0L, durationMs))
+                    }
+                }
+                .pointerInput(durationMs) {
+                    if (durationMs <= 0L) return@pointerInput
+                    val width = size.width.coerceAtLeast(1)
+                    detectHorizontalDragGestures(
+                        onDragStart = { offset ->
+                            onInteraction()
+                            scrubMs = (offset.x / width * durationMs).toLong().coerceIn(0L, durationMs)
+                        },
+                        onHorizontalDrag = { change, _ ->
+                            change.consume()
+                            onInteraction()
+                            scrubMs = (change.position.x / width * durationMs)
+                                .toLong().coerceIn(0L, durationMs)
+                        },
+                        onDragEnd = { commit() },
+                        onDragCancel = { scrubMs = null },
+                    )
+                }
                 .onFocusChanged {
                     focused = it.isFocused
                     onFocusChanged(it.isFocused)
@@ -1241,6 +1300,19 @@ internal fun formatPlaybackTime(ms: Long): String {
         "%d:%02d:%02d".format(hours, minutes, seconds)
     } else {
         "%d:%02d".format(minutes, seconds)
+    }
+}
+
+/** "+10s" / "−0:42" badge shown while scrubbing with a remote or a finger. */
+private fun formatSeekDelta(deltaMs: Long): String {
+    val sign = if (deltaMs < 0) "\u2212" else "+"
+    val totalSeconds = abs(deltaMs) / 1_000L
+    val minutes = totalSeconds / 60
+    val seconds = totalSeconds % 60
+    return if (minutes > 0) {
+        "%s%d:%02d".format(sign, minutes, seconds)
+    } else {
+        "%s%ds".format(sign, seconds)
     }
 }
 

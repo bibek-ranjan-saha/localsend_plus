@@ -42,7 +42,6 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.ui.components.AnimatedAppear
-import com.crazylabs.localsendplus.ui.components.AppBackground
 import com.crazylabs.localsendplus.ui.components.AppIconKind
 import com.crazylabs.localsendplus.ui.components.LanguagePickerOverlay
 import com.crazylabs.localsendplus.ui.components.LocalControlsFocusable
@@ -131,7 +130,9 @@ fun OnboardingScreen(onFinish: () -> Unit) {
     val nextFocus = remember { FocusRequester() }
     LaunchedEffect(index) { runCatching { nextFocus.requestFocus() } }
 
-    AppBackground {
+    // MainActivity already supplies AppBackground and the safe-area padding;
+    // a second AppBackground here would double the insets on phones.
+    Box(Modifier.fillMaxSize()) {
         // While the language picker is up, the page behind it refuses focus —
         // the D-pad can never wander off the overlay and into the page.
         CompositionLocalProvider(LocalControlsFocusable provides !showLanguagePicker) {
