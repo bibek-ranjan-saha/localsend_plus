@@ -270,7 +270,7 @@
     <string name="onboard_setup_title">Hazla tuya</string>
     <string name="onboard_setup_body">Todo está incluido. Elige tu idioma y aspecto — puedes cambiarlos cuando quieras en Ajustes.</string>
     <string name="onboard_feature_transfer">Enviar y recibir</string>
-    <string name="onboard_feature_languages">45 idiomas</string>
+    <string name="onboard_feature_languages">44 idiomas</string>
     <string name="onboard_feature_themes">Claro y oscuro</string>
     <string name="onboard_feature_private">Privado y sin conexión</string>
 </resources>

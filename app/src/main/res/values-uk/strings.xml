@@ -278,7 +278,7 @@
     <string name="onboard_setup_title">Налаштуйте під себе</string>
     <string name="onboard_setup_body">Усе вже включено. Виберіть мову та вигляд — їх можна змінити будь-коли в налаштуваннях.</string>
     <string name="onboard_feature_transfer">Надсилання й отримання</string>
-    <string name="onboard_feature_languages">45 мов</string>
+    <string name="onboard_feature_languages">44 мов</string>
     <string name="onboard_feature_themes">Світла й темна</string>
     <string name="onboard_feature_private">Приватно й офлайн</string>
 </resources>

@@ -44,7 +44,7 @@ INTEGRUOTA FAILŲ TVARKYKLĖ
 • Pasirinkite kelis failus ir aplankus siuntimui vienu kartu
 
 PRITAIKYKITE SAU
-• 45 kalbos
+• 44 kalbos
 • Šviesi ir tamsi tema
 • 8 akcento spalvos
 • Savas įrenginio pavadinimas
@@ -62,5 +62,5 @@ Nemokama ir atvirojo kodo. Įdiekite, prisijunkite prie to paties Wi-Fi ir siųs
 ## What's new (500 max) — 291 chars
 
 ```
-Pirmasis leidimas! • Su LocalSend v2 suderinamas failų perdavimas • Sąsaja TV pulteliui • Sparčiųjų nustatymų plytelė ir TV asistentas • 45 kalbos, šviesi ir tamsi tema, 8 spalvos • Integruota failų tvarkyklė • Paprastas režimas silpniems TV • Nemokama, atvirasis kodas, be reklamų ir sekimo
+Pirmasis leidimas! • Su LocalSend v2 suderinamas failų perdavimas • Sąsaja TV pulteliui • Sparčiųjų nustatymų plytelė ir TV asistentas • 44 kalbos, šviesi ir tamsi tema, 8 spalvos • Integruota failų tvarkyklė • Paprastas režimas silpniems TV • Nemokama, atvirasis kodas, be reklamų ir sekimo
 ```

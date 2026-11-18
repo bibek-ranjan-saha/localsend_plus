@@ -266,7 +266,7 @@
     <string name="onboard_setup_title">ปรับให้เป็นของคุณ</string>
     <string name="onboard_setup_body">ทุกอย่างพร้อมอยู่แล้ว เลือกภาษาและรูปลักษณ์ได้เลย — เปลี่ยนได้ทุกเมื่อในการตั้งค่า</string>
     <string name="onboard_feature_transfer">ส่งและรับ</string>
-    <string name="onboard_feature_languages">45 ภาษา</string>
+    <string name="onboard_feature_languages">44 ภาษา</string>
     <string name="onboard_feature_themes">สว่างและมืด</string>
     <string name="onboard_feature_private">เป็นส่วนตัวและออฟไลน์</string>
 </resources>

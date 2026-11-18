@@ -15,7 +15,7 @@ LocalSend Plus
 Verstuur en ontvang bestanden via Wi-Fi — offline, privé, zonder account.
 ```
 
-## Full description (4000 max) — 2227 chars
+## Full description (4000 max) — 2390 chars
 
 ```
 LocalSend Plus is een gratis open-source app voor het delen van bestanden op Android TV. Verstuur en ontvang bestanden tussen apparaten op je eigen Wi-Fi-netwerk — zonder internet, zonder account, zonder advertenties en zonder tracking.
@@ -44,7 +44,7 @@ INGEBOUWDE BESTANDSBEHEERDER
 • Selecteer meerdere bestanden en mappen om in één keer te versturen
 
 MAAK HET VAN JOU
-• 45 talen
+• 44 talen
 • Licht en donker thema
 • 8 accentkleuren
 • Eigen apparaatnaam
@@ -62,5 +62,5 @@ Gratis en open source. Installeer, verbind met hetzelfde Wi-Fi en verstuur.
 ## What's new (500 max) — 316 chars
 
 ```
-Eerste release! • Bestandsoverdracht compatibel met LocalSend v2 • Interface voor de afstandsbediening • Tegel in snelle instellingen en tv-assistent • 45 talen, licht en donker thema, 8 kleuren • Ingebouwde bestandsbeheerder • Eenvoudige modus voor zwakke tv's • Gratis, open source, zonder advertenties en tracking
+Eerste release! • Bestandsoverdracht compatibel met LocalSend v2 • Interface voor de afstandsbediening • Tegel in snelle instellingen en tv-assistent • 44 talen, licht en donker thema, 8 kleuren • Ingebouwde bestandsbeheerder • Eenvoudige modus voor zwakke tv's • Gratis, open source, zonder advertenties en tracking
 ```

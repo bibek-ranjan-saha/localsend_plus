@@ -18,3 +18,7 @@ local.properties
 *.keystore
 /local_send_keystore
 /app/local_send_keystore
+
+# Python caches (store listing generator / asset scripts)
+__pycache__/
+*.pyc

@@ -266,7 +266,7 @@
     <string name="onboard_setup_title">打造你的專屬</string>
     <string name="onboard_setup_body">一切已內建。現在即可選擇語言與外觀 — 隨時可在設定中更改。</string>
     <string name="onboard_feature_transfer">傳送與接收</string>
-    <string name="onboard_feature_languages">45 種語言</string>
+    <string name="onboard_feature_languages">44 種語言</string>
     <string name="onboard_feature_themes">淺色與深色</string>
     <string name="onboard_feature_private">隱私與離線</string>
 </resources>

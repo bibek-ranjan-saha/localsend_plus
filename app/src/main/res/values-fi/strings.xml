@@ -270,7 +270,7 @@
     <string name="onboard_setup_title">Tee siitä omasi</string>
     <string name="onboard_setup_body">Kaikki on jo mukana. Valitse kieli ja ulkoasu — voit vaihtaa ne milloin tahansa Asetuksissa.</string>
     <string name="onboard_feature_transfer">Lähetä ja vastaanota</string>
-    <string name="onboard_feature_languages">45 kieltä</string>
+    <string name="onboard_feature_languages">44 kieltä</string>
     <string name="onboard_feature_themes">Vaalea ja tumma</string>
     <string name="onboard_feature_private">Yksityinen ja offline</string>
 </resources>

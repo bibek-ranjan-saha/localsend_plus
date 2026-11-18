@@ -44,7 +44,7 @@ INDBAVET FILHÅNDTERING
 • Vælg flere filer og mapper, og send dem på én gang
 
 GØR DEN TIL DIN
-• 45 sprog
+• 44 sprog
 • Lyst og mørkt tema
 • 8 accentfarver
 • Eget enhedsnavn
@@ -62,5 +62,5 @@ Gratis og open source. Installer, opret forbindelse til samme Wi-Fi, og send.
 ## What's new (500 max) — 293 chars
 
 ```
-Første udgivelse! • Filoverførsel kompatibel med LocalSend v2 • Brugerflade til fjernbetjeningen • Felt i hurtigindstillinger og TV-assistent • 45 sprog, lyst og mørkt tema, 8 accentfarver • Indbygget filhåndtering • Simpel tilstand til svage TV • Gratis, open source, uden reklamer og sporing
+Første udgivelse! • Filoverførsel kompatibel med LocalSend v2 • Brugerflade til fjernbetjeningen • Felt i hurtigindstillinger og TV-assistent • 44 sprog, lyst og mørkt tema, 8 accentfarver • Indbygget filhåndtering • Simpel tilstand til svage TV • Gratis, open source, uden reklamer og sporing
 ```

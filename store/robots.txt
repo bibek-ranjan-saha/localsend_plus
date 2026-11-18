@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+# LocalSend Plus legal & landing pages
+# Add your deployed sitemap URL here once the domain is final, e.g.
+# Sitemap: https://<user>.github.io/localsend-plus-legal/sitemap.xml

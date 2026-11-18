@@ -278,7 +278,7 @@
     <string name="onboard_setup_title">התאימו אותה לעצמכם</string>
     <string name="onboard_setup_body">הכול כבר כלול. בחרו שפה ומראה עכשיו — אפשר לשנות אותם בכל עת בהגדרות.</string>
     <string name="onboard_feature_transfer">שליחה וקבלה</string>
-    <string name="onboard_feature_languages">45 שפות</string>
+    <string name="onboard_feature_languages">44 שפות</string>
     <string name="onboard_feature_themes">בהיר וכהה</string>
     <string name="onboard_feature_private">פרטי ולא מקוון</string>
 </resources>

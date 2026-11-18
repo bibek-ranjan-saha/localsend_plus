@@ -44,7 +44,7 @@ IEBŪVĒTAIS FAILU PĀRVALDNIEKS
 • Atlasīt vairākus failus un mapes sūtīšanai uzreiz
 
 PIEVIENO SEV
-• 45 valodas
+• 44 valodas
 • Gaišā un tumšā tēma
 • 8 akcenta krāsas
 • Savs ierīces nosaukums
@@ -62,5 +62,5 @@ Bezmaksas un atvērta koda. Instalē, pieslēdzies tam pašam Wi-Fi un sūti.
 ## What's new (500 max) — 292 chars
 
 ```
-Pirmais izlaidums! • Ar LocalSend v2 saderīga failu pārsūtīšana • Saskarne TV pults vadībai • Ātro iestatījumu flīze un TV asistents • 45 valodas, gaišā un tumšā tēma, 8 krāsas • Iebūvēts failu pārvaldnieks • Vienkāršais režīms vājiem TV • Bezmaksas, atvērts kods, bez reklāmām un izsekošanas
+Pirmais izlaidums! • Ar LocalSend v2 saderīga failu pārsūtīšana • Saskarne TV pults vadībai • Ātro iestatījumu flīze un TV asistents • 44 valodas, gaišā un tumšā tēma, 8 krāsas • Iebūvēts failu pārvaldnieks • Vienkāršais režīms vājiem TV • Bezmaksas, atvērts kods, bez reklāmām un izsekošanas
 ```

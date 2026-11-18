@@ -44,7 +44,7 @@ PENGELOLA FILE BAWAAN
 • Pilih beberapa file dan folder untuk dikirim sekaligus
 
 SESUAIKAN
-• 45 bahasa
+• 44 bahasa
 • Tema terang dan gelap
 • 8 warna aksen
 • Nama perangkat khusus
@@ -62,5 +62,5 @@ Gratis dan open source. Pasang, sambungkan ke Wi-Fi yang sama, dan kirim.
 ## What's new (500 max) — 277 chars
 
 ```
-Rilis pertama! • Transfer file kompatibel LocalSend v2 • Antarmuka untuk remote TV • Ubin Pengaturan Cepat dan asisten TV • 45 bahasa, tema terang & gelap, 8 warna • Pengelola file bawaan • Mode sederhana untuk TV berdaya rendah • Gratis, open source, tanpa iklan dan pelacakan
+Rilis pertama! • Transfer file kompatibel LocalSend v2 • Antarmuka untuk remote TV • Ubin Pengaturan Cepat dan asisten TV • 44 bahasa, tema terang & gelap, 8 warna • Pengelola file bawaan • Mode sederhana untuk TV berdaya rendah • Gratis, open source, tanpa iklan dan pelacakan
 ```

@@ -274,7 +274,7 @@
     <string name="onboard_setup_title">Fă-o a ta</string>
     <string name="onboard_setup_body">Totul este deja inclus. Alege limba și aspectul — le poți schimba oricând din Setări.</string>
     <string name="onboard_feature_transfer">Trimite și primește</string>
-    <string name="onboard_feature_languages">45 de limbi</string>
+    <string name="onboard_feature_languages">44 de limbi</string>
     <string name="onboard_feature_themes">Luminos și întunecat</string>
     <string name="onboard_feature_private">Privat și offline</string>
 </resources>

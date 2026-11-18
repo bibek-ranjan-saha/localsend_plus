@@ -1,5 +1,6 @@
 package com.crazylabs.localsendplus.ui.onboarding
 
+import android.content.pm.PackageManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -53,13 +54,13 @@ import com.crazylabs.localsendplus.ui.theme.ThemeController
 /**
  * First-run walkthrough.
  *
- * Six full-screen pages, one per thing the app does — welcome, receive, send,
- * the extras (file manager, Quick Settings tile, voice assistant) — then a
- * setup page that shows every feature and lets the user pick their language,
- * theme and accent right here, before the final "Ready!" page. Each page pairs
- * the existing illustration language ([WaitingVisual]) with one short
- * paragraph, page dots show where you are, and skipping is always one press
- * away; nothing here blocks using the app.
+ * Full-screen pages, one per thing the app does — welcome, receive, send, the
+ * setup page that lets the user pick language, theme and accent right here, and
+ * the final "Ready!" page. The Quick Settings tile page is only shown on
+ * non-TV devices: Android TV has no notification shade, so advertising a tile
+ * there would be misleading. Each page pairs the existing illustration language
+ * ([WaitingVisual]) with one short paragraph, page dots show where you are, and
+ * skipping is always one press away; nothing here blocks using the app.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -67,38 +68,56 @@ fun OnboardingScreen(onFinish: () -> Unit) {
     val context = LocalContext.current
     val theme by ThemeController.config.collectAsState()
 
-    val pages = listOf(
-        OnboardingPage(
-            logo = true,
-            titleRes = R.string.onboard_title_1,
-            bodyRes = R.string.onboard_body_1,
-        ),
-        OnboardingPage(
-            icon = AppIconKind.RECEIVE,
-            titleRes = R.string.onboard_title_2,
-            bodyRes = R.string.onboard_body_2,
-        ),
-        OnboardingPage(
-            icon = AppIconKind.SEND,
-            titleRes = R.string.send_title,
-            bodyRes = R.string.onboard_body_send,
-        ),
-        OnboardingPage(
-            icon = AppIconKind.FOLDER,
-            titleRes = R.string.onboard_title_3,
-            bodyRes = R.string.onboard_body_3,
-        ),
-        OnboardingPage(
-            setup = true,
-            titleRes = R.string.onboard_setup_title,
-            bodyRes = R.string.onboard_setup_body,
-        ),
-        OnboardingPage(
-            icon = AppIconKind.TV,
-            titleRes = R.string.onboard_title_4,
-            bodyRes = R.string.onboard_body_4,
-        ),
-    )
+    val isTelevision = context.packageManager
+        .hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+
+    val pages = buildList {
+        add(
+            OnboardingPage(
+                logo = true,
+                titleRes = R.string.onboard_title_1,
+                bodyRes = R.string.onboard_body_1,
+            )
+        )
+        add(
+            OnboardingPage(
+                icon = AppIconKind.RECEIVE,
+                titleRes = R.string.onboard_title_2,
+                bodyRes = R.string.onboard_body_2,
+            )
+        )
+        add(
+            OnboardingPage(
+                icon = AppIconKind.SEND,
+                titleRes = R.string.send_title,
+                bodyRes = R.string.onboard_body_send,
+            )
+        )
+        // Quick Settings tiles exist on phones/tablets, not on Android TV.
+        if (!isTelevision) {
+            add(
+                OnboardingPage(
+                    icon = AppIconKind.FOLDER,
+                    titleRes = R.string.onboard_title_3,
+                    bodyRes = R.string.onboard_body_3,
+                )
+            )
+        }
+        add(
+            OnboardingPage(
+                setup = true,
+                titleRes = R.string.onboard_setup_title,
+                bodyRes = R.string.onboard_setup_body,
+            )
+        )
+        add(
+            OnboardingPage(
+                icon = AppIconKind.TV,
+                titleRes = R.string.onboard_title_4,
+                bodyRes = R.string.onboard_body_4,
+            )
+        )
+    }
 
     // Saveable: picking a language recreates the activity, and the walkthrough
     // must come back on the same page — not restart from the welcome screen.

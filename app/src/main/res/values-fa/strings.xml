@@ -270,7 +270,7 @@
     <string name="onboard_setup_title">آن را مال خود کنید</string>
     <string name="onboard_setup_body">همه‌چیز از قبل هست. همین حالا زبان و ظاهر را انتخاب کنید — هر زمان می‌توانید در تنظیمات تغییر دهید.</string>
     <string name="onboard_feature_transfer">ارسال و دریافت</string>
-    <string name="onboard_feature_languages">45 زبان</string>
+    <string name="onboard_feature_languages">44 زبان</string>
     <string name="onboard_feature_themes">روشن و تیره</string>
     <string name="onboard_feature_private">خصوصی و آفلاین</string>
 </resources>

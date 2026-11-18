@@ -270,7 +270,7 @@
     <string name="onboard_setup_title">Κάν\'την δική σου</string>
     <string name="onboard_setup_body">Όλα είναι έτοιμα. Διάλεξε γλώσσα και εμφάνιση — αλλάζουν οποτεδήποτε στις Ρυθμίσεις.</string>
     <string name="onboard_feature_transfer">Αποστολή και λήψη</string>
-    <string name="onboard_feature_languages">45 γλώσσες</string>
+    <string name="onboard_feature_languages">44 γλώσσες</string>
     <string name="onboard_feature_themes">Φωτεινό και σκοτεινό</string>
     <string name="onboard_feature_private">Ιδιωτικό και εκτός σύνδεσης</string>
 </resources>

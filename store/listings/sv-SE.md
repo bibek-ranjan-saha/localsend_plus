@@ -44,7 +44,7 @@ INBYGGD FILHANTERARE
 • Välj flera filer och mappar för att skicka på en gång
 
 GÖR DEN TILL DIN
-• 45 språk
+• 44 språk
 • Ljust och mörkt tema
 • 8 accentfärger
 • Eget enhetsnamn
@@ -62,5 +62,5 @@ Gratis och öppen källkod. Installera, anslut till samma Wi-Fi och skicka.
 ## What's new (500 max) — 292 chars
 
 ```
-Första utgåvan! • Filöverföring kompatibel med LocalSend v2 • Gränssnitt för fjärrkontrollen • Bricka i snabbinställningar och TV-assistent • 45 språk, ljust och mörkt tema, 8 färger • Inbyggd filhanterare • Enkelt läge för svaga TV-apparater • Gratis, öppen källkod, utan reklam och spårning
+Första utgåvan! • Filöverföring kompatibel med LocalSend v2 • Gränssnitt för fjärrkontrollen • Bricka i snabbinställningar och TV-assistent • 44 språk, ljust och mörkt tema, 8 färger • Inbyggd filhanterare • Enkelt läge för svaga TV-apparater • Gratis, öppen källkod, utan reklam och spårning
 ```

@@ -266,7 +266,7 @@
     <string name="onboard_setup_title">Cá nhân hóa</string>
     <string name="onboard_setup_body">Mọi thứ đã có sẵn. Chọn ngôn ngữ và giao diện — có thể thay đổi bất cứ lúc nào trong Cài đặt.</string>
     <string name="onboard_feature_transfer">Gửi và nhận</string>
-    <string name="onboard_feature_languages">45 ngôn ngữ</string>
+    <string name="onboard_feature_languages">44 ngôn ngữ</string>
     <string name="onboard_feature_themes">Sáng và tối</string>
     <string name="onboard_feature_private">Riêng tư và ngoại tuyến</string>
 </resources>

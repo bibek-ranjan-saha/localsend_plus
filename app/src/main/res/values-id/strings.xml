@@ -266,7 +266,7 @@
     <string name="onboard_setup_title">Jadikan milikmu</string>
     <string name="onboard_setup_body">Semuanya sudah tersedia. Pilih bahasa dan tampilan sekarang — keduanya bisa diubah kapan saja di Pengaturan.</string>
     <string name="onboard_feature_transfer">Kirim dan terima</string>
-    <string name="onboard_feature_languages">45 bahasa</string>
+    <string name="onboard_feature_languages">44 bahasa</string>
     <string name="onboard_feature_themes">Terang dan gelap</string>
     <string name="onboard_feature_private">Privat dan offline</string>
 </resources>

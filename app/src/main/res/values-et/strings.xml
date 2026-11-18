@@ -270,7 +270,7 @@
     <string name="onboard_setup_title">Tee see omaks</string>
     <string name="onboard_setup_body">Kõik on juba olemas. Vali keel ja välimus — neid saab igal ajal seadetes muuta.</string>
     <string name="onboard_feature_transfer">Saada ja võta vastu</string>
-    <string name="onboard_feature_languages">45 keelt</string>
+    <string name="onboard_feature_languages">44 keelt</string>
     <string name="onboard_feature_themes">Hele ja tume</string>
     <string name="onboard_feature_private">Privaatne ja võrguühenduseta</string>
 </resources>

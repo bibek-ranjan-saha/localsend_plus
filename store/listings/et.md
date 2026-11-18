@@ -44,7 +44,7 @@ SISSEEHITATUD FAILIHALDUR
 • Vali korraga mitu faili ja kausta saatmiseks
 
 TEE SEE OMAKS
-• 45 keelt
+• 44 keelt
 • Hele ja tume teema
 • 8 aktsentvärvi
 • Kohandatud seadme nimi
@@ -62,5 +62,5 @@ Tasuta ja avatud lähtekoodiga. Paigalda, ühendu sama Wi-Fi võrku ja saada.
 ## What's new (500 max) — 300 chars
 
 ```
-Esimene väljaanne! • LocalSend v2-ga ühilduv failiedastus • Teleripuldile loodud liides • Kiirseadete paan ja teleri assistent • 45 keelt, hele ja tume teema, 8 aktsentvärvi • Sisseehitatud failihaldur • Lihtne režiim nõrkadele teleritele • Tasuta, avatud lähtekoodiga, ilma reklaamide ja jälgimiseta
+Esimene väljaanne! • LocalSend v2-ga ühilduv failiedastus • Teleripuldile loodud liides • Kiirseadete paan ja teleri assistent • 44 keelt, hele ja tume teema, 8 aktsentvärvi • Sisseehitatud failihaldur • Lihtne režiim nõrkadele teleritele • Tasuta, avatud lähtekoodiga, ilma reklaamide ja jälgimiseta
 ```

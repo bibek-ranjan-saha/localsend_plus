@@ -270,7 +270,7 @@
     <string name="onboard_setup_title">Fes-la teva</string>
     <string name="onboard_setup_body">Tot està inclòs. Tria l\'idioma i l\'aspecte — pots canviar-los quan vulguis a Configuració.</string>
     <string name="onboard_feature_transfer">Enviar i rebre</string>
-    <string name="onboard_feature_languages">45 idiomes</string>
+    <string name="onboard_feature_languages">44 idiomes</string>
     <string name="onboard_feature_themes">Clar i fosc</string>
     <string name="onboard_feature_private">Privat i sense connexió</string>
 </resources>

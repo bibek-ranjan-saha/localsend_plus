@@ -44,7 +44,7 @@ VGRAJENI UPRAVITELJ DATOTEK
 • Izberite več datotek in map za pošiljanje naenkrat
 
 PRILAGODITE SI JO
-• 45 jezikov
+• 44 jezikov
 • Svetla in temna tema
 • 8 poudarnih barv
 • Lastno ime naprave
@@ -62,5 +62,5 @@ Brezplačno in z odprto kodo. Namestite, povežite se na isto omrežje Wi-Fi in 
 ## What's new (500 max) — 298 chars
 
 ```
-Prva izdaja! • Prenos datotek, združljiv z LocalSend v2 • Vmesnik za daljinski upravljalnik • Ploščica hitrih nastavitev in TV pomočnik • 45 jezikov, svetla in temna tema, 8 barv • Vgrajeni upravitelj datotek • Preprost način za šibke televizorje • Brezplačno, odprta koda, brez oglasov in sledenja
+Prva izdaja! • Prenos datotek, združljiv z LocalSend v2 • Vmesnik za daljinski upravljalnik • Ploščica hitrih nastavitev in TV pomočnik • 44 jezikov, svetla in temna tema, 8 barv • Vgrajeni upravitelj datotek • Preprost način za šibke televizorje • Brezplačno, odprta koda, brez oglasov in sledenja
 ```

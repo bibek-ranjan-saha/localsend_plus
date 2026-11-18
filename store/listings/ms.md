@@ -44,7 +44,7 @@ PENGURUS FAIL TERBINA DALAM
 • Pilih beberapa fail dan folder untuk dihantar sekali gus
 
 SESUAIKAN
-• 45 bahasa
+• 44 bahasa
 • Tema cerah dan gelap
 • 8 warna aksen
 • Nama peranti tersuai
@@ -62,5 +62,5 @@ Percuma dan sumber terbuka. Pasang, sambung ke Wi-Fi yang sama dan hantar.
 ## What's new (500 max) — 294 chars
 
 ```
-Keluaran pertama! • Pemindahan fail serasi LocalSend v2 • Antara muka untuk alat kawalan TV • Jubin Tetapan Pantas dan pembantu TV • 45 bahasa, tema cerah & gelap, 8 warna • Pengurus fail terbina dalam • Mod ringkas untuk TV berkuasa rendah • Percuma, sumber terbuka, tanpa iklan dan penjejakan
+Keluaran pertama! • Pemindahan fail serasi LocalSend v2 • Antara muka untuk alat kawalan TV • Jubin Tetapan Pantas dan pembantu TV • 44 bahasa, tema cerah & gelap, 8 warna • Pengurus fail terbina dalam • Mod ringkas untuk TV berkuasa rendah • Percuma, sumber terbuka, tanpa iklan dan penjejakan
 ```

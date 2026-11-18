@@ -44,7 +44,7 @@ TRÌNH QUẢN LÝ TỆP TÍCH HỢP
 • Chọn nhiều tệp và thư mục để gửi một lần
 
 CÁ NHÂN HÓA
-• 45 ngôn ngữ
+• 44 ngôn ngữ
 • Chủ đề sáng và tối
 • 8 màu nhấn
 • Tên thiết bị tùy chỉnh
@@ -62,5 +62,5 @@ Miễn phí và mã nguồn mở. Cài đặt, kết nối cùng một Wi-Fi và
 ## What's new (500 max) — 273 chars
 
 ```
-Bản phát hành đầu tiên! • Truyền tệp tương thích LocalSend v2 • Giao diện cho điều khiển TV • Ô cài đặt nhanh và trợ lý TV • 45 ngôn ngữ, chủ đề sáng & tối, 8 màu • Trình quản lý tệp tích hợp • Chế độ đơn giản cho TV yếu • Miễn phí, mã nguồn mở, không quảng cáo và theo dõi
+Bản phát hành đầu tiên! • Truyền tệp tương thích LocalSend v2 • Giao diện cho điều khiển TV • Ô cài đặt nhanh và trợ lý TV • 44 ngôn ngữ, chủ đề sáng & tối, 8 màu • Trình quản lý tệp tích hợp • Chế độ đơn giản cho TV yếu • Miễn phí, mã nguồn mở, không quảng cáo và theo dõi
 ```

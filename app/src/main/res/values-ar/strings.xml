@@ -286,7 +286,7 @@
     <string name="onboard_setup_title">اجعله خاصًا بك</string>
     <string name="onboard_setup_body">كل شيء جاهز. اختر لغتك ومظهرك الآن — يمكنك تغييرهما في أي وقت من الإعدادات.</string>
     <string name="onboard_feature_transfer">إرسال واستقبال</string>
-    <string name="onboard_feature_languages">45 لغة</string>
+    <string name="onboard_feature_languages">44 لغة</string>
     <string name="onboard_feature_themes">فاتح وداكن</string>
     <string name="onboard_feature_private">خاص ودون اتصال</string>
 </resources>

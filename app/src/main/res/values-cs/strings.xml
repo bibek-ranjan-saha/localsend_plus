@@ -278,7 +278,7 @@
     <string name="onboard_setup_title">Přizpůsobte si ji</string>
     <string name="onboard_setup_body">Vše je již součástí. Vyberte si jazyk a vzhled — můžete je kdykoli změnit v Nastavení.</string>
     <string name="onboard_feature_transfer">Odesílat a přijímat</string>
-    <string name="onboard_feature_languages">45 jazyků</string>
+    <string name="onboard_feature_languages">44 jazyků</string>
     <string name="onboard_feature_themes">Světlý a tmavý</string>
     <string name="onboard_feature_private">Soukromé a offline</string>
 </resources>

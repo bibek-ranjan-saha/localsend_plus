@@ -44,7 +44,7 @@ XESTOR DE FICHEIROS INTEGRADO
 • Selecciona varios ficheiros e cartafoles para envialos de vez
 
 FÁINA TÚA
-• 45 idiomas
+• 44 idiomas
 • Tema claro e escuro
 • 8 cores de acento
 • Nome de dispositivo personalizado
@@ -62,5 +62,5 @@ Gratuíta e de código aberto. Instálaa, conéctate á mesma Wi-Fi e envía.
 ## What's new (500 max) — 351 chars
 
 ```
-Primeira versión! • Transferencia de ficheiros compatible con LocalSend v2 • Interface pensada para o mando do televisor • Mosaico de axustes rápidos e asistente do televisor • 45 idiomas, tema claro e escuro, 8 cores • Xestor de ficheiros integrado • Modo simple para televisores de baixa potencia • Gratuíta, código aberto, sen anuncios nin rastrexo
+Primeira versión! • Transferencia de ficheiros compatible con LocalSend v2 • Interface pensada para o mando do televisor • Mosaico de axustes rápidos e asistente do televisor • 44 idiomas, tema claro e escuro, 8 cores • Xestor de ficheiros integrado • Modo simple para televisores de baixa potencia • Gratuíta, código aberto, sen anuncios nin rastrexo
 ```

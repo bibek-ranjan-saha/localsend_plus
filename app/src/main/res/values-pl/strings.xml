@@ -278,7 +278,7 @@
     <string name="onboard_setup_title">Dostosuj do siebie</string>
     <string name="onboard_setup_body">Wszystko jest już w środku. Wybierz język i wygląd — możesz je zmienić w dowolnej chwili w Ustawieniach.</string>
     <string name="onboard_feature_transfer">Wysyłaj i odbieraj</string>
-    <string name="onboard_feature_languages">45 języków</string>
+    <string name="onboard_feature_languages">44 języków</string>
     <string name="onboard_feature_themes">Jasny i ciemny</string>
     <string name="onboard_feature_private">Prywatnie i offline</string>
 </resources>

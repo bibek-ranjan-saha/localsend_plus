@@ -44,7 +44,7 @@ SISÄÄNRAKENNETTU TIEDOSTONHALLINTA
 • Valitse useita tiedostoja ja kansioita lähetettäväksi kerralla
 
 TEE SIITÄ OMANLAISESI
-• 45 kieltä
+• 44 kieltä
 • Vaalea ja tumma teema
 • 8 korostusväriä
 • Oma laitenimi
@@ -62,5 +62,5 @@ Ilmainen ja avoin. Asenna, yhdistä samaan Wi-Fi-verkkoon ja lähetä.
 ## What's new (500 max) — 332 chars
 
 ```
-Ensimmäinen julkaisu! • LocalSend v2 -yhteensopiva tiedostonsiirto • Kaukosäätimelle suunniteltu käyttöliittymä • Pika-asetusten laatta ja TV-avustaja • 45 kieltä, vaalea ja tumma teema, 8 väriä • Sisäänrakennettu tiedostonhallinta • Yksinkertainen tila heikkotehoisille televisioille • Ilmainen, avoin, ilman mainoksia ja seurantaa
+Ensimmäinen julkaisu! • LocalSend v2 -yhteensopiva tiedostonsiirto • Kaukosäätimelle suunniteltu käyttöliittymä • Pika-asetusten laatta ja TV-avustaja • 44 kieltä, vaalea ja tumma teema, 8 väriä • Sisäänrakennettu tiedostonhallinta • Yksinkertainen tila heikkotehoisille televisioille • Ilmainen, avoin, ilman mainoksia ja seurantaa
 ```

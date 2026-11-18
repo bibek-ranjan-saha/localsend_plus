@@ -278,7 +278,7 @@
     <string name="onboard_setup_title">Pritaikyk sau</string>
     <string name="onboard_setup_body">Viskas jau įtraukta. Pasirink kalbą ir išvaizdą — juos bet kada galima pakeisti nustatymuose.</string>
     <string name="onboard_feature_transfer">Siųsti ir gauti</string>
-    <string name="onboard_feature_languages">45 kalbos</string>
+    <string name="onboard_feature_languages">44 kalbos</string>
     <string name="onboard_feature_themes">Šviesi ir tamsi</string>
     <string name="onboard_feature_private">Privatu ir neprisijungus</string>
 </resources>

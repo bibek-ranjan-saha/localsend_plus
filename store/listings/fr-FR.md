@@ -44,7 +44,7 @@ GESTIONNAIRE DE FICHIERS INTÉGRÉ
 • Sélectionnez plusieurs fichiers et dossiers pour les envoyer d'un coup
 
 PERSONNALISEZ-LA
-• 45 langues
+• 44 langues
 • Thème clair et sombre
 • 8 couleurs d'accent
 • Nom d'appareil personnalisé
@@ -62,5 +62,5 @@ Gratuit et open source. Installez, connectez-vous au même Wi-Fi et envoyez.
 ## What's new (500 max) — 334 chars
 
 ```
-Première version ! • Transfert de fichiers compatible LocalSend v2 • Interface pensée pour la télécommande • Tuile des réglages rapides et assistant du téléviseur • 45 langues, thème clair et sombre, 8 couleurs • Gestionnaire de fichiers intégré • Mode simple pour téléviseurs peu puissants • Gratuit, open source, sans pub ni traçage
+Première version ! • Transfert de fichiers compatible LocalSend v2 • Interface pensée pour la télécommande • Tuile des réglages rapides et assistant du téléviseur • 44 langues, thème clair et sombre, 8 couleurs • Gestionnaire de fichiers intégré • Mode simple pour téléviseurs peu puissants • Gratuit, open source, sans pub ni traçage
 ```

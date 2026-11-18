@@ -44,7 +44,7 @@ GESTORE FILE INTEGRATO
 • Seleziona più file e cartelle per inviarli in una volta
 
 RENDILA TUA
-• 45 lingue
+• 44 lingue
 • Tema chiaro e scuro
 • 8 colori d'accento
 • Nome dispositivo personalizzato
@@ -62,5 +62,5 @@ Gratuita e open source. Installala, connettiti alla stessa Wi-Fi e invia.
 ## What's new (500 max) — 306 chars
 
 ```
-Prima versione! • Trasferimento file compatibile LocalSend v2 • Interfaccia per il telecomando • Riquadro impostazioni rapide e assistente TV • 45 lingue, tema chiaro e scuro, 8 colori • Gestore file integrato • Modalità semplice per TV poco potenti • Gratuita, open source, senza pubblicità e tracciamento
+Prima versione! • Trasferimento file compatibile LocalSend v2 • Interfaccia per il telecomando • Riquadro impostazioni rapide e assistente TV • 44 lingue, tema chiaro e scuro, 8 colori • Gestore file integrato • Modalità semplice per TV poco potenti • Gratuita, open source, senza pubblicità e tracciamento
 ```

@@ -75,6 +75,10 @@ field is over. File names follow the Play Console language codes (`PLAY_CODE` ma
 
 ## Notes
 
+- These translations describe the 1.0 release. The English listing in
+  `../play-listing.md` was updated for 1.1 (SFTP, media player, recycle bin,
+  search/favourites) and for the TV-only onboarding (no Quick Settings tile).
+  Refresh a locale before publishing it, or leave the listing in English.
 - English originals are in `../play-listing.md` (the English listing is the default
   entry in Play Console — no translation file needed for it).
 - Bengali and Persian use native digits (১২৩… / ۱۲۳…) in some counts, matching the

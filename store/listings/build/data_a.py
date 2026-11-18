@@ -32,7 +32,7 @@ DATA["ar"] = {
 • حدّد ملفات ومجلدات متعددة لإرسالها دفعة واحدة
 
 اجعلها على ذوقك
-• 45 لغة
+• 44 لغة
 • مظهر فاتح وداكن
 • 8 ألوان مميزة
 • اسم جهاز مخصص
@@ -45,7 +45,7 @@ DATA["ar"] = {
 LocalSend Plus عميل مستقل مفتوح المصدر لبروتوكول LocalSend v2. وهو غير تابع لمشروع LocalSend ولا مدعوم منه.
 
 مجاني ومفتوح المصدر. ثبّته، واتصل بنفس الشبكة، وأرسل.""",
-    "whats_new": "الإصدار الأول! • نقل ملفات متوافق مع LocalSend v2 • واجهة مصممة لريموت التلفاز • بلاطة الإعدادات السريعة ودعم مساعد التلفاز • 45 لغة، مظهر فاتح وداكن، 8 ألوان • مدير ملفات مدمج • وضع الواجهة المبسطة للأجهزة الضعيفة • مجاني ومفتوح المصدر بلا إعلانات أو تتبّع",
+    "whats_new": "الإصدار الأول! • نقل ملفات متوافق مع LocalSend v2 • واجهة مصممة لريموت التلفاز • بلاطة الإعدادات السريعة ودعم مساعد التلفاز • 44 لغة، مظهر فاتح وداكن، 8 ألوان • مدير ملفات مدمج • وضع الواجهة المبسطة للأجهزة الضعيفة • مجاني ومفتوح المصدر بلا إعلانات أو تتبّع",
 }
 
 DATA["be"] = {
@@ -77,7 +77,7 @@ DATA["be"] = {
 • Выбірайце некалькі файлаў і папак для адпраўкі адразу
 
 Зрабіце пад сябе
-• 45 моў
+• 44 моў
 • Светлая і цёмная тэмы
 • 8 акцэнтных колераў
 • Уласная назва прылады
@@ -90,7 +90,7 @@ DATA["be"] = {
 LocalSend Plus — незалежны кліент з адкрытым кодам для пратакола LocalSend v2. Ён не звязаны з праектам LocalSend і не падтрымліваецца ім.
 
 Бясплатна і з адкрытым кодам. Усталюйце, падключыцеся да той жа сеткі Wi-Fi — і адпраўляйце.""",
-    "whats_new": "Першы выпуск! • Перадача файлаў, сумяшчальная з LocalSend v2 • Інтэрфейс для пульта тэлевізара • Плітка хуткіх налад і памочнік тэлевізара • 45 моў, светлая і цёмная тэмы, 8 акцэнтаў • Убудаваны файлавы менеджэр • Просты рэжым для слабых тэлевізараў • Бясплатна, без рэкламы і сачэння",
+    "whats_new": "Першы выпуск! • Перадача файлаў, сумяшчальная з LocalSend v2 • Інтэрфейс для пульта тэлевізара • Плітка хуткіх налад і памочнік тэлевізара • 44 моў, светлая і цёмная тэмы, 8 акцэнтаў • Убудаваны файлавы менеджэр • Просты рэжым для слабых тэлевізараў • Бясплатна, без рэкламы і сачэння",
 }
 
 DATA["bn"] = {
@@ -167,7 +167,7 @@ GESTOR DE FITXERS INTEGRAT
 • Selecciona diversos fitxers i carpetes per enviar-los alhora
 
 FES-LA TEVA
-• 45 idiomes
+• 44 idiomes
 • Tema clar i fosc
 • 8 colors d'accent
 • Nom de dispositiu personalitzat
@@ -180,7 +180,7 @@ CLIENT INDEPENDENT
 LocalSend Plus és un client independent i de codi obert del protocol LocalSend v2. No està afiliat ni avalat pel projecte LocalSend.
 
 Gratuïta i de codi obert. Instal·la-la, connecta't a la mateixa Wi-Fi i envia.""",
-    "whats_new": "Primera versió! • Transferència de fitxers compatible amb LocalSend v2 • Interfície pensada per al comandament • Mosaic de configuració ràpida i assistent del televisor • 45 idiomes, tema clar i fosc, 8 colors • Gestor de fitxers integrat • Mode simple per a televisors poc potents • Gratuïta, de codi obert, sense anuncis ni seguiment",
+    "whats_new": "Primera versió! • Transferència de fitxers compatible amb LocalSend v2 • Interfície pensada per al comandament • Mosaic de configuració ràpida i assistent del televisor • 44 idiomes, tema clar i fosc, 8 colors • Gestor de fitxers integrat • Mode simple per a televisors poc potents • Gratuïta, de codi obert, sense anuncis ni seguiment",
 }
 
 DATA["cs"] = {
@@ -212,7 +212,7 @@ VESTAVĚNÝ SPRÁVCE SOUBORŮ
 • Vyberte více souborů a složek k odeslání najednou
 
 PŘIZPŮSOBTE SI JI
-• 45 jazyků
+• 44 jazyků
 • Světlé a tmavé téma
 • 8 barevných akcentů
 • Vlastní název zařízení
@@ -225,7 +225,7 @@ NEZÁVISLÝ KLIENT
 LocalSend Plus je nezávislý klient s otevřeným zdrojovým kódem pro protokol LocalSend v2. Není spojen s projektem LocalSend ani jím není podporován.
 
 Zdarma a s otevřeným kódem. Nainstalujte, připojte se ke stejné Wi-Fi a posílejte.""",
-    "whats_new": "První vydání! • Přenos souborů kompatibilní s LocalSend v2 • Rozhraní pro ovladač televizoru • Dlaždice v rychlém nastavení a asistent televizoru • 45 jazyků, světlé a tmavé téma, 8 akcentů • Vestavěný správce souborů • Jednoduchý režim pro slabší televizory • Zdarma, otevřený kód, bez reklam a sledování",
+    "whats_new": "První vydání! • Přenos souborů kompatibilní s LocalSend v2 • Rozhraní pro ovladač televizoru • Dlaždice v rychlém nastavení a asistent televizoru • 44 jazyků, světlé a tmavé téma, 8 akcentů • Vestavěný správce souborů • Jednoduchý režim pro slabší televizory • Zdarma, otevřený kód, bez reklam a sledování",
 }
 
 DATA["da"] = {
@@ -257,7 +257,7 @@ INDBAVET FILHÅNDTERING
 • Vælg flere filer og mapper, og send dem på én gang
 
 GØR DEN TIL DIN
-• 45 sprog
+• 44 sprog
 • Lyst og mørkt tema
 • 8 accentfarver
 • Eget enhedsnavn
@@ -270,7 +270,7 @@ UAFHÆNGIG KLIENT
 LocalSend Plus er en uafhængig open source-klient til LocalSend v2-protokollen. Den er ikke tilknyttet eller godkendt af LocalSend-projektet.
 
 Gratis og open source. Installer, opret forbindelse til samme Wi-Fi, og send.""",
-    "whats_new": "Første udgivelse! • Filoverførsel kompatibel med LocalSend v2 • Brugerflade til fjernbetjeningen • Felt i hurtigindstillinger og TV-assistent • 45 sprog, lyst og mørkt tema, 8 accentfarver • Indbygget filhåndtering • Simpel tilstand til svage TV • Gratis, open source, uden reklamer og sporing",
+    "whats_new": "Første udgivelse! • Filoverførsel kompatibel med LocalSend v2 • Brugerflade til fjernbetjeningen • Felt i hurtigindstillinger og TV-assistent • 44 sprog, lyst og mørkt tema, 8 accentfarver • Indbygget filhåndtering • Simpel tilstand til svage TV • Gratis, open source, uden reklamer og sporing",
 }
 
 DATA["de"] = {
@@ -302,7 +302,7 @@ EINGEBAUTER DATEIMANAGER
 • Wähle mehrere Dateien und Ordner für den Versand aus
 
 MACH ES ZU DEINEM
-• 45 Sprachen
+• 44 Sprachen
 • Helles und dunkles Design
 • 8 Akzentfarben
 • Eigener Gerätename
@@ -315,5 +315,5 @@ UNABHÄNGIGER CLIENT
 LocalSend Plus ist ein unabhängiger Open-Source-Client für das LocalSend-v2-Protokoll. Die App ist nicht mit dem LocalSend-Projekt verbunden und wird von ihm nicht unterstützt.
 
 Kostenlos und Open Source. Installieren, mit demselben WLAN verbinden und senden.""",
-    "whats_new": "Erste Version! • LocalSend-v2-kompatibler Dateiaustausch • TV-Oberfläche für die Fernbedienung • Schnelleinstellungen-Kachel und TV-Assistent • 45 Sprachen, helles & dunkles Design, 8 Akzentfarben • Eingebauter Dateimanager • Einfache Oberfläche für schwache TVs • Kostenlos, Open Source, ohne Werbung und Tracking",
+    "whats_new": "Erste Version! • LocalSend-v2-kompatibler Dateiaustausch • TV-Oberfläche für die Fernbedienung • Schnelleinstellungen-Kachel und TV-Assistent • 44 Sprachen, helles & dunkles Design, 8 Akzentfarben • Eingebauter Dateimanager • Einfache Oberfläche für schwache TVs • Kostenlos, Open Source, ohne Werbung und Tracking",
 }

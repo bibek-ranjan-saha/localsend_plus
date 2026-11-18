@@ -270,7 +270,7 @@
     <string name="onboard_setup_title">Torne-a sua</string>
     <string name="onboard_setup_body">Está tudo incluído. Escolha o idioma e o aspeto — pode mudá-los a qualquer momento nas Definições.</string>
     <string name="onboard_feature_transfer">Enviar e receber</string>
-    <string name="onboard_feature_languages">45 idiomas</string>
+    <string name="onboard_feature_languages">44 idiomas</string>
     <string name="onboard_feature_themes">Claro e escuro</string>
     <string name="onboard_feature_private">Privado e offline</string>
 </resources>

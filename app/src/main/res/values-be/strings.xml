@@ -278,7 +278,7 @@
     <string name="onboard_setup_title">Наладзьце пад сябе</string>
     <string name="onboard_setup_body">Усё ўжо ўключана. Выберыце мову і выгляд — іх можна змяніць у любы час у наладах.</string>
     <string name="onboard_feature_transfer">Адпраўка і прыём</string>
-    <string name="onboard_feature_languages">45 моў</string>
+    <string name="onboard_feature_languages">44 моў</string>
     <string name="onboard_feature_themes">Светлая і цёмная</string>
     <string name="onboard_feature_private">Прыватна і афлайн</string>
 </resources>

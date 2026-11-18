@@ -44,7 +44,7 @@ EINGEBAUTER DATEIMANAGER
 • Wähle mehrere Dateien und Ordner für den Versand aus
 
 MACH ES ZU DEINEM
-• 45 Sprachen
+• 44 Sprachen
 • Helles und dunkles Design
 • 8 Akzentfarben
 • Eigener Gerätename
@@ -62,5 +62,5 @@ Kostenlos und Open Source. Installieren, mit demselben WLAN verbinden und senden
 ## What's new (500 max) — 314 chars
 
 ```
-Erste Version! • LocalSend-v2-kompatibler Dateiaustausch • TV-Oberfläche für die Fernbedienung • Schnelleinstellungen-Kachel und TV-Assistent • 45 Sprachen, helles & dunkles Design, 8 Akzentfarben • Eingebauter Dateimanager • Einfache Oberfläche für schwache TVs • Kostenlos, Open Source, ohne Werbung und Tracking
+Erste Version! • LocalSend-v2-kompatibler Dateiaustausch • TV-Oberfläche für die Fernbedienung • Schnelleinstellungen-Kachel und TV-Assistent • 44 Sprachen, helles & dunkles Design, 8 Akzentfarben • Eingebauter Dateimanager • Einfache Oberfläche für schwache TVs • Kostenlos, Open Source, ohne Werbung und Tracking
 ```

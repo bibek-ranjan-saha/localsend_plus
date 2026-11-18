@@ -44,7 +44,7 @@ DAHİLİ DOSYA YÖNETİCİSİ
 • Birden çok dosya ve klasörü tek seferde göndermek için seçin
 
 KENDİNİZE GÖRE YAPIN
-• 45 dil
+• 44 dil
 • Açık ve koyu tema
 • 8 vurgu rengi
 • Özel cihaz adı
@@ -62,5 +62,5 @@ LocalSend Plus, LocalSend v2 protokolü için bağımsız ve açık kaynaklı bi
 ## What's new (500 max) — 266 chars
 
 ```
-İlk sürüm! • LocalSend v2 uyumlu dosya aktarımı • Kumanda için tasarlanmış TV arayüzü • Hızlı ayarlar kutucuğu ve TV asistanı • 45 dil, açık ve koyu tema, 8 renk • Dahili dosya yöneticisi • Güçsüz TV'ler için basit mod • Ücretsiz, açık kaynak, reklamsız ve izlemesiz
+İlk sürüm! • LocalSend v2 uyumlu dosya aktarımı • Kumanda için tasarlanmış TV arayüzü • Hızlı ayarlar kutucuğu ve TV asistanı • 44 dil, açık ve koyu tema, 8 renk • Dahili dosya yöneticisi • Güçsüz TV'ler için basit mod • Ücretsiz, açık kaynak, reklamsız ve izlemesiz
 ```

@@ -270,7 +270,7 @@
     <string name="onboard_setup_title">Gør den til din</string>
     <string name="onboard_setup_body">Alt er allerede med. Vælg sprog og udseende — du kan ændre dem når som helst i Indstillinger.</string>
     <string name="onboard_feature_transfer">Send og modtag</string>
-    <string name="onboard_feature_languages">45 sprog</string>
+    <string name="onboard_feature_languages">44 sprog</string>
     <string name="onboard_feature_themes">Lyst og mørkt</string>
     <string name="onboard_feature_private">Privat og offline</string>
 </resources>

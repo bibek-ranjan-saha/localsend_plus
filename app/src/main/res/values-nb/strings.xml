@@ -270,7 +270,7 @@
     <string name="onboard_setup_title">Gjør den til din</string>
     <string name="onboard_setup_body">Alt er allerede inkludert. Velg språk og utseende — du kan endre dem når som helst i Innstillinger.</string>
     <string name="onboard_feature_transfer">Send og motta</string>
-    <string name="onboard_feature_languages">45 språk</string>
+    <string name="onboard_feature_languages">44 språk</string>
     <string name="onboard_feature_themes">Lyst og mørkt</string>
     <string name="onboard_feature_private">Privat og offline</string>
 </resources>

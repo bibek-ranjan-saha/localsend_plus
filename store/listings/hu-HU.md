@@ -44,7 +44,7 @@ BEÉPÍTETT FÁJLKEZELŐ
 • Jelölj ki több fájlt és mappát egyszerre küldéshez
 
 TEDD A SAJÁTODDÁ
-• 45 nyelv
+• 44 nyelv
 • Világos és sötét téma
 • 8 kiemelőszín
 • Egyedi eszköznév
@@ -62,5 +62,5 @@ Ingyenes és nyílt forráskódú. Telepítsd, csatlakozz ugyanarra a Wi-Fi-re, 
 ## What's new (500 max) — 280 chars
 
 ```
-Első kiadás! • LocalSend v2-kompatibilis fájlátvitel • Távirányítóra tervezett felület • Gyorsbeállítások csempe és TV-asszisztens • 45 nyelv, világos és sötét téma, 8 szín • Beépített fájlkezelő • Egyszerű mód gyenge tévékhez • Ingyenes, nyílt forráskód, reklám és követés nélkül
+Első kiadás! • LocalSend v2-kompatibilis fájlátvitel • Távirányítóra tervezett felület • Gyorsbeállítások csempe és TV-asszisztens • 44 nyelv, világos és sötét téma, 8 szín • Beépített fájlkezelő • Egyszerű mód gyenge tévékhez • Ingyenes, nyílt forráskód, reklám és követés nélkül
 ```

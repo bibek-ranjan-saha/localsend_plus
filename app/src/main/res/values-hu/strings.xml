@@ -270,7 +270,7 @@
     <string name="onboard_setup_title">Tedd a magadévá</string>
     <string name="onboard_setup_body">Minden benne van. Válaszd ki a nyelvet és a megjelenést — bármikor módosíthatod a Beállításokban.</string>
     <string name="onboard_feature_transfer">Küldés és fogadás</string>
-    <string name="onboard_feature_languages">45 nyelv</string>
+    <string name="onboard_feature_languages">44 nyelv</string>
     <string name="onboard_feature_themes">Világos és sötét</string>
     <string name="onboard_feature_private">Privát és offline</string>
 </resources>

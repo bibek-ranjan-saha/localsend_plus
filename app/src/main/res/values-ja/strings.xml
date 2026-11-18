@@ -266,7 +266,7 @@
     <string name="onboard_setup_title">自分好みに</string>
     <string name="onboard_setup_body">すべて最初から入っています。言語と見た目を今すぐ選べます — 設定でいつでも変更できます。</string>
     <string name="onboard_feature_transfer">送受信</string>
-    <string name="onboard_feature_languages">45 言語</string>
+    <string name="onboard_feature_languages">44 言語</string>
     <string name="onboard_feature_themes">ライトとダーク</string>
     <string name="onboard_feature_private">プライベート・オフライン</string>
 </resources>

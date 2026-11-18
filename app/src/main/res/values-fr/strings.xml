@@ -270,7 +270,7 @@
     <string name="onboard_setup_title">Personnalisez l\'app</string>
     <string name="onboard_setup_body">Tout est déjà inclus. Choisissez votre langue et votre apparence — modifiables à tout moment dans les réglages.</string>
     <string name="onboard_feature_transfer">Envoyer et recevoir</string>
-    <string name="onboard_feature_languages">45 langues</string>
+    <string name="onboard_feature_languages">44 langues</string>
     <string name="onboard_feature_themes">Clair et sombre</string>
     <string name="onboard_feature_private">Privé et hors ligne</string>
 </resources>

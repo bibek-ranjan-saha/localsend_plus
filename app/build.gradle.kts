@@ -28,8 +28,8 @@ android {
         // and covers every Android TV in practice (TV boxes on 6.0 are extinct).
         minSdk = 24
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.1.1"
+        versionCode = 6
+        versionName = "1.2.0"
     }
 
     androidResources {

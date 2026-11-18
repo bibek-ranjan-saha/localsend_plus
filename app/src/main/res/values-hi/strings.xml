@@ -270,7 +270,7 @@
     <string name="onboard_setup_title">इसे अपना बनाएं</string>
     <string name="onboard_setup_body">सब कुछ पहले से मौजूद है। अभी भाषा और रूप चुनें — इन्हें सेटिंग्स में कभी भी बदला जा सकता है।</string>
     <string name="onboard_feature_transfer">भेजें और प्राप्त करें</string>
-    <string name="onboard_feature_languages">45 भाषाएँ</string>
+    <string name="onboard_feature_languages">44 भाषाएँ</string>
     <string name="onboard_feature_themes">हल्का और गहरा</string>
     <string name="onboard_feature_private">निजी और ऑफ़लाइन</string>
 </resources>

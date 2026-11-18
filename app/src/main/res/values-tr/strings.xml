@@ -270,7 +270,7 @@
     <string name="onboard_setup_title">Kendine göre ayarla</string>
     <string name="onboard_setup_body">Her şey hazır. Dilini ve görünümünü şimdi seç — ikisini de Ayarlar\'dan her zaman değiştirebilirsin.</string>
     <string name="onboard_feature_transfer">Gönder ve al</string>
-    <string name="onboard_feature_languages">45 dil</string>
+    <string name="onboard_feature_languages">44 dil</string>
     <string name="onboard_feature_themes">Açık ve koyu</string>
     <string name="onboard_feature_private">Gizli ve çevrimdışı</string>
 </resources>

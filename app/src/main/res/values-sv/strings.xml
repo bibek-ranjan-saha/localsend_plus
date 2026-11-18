@@ -270,7 +270,7 @@
     <string name="onboard_setup_title">Gör den till din</string>
     <string name="onboard_setup_body">Allt ingår redan. Välj språk och utseende — du kan ändra dem när som helst i Inställningarna.</string>
     <string name="onboard_feature_transfer">Skicka och ta emot</string>
-    <string name="onboard_feature_languages">45 språk</string>
+    <string name="onboard_feature_languages">44 språk</string>
     <string name="onboard_feature_themes">Ljust och mörkt</string>
     <string name="onboard_feature_private">Privat och offline</string>
 </resources>

@@ -44,7 +44,7 @@ UGRAĐENI UPRAVITELJ DATOTEKA
 • Odaberite više datoteka i mapa za slanje odjednom
 
 PRILAGODITE JE SEBI
-• 45 jezika
+• 44 jezika
 • Svijetla i tamna tema
 • 8 boja naglaska
 • Vlastiti naziv uređaja
@@ -62,5 +62,5 @@ Besplatno i otvorenog koda. Instalirajte, povežite se na istu Wi-Fi mrežu i po
 ## What's new (500 max) — 296 chars
 
 ```
-Prvo izdanje! • Prijenos datoteka kompatibilan s LocalSend v2 • Sučelje za TV daljinski • Pločica u brzim postavkama i TV asistent • 45 jezika, svijetla i tamna tema, 8 boja • Ugrađeni upravitelj datoteka • Jednostavni način za slabije televizore • Besplatno, otvoreni kod, bez reklama i praćenja
+Prvo izdanje! • Prijenos datoteka kompatibilan s LocalSend v2 • Sučelje za TV daljinski • Pločica u brzim postavkama i TV asistent • 44 jezika, svijetla i tamna tema, 8 boja • Ugrađeni upravitelj datoteka • Jednostavni način za slabije televizore • Besplatno, otvoreni kod, bez reklama i praćenja
 ```

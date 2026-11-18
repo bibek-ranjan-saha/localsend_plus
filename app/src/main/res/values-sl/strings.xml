@@ -278,7 +278,7 @@
     <string name="onboard_setup_title">Prilagodite si jo</string>
     <string name="onboard_setup_body">Vse je že vključeno. Izberite jezik in videz — kadar koli ju lahko spremenite v Nastavitvah.</string>
     <string name="onboard_feature_transfer">Pošiljanje in prejemanje</string>
-    <string name="onboard_feature_languages">45 jezikov</string>
+    <string name="onboard_feature_languages">44 jezikov</string>
     <string name="onboard_feature_themes">Svetlo in temno</string>
     <string name="onboard_feature_private">Zasebno in brez povezave</string>
 </resources>

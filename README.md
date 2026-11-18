@@ -4,7 +4,7 @@
 
 # LocalSend Plus
 
-**Free, open-source file sharing for Android TV.** LocalSend Plus sends and receives files between your TV and any LocalSend-compatible device on the same Wi-Fi — no internet connection for transfers, no accounts, no ads. Firebase Analytics and diagnostics collect limited usage and technical data as described in the privacy policy.
+**Free, open-source file sharing for Android TV.** LocalSend Plus sends and receives files between your TV and any LocalSend-compatible device on the same Wi-Fi — LocalSend transfers need no internet connection, no accounts, no ads. It also includes an optional SFTP browser for your own NAS or server, a built-in media player and a recycle bin. Firebase Analytics and diagnostics collect limited usage and technical data as described in the privacy policy.
 
 It speaks the [LocalSend v2](https://localsend.org) protocol, so it works alongside the official LocalSend apps on Windows, macOS, Linux, iOS and Android. Files travel directly between devices on your local network and are never uploaded anywhere.
 
@@ -39,8 +39,10 @@ LocalSend Plus is an independent client and is **not affiliated with or endorsed
 
 **Built-in file manager**
 
-- Browse your storage with breadcrumbs, thumbnails and multi-select
+- Browse your storage with breadcrumbs, thumbnails, search, favourites and multi-select
 - Open received files, share them on, or send them to another device
+- Play videos and music, and restore accidental deletes from the recycle bin
+- Optional SFTP browser for a NAS or server: download, upload and stream without leaving the TV
 - Received files are saved to the folder you choose (app-specific external storage by default)
 
 **Make it yours**
@@ -118,7 +120,7 @@ After (re)installing, the stock TV launcher can keep showing a stale card; `adb 
 | | |
 |---|---|
 | Application ID | `com.crazylabs.localsendplus` |
-| Version | 1.0.0 (versionCode 1) |
+| Version | 1.1.1 (versionCode 4) |
 | minSdk / targetSdk / compileSdk | 24 / 36 / 37 |
 | Gradle / AGP / Kotlin | 9.6.0 / 9.4.1 / 2.2.10 |
 | UI toolkit | Jetpack Compose + `androidx.tv` material |
@@ -196,13 +198,16 @@ Everything needed to publish the app lives in `store/` and is **not compiled int
 
 | Item | Purpose |
 |---|---|
-| `store/README.md` | step-by-step: fill placeholders, host the privacy policy, complete Play Console |
+| `store/PUBLISHING-GUIDE.md` | full launch runbook: Play account, upload key, Firebase setup, Supabase, declarations, testing, production |
+| `store/README.md` | quick reference: placeholders, hosting, Play Console and assets |
+| `store/assets/` | 512×512 icon, 1024×500 feature graphic, 1280×720 TV banner, eight 1920×1080 TV screenshots (generated) |
+| `store/build-legal.py` | renders the privacy policy and terms HTML from Markdown |
 | `store/play-listing.md` | English listing copy — name, short/full description, What's new, categorisation |
 | `store/listings/` | the listing translated into all 43 languages, ready per Play language code |
 | `store/play-console-answers.md` | copy-paste answers for every Play Console questionnaire (data safety, content rating, …) |
 | `store/privacy-policy.md` / `.html` | privacy policy source and a styled page to host |
 | `store/terms-and-conditions.md` / `.html` | terms & conditions |
-| `store/replace-placeholders.py` | fills developer name / contact email / jurisdiction across the docs |
+| `store/replace-placeholders.py` | fills the remaining contact email / jurisdiction in the published pages |
 
 ## Development notes
 
@@ -234,12 +239,12 @@ Use `Remove-Item -Recurse -Force <path>` in PowerShell. A full `.\gradlew.bat cl
 
 - Plain HTTP on the LAN only — the protocol's HTTPS mode is not implemented, so peers configured to require HTTPS cannot connect.
 - LocalSend v1 (pre-2.0) clients are not supported.
-- No cloud, no internet transfer — by design, not a bug.
+- No cloud file storage and no internet relay for LocalSend transfers — by design, not a bug. The optional SFTP browser is the only feature that talks to a remote server, and only to the one you enter.
 
 ## Credits
 
 - The [LocalSend](https://localsend.org) project — for the open [LocalSend protocol](https://github.com/localsend/localsend) this app implements.
-- Open-source libraries: AndroidX / Jetpack Compose, `androidx.tv` material, Kotlin & Kotlin Coroutines, Moshi, OkHttp (mostly Apache License 2.0). The full list is shown in the app under **Settings → About → Open source licences**.
+- Open-source libraries: AndroidX / Jetpack Compose, `androidx.tv` material, Kotlin & Kotlin Coroutines, Moshi, OkHttp (mostly Apache License 2.0), and JSch for SFTP (BSD-style licence). The full list is shown in the app under **Settings → About → Open source licences**.
 
 ## License
 

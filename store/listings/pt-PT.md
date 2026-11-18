@@ -44,7 +44,7 @@ GESTOR DE FICHEIROS INTEGRADO
 • Selecione vários ficheiros e pastas para enviar de uma vez
 
 PERSONALIZE
-• 45 idiomas
+• 44 idiomas
 • Tema claro e escuro
 • 8 cores de destaque
 • Nome de dispositivo personalizado
@@ -62,5 +62,5 @@ Gratuita e de código aberto. Instale, ligue-se à mesma Wi-Fi e envie.
 ## What's new (500 max) — 326 chars
 
 ```
-Primeira versão! • Transferência de ficheiros compatível com LocalSend v2 • Interface para o comando da TV • Mosaico de definições rápidas e assistente da TV • 45 idiomas, tema claro e escuro, 8 cores • Gestor de ficheiros integrado • Modo simples para TVs pouco potentes • Gratuita, código aberto, sem anúncios e rastreamento
+Primeira versão! • Transferência de ficheiros compatível com LocalSend v2 • Interface para o comando da TV • Mosaico de definições rápidas e assistente da TV • 44 idiomas, tema claro e escuro, 8 cores • Gestor de ficheiros integrado • Modo simples para TVs pouco potentes • Gratuita, código aberto, sem anúncios e rastreamento
 ```

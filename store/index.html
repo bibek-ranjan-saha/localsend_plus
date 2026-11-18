@@ -8,13 +8,22 @@
 <meta name="keywords" content="LocalSend Android TV, LocalSend compatible, send files to TV, Android TV file transfer, local network file sharing, TV file manager">
 <meta name="robots" content="index,follow">
 <meta name="theme-color" content="#101418">
+<meta name="author" content="Bibek Ranjan Saha">
+<meta name="application-name" content="LocalSend Plus">
+<meta name="rating" content="general">
 <meta property="og:type" content="website">
 <meta property="og:title" content="LocalSend Plus — File Sharing for Android TV">
 <meta property="og:description" content="A remote-friendly Android TV companion for LocalSend-compatible local network file transfers.">
 <meta property="og:site_name" content="LocalSend Plus">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="assets/feature-graphic-1024x500.png">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="500">
+<meta property="og:image:alt" content="LocalSend Plus — file sharing for Android TV">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="LocalSend Plus for Android TV">
 <meta name="twitter:description" content="Send and receive files between Android TV and LocalSend-compatible devices on your local network.">
+<meta name="twitter:image" content="assets/feature-graphic-1024x500.png">
+<link rel="icon" href="assets/brand/app-icon-512.png" type="image/png">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -28,9 +37,39 @@
     "LocalSend v2 compatible file transfers",
     "Send and receive files over a local network",
     "Remote-friendly Android TV interface",
-    "Built-in file manager",
+    "Built-in file manager with thumbnails, search and favourites",
+    "Recycle bin and built-in media player",
+    "Optional SFTP browser",
     "Background receiving when enabled",
-    "Multiple languages and appearance options"
+    "44 languages, light and dark themes, 8 accent colours"
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Can LocalSend Plus send files to the original LocalSend app?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. It implements LocalSend v2 and interoperates with the original LocalSend app and other compatible clients. Both devices need to be on the same local network." }
+    },
+    {
+      "@type": "Question",
+      "name": "Does a transfer go through the internet?",
+      "acceptedAnswer": { "@type": "Answer", "text": "No. LocalSend transfers are direct over your local network. The optional SFTP browser connects only to a server you choose. Firebase analytics and diagnostics are separate app services and may send limited technical and usage data to Google, as explained in the privacy policy." }
+    },
+    {
+      "@type": "Question",
+      "name": "Does LocalSend Plus work on phones?",
+      "acceptedAnswer": { "@type": "Answer", "text": "LocalSend Plus is distributed as an Android TV app. Use the original LocalSend app or another compatible client on your phone to exchange files with the TV." }
+    },
+    {
+      "@type": "Question",
+      "name": "Is LocalSend Plus free?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. It is free and open source, with no ads, no subscriptions and no accounts." }
+    }
   ]
 }
 </script>
@@ -60,6 +99,8 @@ h3 { margin-bottom:.35em; }
 .card h3 { margin-top:0; }
 .muted { color:var(--muted); }
 .note { padding:14px 18px; border-left:4px solid var(--accent); background:var(--panel); border-radius:8px; }
+.shots { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr)); gap:16px; margin-top:20px; }
+.shots img { width:100%; height:auto; display:block; border:1px solid var(--line); border-radius:12px; }
 footer { padding:24px 0 42px; color:var(--muted); }
 @media (prefers-color-scheme:light) {
   :root { --bg:#f7f9fc; --panel:#fff; --text:#17202a; --muted:#4a5868; --accent:#1558b0; --line:#d9e0e8; }
@@ -83,6 +124,7 @@ footer { padding:24px 0 42px; color:var(--muted); }
 <nav aria-label="Page navigation"><div class="wrap">
   <a href="#how-it-works">How it works</a>
   <a href="#benefits">Benefits</a>
+  <a href="#screenshots">Screenshots</a>
   <a href="#compatibility">Compatibility</a>
   <a href="#privacy">Privacy</a>
   <a href="#faq">FAQ</a>
@@ -98,10 +140,22 @@ footer { padding:24px 0 42px; color:var(--muted); }
     <div class="grid">
       <article class="card"><h3>Designed for a TV remote</h3><p class="muted">Navigate the interface with a D-pad and remote, with clear focus states and TV-sized controls.</p></article>
       <article class="card"><h3>Works with LocalSend</h3><p class="muted">Use the original LocalSend app on a phone or computer, or another client that supports LocalSend v2.</p></article>
-      <article class="card"><h3>Browse files on the TV</h3><p class="muted">Use the built-in file manager to browse accessible storage and view or manage received files.</p></article>
+      <article class="card"><h3>Browse files on the TV</h3><p class="muted">Use the built-in file manager to browse storage with thumbnails, search, favourites and multi-select, then open or send files.</p></article>
+      <article class="card"><h3>Play and manage media</h3><p class="muted">Preview photos, play videos and music, restore deleted files from the recycle bin, and save received files to the folder you choose.</p></article>
+      <article class="card"><h3>Optional SFTP browser</h3><p class="muted">Connect to a NAS or server you own to browse, download, upload and stream files — credentials stay encrypted on the device.</p></article>
       <article class="card"><h3>Receive while using other apps</h3><p class="muted">When receiving is enabled, the foreground service helps keep the TV ready for incoming transfers.</p></article>
       <article class="card"><h3>Local transfers, no cloud file storage</h3><p class="muted">Files are sent directly between the devices on your local network rather than uploaded to a LocalSend Plus cloud.</p></article>
       <article class="card"><h3>Personalize your experience</h3><p class="muted">Choose a language, theme, accent color, and simplified interface options.</p></article>
+    </div>
+  </section>
+  <section id="screenshots">
+    <h2>LocalSend Plus screenshots</h2>
+    <p>Real screens from the Android TV app: receiving, live transfer progress, the D-pad file manager and appearance settings.</p>
+    <div class="shots">
+      <img src="assets/screenshots/01-home.png" width="1920" height="1080" loading="lazy" alt="LocalSend Plus home screen on Android TV with send, receiving status and received files">
+      <img src="assets/screenshots/02-receive.png" width="1920" height="1080" loading="lazy" alt="Incoming file transfer from a phone shown on Android TV">
+      <img src="assets/screenshots/04-file-manager.png" width="1920" height="1080" loading="lazy" alt="Built-in file manager browsing pictures on Android TV">
+      <img src="assets/screenshots/07-language.png" width="1920" height="1080" loading="lazy" alt="LocalSend Plus light theme home screen on Android TV">
     </div>
   </section>
   <section id="compatibility">
@@ -111,7 +165,7 @@ footer { padding:24px 0 42px; color:var(--muted); }
   </section>
   <section id="privacy">
     <h2>Privacy and security</h2>
-    <p>LocalSend Plus does not require an account, display ads, or upload transferred files to cloud storage. Firebase Analytics collects limited app-use events, while Crashlytics and Performance Monitoring collect diagnostics to help improve the app. Events do not include file names or contents, peer names, or IP addresses. See the full <a href="privacy-policy.html">LocalSend Plus Privacy Policy</a> for details.</p>
+    <p>LocalSend Plus does not require an account, display ads, or upload LocalSend files to cloud storage. Firebase Analytics collects limited app-use events, while Crashlytics and Performance Monitoring collect diagnostics to help improve the app. Events do not include file names, contents or peer names; Performance Monitoring processes IP addresses to derive country-level metrics. The optional SFTP browser connects only to the server you enter. See the full <a href="privacy-policy.html">LocalSend Plus Privacy Policy</a> for details.</p>
     <p>LocalSend transfers use plain HTTP on the local network in this app; encryption is not enabled. Use trusted networks and avoid sending sensitive files over shared or public Wi-Fi.</p>
   </section>
   <section id="faq">
@@ -119,9 +173,11 @@ footer { padding:24px 0 42px; color:var(--muted); }
     <h3>Can LocalSend Plus send files to the original LocalSend app?</h3>
     <p>Yes. It implements LocalSend v2 and is intended to interoperate with the original LocalSend app and other compatible clients. Both devices need to be on the same local network.</p>
     <h3>Does a transfer go through the internet?</h3>
-    <p>File transfers are direct over your local network and do not use cloud file storage. Firebase analytics and diagnostics are separate app services and may send limited technical and usage data to Google, as explained in the privacy policy.</p>
+    <p>LocalSend transfers are direct over your local network and do not use cloud file storage. The optional SFTP browser connects only to the server you choose. Firebase analytics and diagnostics are separate app services and may send limited technical and usage data to Google, as explained in the privacy policy.</p>
     <h3>Does LocalSend Plus work on phones?</h3>
     <p>LocalSend Plus is distributed as an Android TV app. Use the original LocalSend app or another compatible client on your phone to exchange files with the TV.</p>
+    <h3>Is LocalSend Plus free?</h3>
+    <p>Yes. The app is free and open source, with no ads, no subscriptions and no accounts. There are no in-app purchases.</p>
     <h3>Where can I read the privacy details?</h3>
     <p>Read the <a href="privacy-policy.html">Privacy Policy</a> for details about local file handling, Firebase services, permissions, and contact information.</p>
   </section>

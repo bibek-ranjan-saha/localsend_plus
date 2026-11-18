@@ -32,7 +32,7 @@ DATA["el"] = {
 • Επιλέξτε πολλά αρχεία και φακέλους για αποστολή με μία κίνηση
 
 ΚΑΝΤΕ ΤΗ ΔΙΚΗ ΣΑΣ
-• 45 γλώσσες
+• 44 γλώσσες
 • Φωτεινό και σκούρο θέμα
 • 8 χρώματα έμφασης
 • Δικό σας όνομα συσκευής
@@ -45,7 +45,7 @@ DATA["el"] = {
 Το LocalSend Plus είναι ανεξάρτητος πελάτης ανοιχτού κώδικα για το πρωτόκολλο LocalSend v2. Δεν συνδέεται με το έργο LocalSend ούτε εγκρίνεται από αυτό.
 
 Δωρεάν και ανοιχτού κώδικα. Εγκαταστήστε, συνδεθείτε στο ίδιο Wi-Fi και στείλτε.""",
-    "whats_new": "Πρώτη έκδοση! • Μεταφορά αρχείων συμβατή με LocalSend v2 • Διεπαφή για το τηλεχειριστήριο • Πλακίδιο γρήγορων ρυθμίσεων και βοηθός TV • 45 γλώσσες, φωτεινό και σκούρο θέμα, 8 χρώματα • Ενσωματωμένος διαχειριστής αρχείων • Απλή λειτουργία για αδύναμες TV • Δωρεάν, ανοιχτός κώδικας, χωρίς διαφημίσεις",
+    "whats_new": "Πρώτη έκδοση! • Μεταφορά αρχείων συμβατή με LocalSend v2 • Διεπαφή για το τηλεχειριστήριο • Πλακίδιο γρήγορων ρυθμίσεων και βοηθός TV • 44 γλώσσες, φωτεινό και σκούρο θέμα, 8 χρώματα • Ενσωματωμένος διαχειριστής αρχείων • Απλή λειτουργία για αδύναμες TV • Δωρεάν, ανοιχτός κώδικας, χωρίς διαφημίσεις",
 }
 
 DATA["es"] = {
@@ -77,7 +77,7 @@ GESTOR DE ARCHIVOS INTEGRADO
 • Selecciona varios archivos y carpetas para enviarlos de una vez
 
 HAZLA TUYA
-• 45 idiomas
+• 44 idiomas
 • Tema claro y oscuro
 • 8 colores de acento
 • Nombre de dispositivo personalizado
@@ -90,7 +90,7 @@ CLIENTE INDEPENDIENTE
 LocalSend Plus es un cliente independiente y de código abierto del protocolo LocalSend v2. No está afiliado ni respaldado por el proyecto LocalSend.
 
 Gratis y de código abierto. Instálala, conéctate a la misma Wi-Fi y envía.""",
-    "whats_new": "¡Primera versión! • Transferencia de archivos compatible con LocalSend v2 • Interfaz para el mando del televisor • Mosaico de ajustes rápidos y asistente del televisor • 45 idiomas, tema claro y oscuro, 8 colores • Gestor de archivos integrado • Modo simple para televisores de baja potencia • Gratis, código abierto, sin anuncios ni rastreo",
+    "whats_new": "¡Primera versión! • Transferencia de archivos compatible con LocalSend v2 • Interfaz para el mando del televisor • Mosaico de ajustes rápidos y asistente del televisor • 44 idiomas, tema claro y oscuro, 8 colores • Gestor de archivos integrado • Modo simple para televisores de baja potencia • Gratis, código abierto, sin anuncios ni rastreo",
 }
 
 DATA["et"] = {
@@ -122,7 +122,7 @@ SISSEEHITATUD FAILIHALDUR
 • Vali korraga mitu faili ja kausta saatmiseks
 
 TEE SEE OMAKS
-• 45 keelt
+• 44 keelt
 • Hele ja tume teema
 • 8 aktsentvärvi
 • Kohandatud seadme nimi
@@ -135,7 +135,7 @@ SÕLTUMATU KLIENT
 LocalSend Plus on sõltumatu avatud lähtekoodiga klient LocalSend v2 protokollile. See ei ole seotud LocalSend projektiga ega ole selle poolt heaks kiidetud.
 
 Tasuta ja avatud lähtekoodiga. Paigalda, ühendu sama Wi-Fi võrku ja saada.""",
-    "whats_new": "Esimene väljaanne! • LocalSend v2-ga ühilduv failiedastus • Teleripuldile loodud liides • Kiirseadete paan ja teleri assistent • 45 keelt, hele ja tume teema, 8 aktsentvärvi • Sisseehitatud failihaldur • Lihtne režiim nõrkadele teleritele • Tasuta, avatud lähtekoodiga, ilma reklaamide ja jälgimiseta",
+    "whats_new": "Esimene väljaanne! • LocalSend v2-ga ühilduv failiedastus • Teleripuldile loodud liides • Kiirseadete paan ja teleri assistent • 44 keelt, hele ja tume teema, 8 aktsentvärvi • Sisseehitatud failihaldur • Lihtne režiim nõrkadele teleritele • Tasuta, avatud lähtekoodiga, ilma reklaamide ja jälgimiseta",
 }
 
 DATA["fa"] = {
@@ -212,7 +212,7 @@ SISÄÄNRAKENNETTU TIEDOSTONHALLINTA
 • Valitse useita tiedostoja ja kansioita lähetettäväksi kerralla
 
 TEE SIITÄ OMANLAISESI
-• 45 kieltä
+• 44 kieltä
 • Vaalea ja tumma teema
 • 8 korostusväriä
 • Oma laitenimi
@@ -225,7 +225,7 @@ RIIPPUMATON ASIAKASOHJELMA
 LocalSend Plus on riippumaton avoimen lähdekoodin asiakasohjelma LocalSend v2 -protokollalle. Se ei ole sidoksissa LocalSend-projektiin eikä sen hyväksymä.
 
 Ilmainen ja avoin. Asenna, yhdistä samaan Wi-Fi-verkkoon ja lähetä.""",
-    "whats_new": "Ensimmäinen julkaisu! • LocalSend v2 -yhteensopiva tiedostonsiirto • Kaukosäätimelle suunniteltu käyttöliittymä • Pika-asetusten laatta ja TV-avustaja • 45 kieltä, vaalea ja tumma teema, 8 väriä • Sisäänrakennettu tiedostonhallinta • Yksinkertainen tila heikkotehoisille televisioille • Ilmainen, avoin, ilman mainoksia ja seurantaa",
+    "whats_new": "Ensimmäinen julkaisu! • LocalSend v2 -yhteensopiva tiedostonsiirto • Kaukosäätimelle suunniteltu käyttöliittymä • Pika-asetusten laatta ja TV-avustaja • 44 kieltä, vaalea ja tumma teema, 8 väriä • Sisäänrakennettu tiedostonhallinta • Yksinkertainen tila heikkotehoisille televisioille • Ilmainen, avoin, ilman mainoksia ja seurantaa",
 }
 
 DATA["fr"] = {
@@ -257,7 +257,7 @@ GESTIONNAIRE DE FICHIERS INTÉGRÉ
 • Sélectionnez plusieurs fichiers et dossiers pour les envoyer d'un coup
 
 PERSONNALISEZ-LA
-• 45 langues
+• 44 langues
 • Thème clair et sombre
 • 8 couleurs d'accent
 • Nom d'appareil personnalisé
@@ -270,7 +270,7 @@ CLIENT INDÉPENDANT
 LocalSend Plus est un client indépendant et open source du protocole LocalSend v2. Il n'est ni affilié ni approuvé par le projet LocalSend.
 
 Gratuit et open source. Installez, connectez-vous au même Wi-Fi et envoyez.""",
-    "whats_new": "Première version ! • Transfert de fichiers compatible LocalSend v2 • Interface pensée pour la télécommande • Tuile des réglages rapides et assistant du téléviseur • 45 langues, thème clair et sombre, 8 couleurs • Gestionnaire de fichiers intégré • Mode simple pour téléviseurs peu puissants • Gratuit, open source, sans pub ni traçage",
+    "whats_new": "Première version ! • Transfert de fichiers compatible LocalSend v2 • Interface pensée pour la télécommande • Tuile des réglages rapides et assistant du téléviseur • 44 langues, thème clair et sombre, 8 couleurs • Gestionnaire de fichiers intégré • Mode simple pour téléviseurs peu puissants • Gratuit, open source, sans pub ni traçage",
 }
 
 DATA["gl"] = {
@@ -302,7 +302,7 @@ XESTOR DE FICHEIROS INTEGRADO
 • Selecciona varios ficheiros e cartafoles para envialos de vez
 
 FÁINA TÚA
-• 45 idiomas
+• 44 idiomas
 • Tema claro e escuro
 • 8 cores de acento
 • Nome de dispositivo personalizado
@@ -315,5 +315,5 @@ CLIENTE INDEPENDENTE
 LocalSend Plus é un cliente independente e de código aberto do protocolo LocalSend v2. Non está afiliado nin avalado polo proxecto LocalSend.
 
 Gratuíta e de código aberto. Instálaa, conéctate á mesma Wi-Fi e envía.""",
-    "whats_new": "Primeira versión! • Transferencia de ficheiros compatible con LocalSend v2 • Interface pensada para o mando do televisor • Mosaico de axustes rápidos e asistente do televisor • 45 idiomas, tema claro e escuro, 8 cores • Xestor de ficheiros integrado • Modo simple para televisores de baixa potencia • Gratuíta, código aberto, sen anuncios nin rastrexo",
+    "whats_new": "Primeira versión! • Transferencia de ficheiros compatible con LocalSend v2 • Interface pensada para o mando do televisor • Mosaico de axustes rápidos e asistente do televisor • 44 idiomas, tema claro e escuro, 8 cores • Xestor de ficheiros integrado • Modo simple para televisores de baixa potencia • Gratuíta, código aberto, sen anuncios nin rastrexo",
 }

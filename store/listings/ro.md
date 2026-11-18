@@ -44,7 +44,7 @@ MANAGER DE FIȘIERE INTEGRAT
 • Selectează mai multe fișiere și foldere pentru a le trimite dintr-o dată
 
 PERSONALIZEAZ-O
-• 45 de limbi
+• 44 de limbi
 • Temă luminoasă și întunecată
 • 8 culori de accent
 • Nume de dispozitiv personalizat
@@ -62,5 +62,5 @@ Gratuită și open source. Instalează, conectează-te la același Wi-Fi și tri
 ## What's new (500 max) — 306 chars
 
 ```
-Prima versiune! • Transfer de fișiere compatibil LocalSend v2 • Interfață pentru telecomanda TV • Dală de setări rapide și asistent TV • 45 de limbi, temă luminoasă și întunecată, 8 culori • Manager de fișiere integrat • Mod simplu pentru televizoare slabe • Gratuită, open source, fără reclame și urmărire
+Prima versiune! • Transfer de fișiere compatibil LocalSend v2 • Interfață pentru telecomanda TV • Dală de setări rapide și asistent TV • 44 de limbi, temă luminoasă și întunecată, 8 culori • Manager de fișiere integrat • Mod simplu pentru televizoare slabe • Gratuită, open source, fără reclame și urmărire
 ```

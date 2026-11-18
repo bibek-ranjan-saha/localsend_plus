@@ -32,7 +32,7 @@ WBUDOWANY MENEDŻER PLIKÓW
 • Zaznacz wiele plików i folderów, aby wysłać je naraz
 
 DOSTOSUJ DO SIEBIE
-• 45 języków
+• 44 języków
 • Jasny i ciemny motyw
 • 8 kolorów akcentu
 • Własna nazwa urządzenia
@@ -45,7 +45,7 @@ NIEZALEŻNY KLIENT
 LocalSend Plus to niezależny klient open source protokołu LocalSend v2. Nie jest powiązany z projektem LocalSend ani przez niego wspierany.
 
 Darmowa i open source. Zainstaluj, połącz się z tą samą siecią Wi-Fi i wysyłaj.""",
-    "whats_new": "Pierwsze wydanie! • Transfer plików zgodny z LocalSend v2 • Interfejs pod pilot TV • Kafelek szybkich ustawień i asystent TV • 45 języków, jasny i ciemny motyw, 8 kolorów • Wbudowany menedżer plików • Prosty tryb dla słabszych telewizorów • Darmowa, open source, bez reklam i śledzenia",
+    "whats_new": "Pierwsze wydanie! • Transfer plików zgodny z LocalSend v2 • Interfejs pod pilot TV • Kafelek szybkich ustawień i asystent TV • 44 języków, jasny i ciemny motyw, 8 kolorów • Wbudowany menedżer plików • Prosty tryb dla słabszych telewizorów • Darmowa, open source, bez reklam i śledzenia",
 }
 
 DATA["pt"] = {
@@ -77,7 +77,7 @@ GESTOR DE FICHEIROS INTEGRADO
 • Selecione vários ficheiros e pastas para enviar de uma vez
 
 PERSONALIZE
-• 45 idiomas
+• 44 idiomas
 • Tema claro e escuro
 • 8 cores de destaque
 • Nome de dispositivo personalizado
@@ -90,7 +90,7 @@ CLIENTE INDEPENDENTE
 O LocalSend Plus é um cliente independente e de código aberto do protocolo LocalSend v2. Não é afiliado nem apoiado pelo projeto LocalSend.
 
 Gratuita e de código aberto. Instale, ligue-se à mesma Wi-Fi e envie.""",
-    "whats_new": "Primeira versão! • Transferência de ficheiros compatível com LocalSend v2 • Interface para o comando da TV • Mosaico de definições rápidas e assistente da TV • 45 idiomas, tema claro e escuro, 8 cores • Gestor de ficheiros integrado • Modo simples para TVs pouco potentes • Gratuita, código aberto, sem anúncios e rastreamento",
+    "whats_new": "Primeira versão! • Transferência de ficheiros compatível com LocalSend v2 • Interface para o comando da TV • Mosaico de definições rápidas e assistente da TV • 44 idiomas, tema claro e escuro, 8 cores • Gestor de ficheiros integrado • Modo simples para TVs pouco potentes • Gratuita, código aberto, sem anúncios e rastreamento",
 }
 
 DATA["pt-BR"] = {
@@ -122,7 +122,7 @@ GERENCIADOR DE ARQUIVOS INTEGRADO
 • Selecione vários arquivos e pastas para enviar de uma vez
 
 DEIXE DO SEU JEITO
-• 45 idiomas
+• 44 idiomas
 • Tema claro e escuro
 • 8 cores de destaque
 • Nome de dispositivo personalizado
@@ -135,7 +135,7 @@ CLIENTE INDEPENDENTE
 O LocalSend Plus é um cliente independente e de código aberto do protocolo LocalSend v2. Não é afiliado nem endossado pelo projeto LocalSend.
 
 Gratuito e de código aberto. Instale, conecte ao mesmo Wi-Fi e envie.""",
-    "whats_new": "Primeira versão! • Transferência de arquivos compatível com LocalSend v2 • Interface para o controle da TV • Bloco de configurações rápidas e assistente da TV • 45 idiomas, tema claro e escuro, 8 cores • Gerenciador de arquivos integrado • Modo simples para TVs fracas • Gratuito, código aberto, sem anúncios e rastreamento",
+    "whats_new": "Primeira versão! • Transferência de arquivos compatível com LocalSend v2 • Interface para o controle da TV • Bloco de configurações rápidas e assistente da TV • 44 idiomas, tema claro e escuro, 8 cores • Gerenciador de arquivos integrado • Modo simples para TVs fracas • Gratuito, código aberto, sem anúncios e rastreamento",
 }
 
 DATA["ro"] = {
@@ -167,7 +167,7 @@ MANAGER DE FIȘIERE INTEGRAT
 • Selectează mai multe fișiere și foldere pentru a le trimite dintr-o dată
 
 PERSONALIZEAZ-O
-• 45 de limbi
+• 44 de limbi
 • Temă luminoasă și întunecată
 • 8 culori de accent
 • Nume de dispozitiv personalizat
@@ -180,7 +180,7 @@ CLIENT INDEPENDENT
 LocalSend Plus este un client independent și open source pentru protocolul LocalSend v2. Nu este afiliat cu proiectul LocalSend și nu este susținut de acesta.
 
 Gratuită și open source. Instalează, conectează-te la același Wi-Fi și trimite.""",
-    "whats_new": "Prima versiune! • Transfer de fișiere compatibil LocalSend v2 • Interfață pentru telecomanda TV • Dală de setări rapide și asistent TV • 45 de limbi, temă luminoasă și întunecată, 8 culori • Manager de fișiere integrat • Mod simplu pentru televizoare slabe • Gratuită, open source, fără reclame și urmărire",
+    "whats_new": "Prima versiune! • Transfer de fișiere compatibil LocalSend v2 • Interfață pentru telecomanda TV • Dală de setări rapide și asistent TV • 44 de limbi, temă luminoasă și întunecată, 8 culori • Manager de fișiere integrat • Mod simplu pentru televizoare slabe • Gratuită, open source, fără reclame și urmărire",
 }
 
 DATA["ru"] = {
@@ -212,7 +212,7 @@ DATA["ru"] = {
 • Выбирайте несколько файлов и папок для отправки сразу
 
 НАСТРОЙТЕ ПОД СЕБЯ
-• 45 языков
+• 44 языков
 • Светлая и тёмная темы
 • 8 акцентных цветов
 • Своё имя устройства
@@ -225,7 +225,7 @@ DATA["ru"] = {
 LocalSend Plus — независимый клиент с открытым кодом для протокола LocalSend v2. Он не связан с проектом LocalSend и не поддерживается им.
 
 Бесплатно и с открытым кодом. Установите, подключитесь к той же сети Wi-Fi — и отправляйте.""",
-    "whats_new": "Первый выпуск! • Передача файлов с поддержкой LocalSend v2 • Интерфейс для пульта телевизора • Плитка быстрых настроек и ТВ-ассистент • 45 языков, светлая и тёмная темы, 8 цветов • Встроенный файловый менеджер • Простой режим для слабых телевизоров • Бесплатно, открытый код, без рекламы и слежки",
+    "whats_new": "Первый выпуск! • Передача файлов с поддержкой LocalSend v2 • Интерфейс для пульта телевизора • Плитка быстрых настроек и ТВ-ассистент • 44 языков, светлая и тёмная темы, 8 цветов • Встроенный файловый менеджер • Простой режим для слабых телевизоров • Бесплатно, открытый код, без рекламы и слежки",
 }
 
 DATA["sk"] = {
@@ -257,7 +257,7 @@ VSTAVANÝ SPRÁVCA SÚBOROV
 • Vyberte viac súborov a priečinkov na odoslanie naraz
 
 PRISPÔSOBTE SI JU
-• 45 jazykov
+• 44 jazykov
 • Svetlá a tmavá téma
 • 8 farieb akcentu
 • Vlastný názov zariadenia
@@ -270,7 +270,7 @@ NEZÁVISLÝ KLIENT
 LocalSend Plus je nezávislý klient s otvoreným zdrojovým kódom pre protokol LocalSend v2. Nie je spojený s projektom LocalSend ani ním nie je podporovaný.
 
 Zadarmo a s otvoreným kódom. Nainštalujte, pripojte sa k tej istej Wi-Fi a posielajte.""",
-    "whats_new": "Prvé vydanie! • Prenos súborov kompatibilný s LocalSend v2 • Rozhranie pre ovládač televízora • Dlaždica v rýchlom nastavení a asistent televízora • 45 jazykov, svetlá a tmavá téma, 8 farieb • Vstavaný správca súborov • Jednoduchý režim pre slabšie televízory • Zadarmo, otvorený kód, bez reklám a sledovania",
+    "whats_new": "Prvé vydanie! • Prenos súborov kompatibilný s LocalSend v2 • Rozhranie pre ovládač televízora • Dlaždica v rýchlom nastavení a asistent televízora • 44 jazykov, svetlá a tmavá téma, 8 farieb • Vstavaný správca súborov • Jednoduchý režim pre slabšie televízory • Zadarmo, otvorený kód, bez reklám a sledovania",
 }
 
 DATA["sl"] = {
@@ -302,7 +302,7 @@ VGRAJENI UPRAVITELJ DATOTEK
 • Izberite več datotek in map za pošiljanje naenkrat
 
 PRILAGODITE SI JO
-• 45 jezikov
+• 44 jezikov
 • Svetla in temna tema
 • 8 poudarnih barv
 • Lastno ime naprave
@@ -315,5 +315,5 @@ NEODVISNI ODJEMALEC
 LocalSend Plus je neodvisen odjemalec z odprto kodo za protokol LocalSend v2. Ni povezan s projektom LocalSend niti ga ta podpira.
 
 Brezplačno in z odprto kodo. Namestite, povežite se na isto omrežje Wi-Fi in pošljite.""",
-    "whats_new": "Prva izdaja! • Prenos datotek, združljiv z LocalSend v2 • Vmesnik za daljinski upravljalnik • Ploščica hitrih nastavitev in TV pomočnik • 45 jezikov, svetla in temna tema, 8 barv • Vgrajeni upravitelj datotek • Preprost način za šibke televizorje • Brezplačno, odprta koda, brez oglasov in sledenja",
+    "whats_new": "Prva izdaja! • Prenos datotek, združljiv z LocalSend v2 • Vmesnik za daljinski upravljalnik • Ploščica hitrih nastavitev in TV pomočnik • 44 jezikov, svetla in temna tema, 8 barv • Vgrajeni upravitelj datotek • Preprost način za šibke televizorje • Brezplačno, odprta koda, brez oglasov in sledenja",
 }

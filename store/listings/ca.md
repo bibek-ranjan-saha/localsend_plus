@@ -44,7 +44,7 @@ GESTOR DE FITXERS INTEGRAT
 • Selecciona diversos fitxers i carpetes per enviar-los alhora
 
 FES-LA TEVA
-• 45 idiomes
+• 44 idiomes
 • Tema clar i fosc
 • 8 colors d'accent
 • Nom de dispositiu personalitzat
@@ -62,5 +62,5 @@ Gratuïta i de codi obert. Instal·la-la, connecta't a la mateixa Wi-Fi i envia.
 ## What's new (500 max) — 335 chars
 
 ```
-Primera versió! • Transferència de fitxers compatible amb LocalSend v2 • Interfície pensada per al comandament • Mosaic de configuració ràpida i assistent del televisor • 45 idiomes, tema clar i fosc, 8 colors • Gestor de fitxers integrat • Mode simple per a televisors poc potents • Gratuïta, de codi obert, sense anuncis ni seguiment
+Primera versió! • Transferència de fitxers compatible amb LocalSend v2 • Interfície pensada per al comandament • Mosaic de configuració ràpida i assistent del televisor • 44 idiomes, tema clar i fosc, 8 colors • Gestor de fitxers integrat • Mode simple per a televisors poc potents • Gratuïta, de codi obert, sense anuncis ni seguiment
 ```

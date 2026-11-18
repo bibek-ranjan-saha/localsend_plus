@@ -270,7 +270,7 @@
     <string name="onboard_setup_title">Mach es zu deinem</string>
     <string name="onboard_setup_body">Alles Nötige ist eingebaut. Wähle jetzt Sprache und Aussehen — du kannst beides jederzeit in den Einstellungen ändern.</string>
     <string name="onboard_feature_transfer">Senden und Empfangen</string>
-    <string name="onboard_feature_languages">45 Sprachen</string>
+    <string name="onboard_feature_languages">44 Sprachen</string>
     <string name="onboard_feature_themes">Hell und Dunkel</string>
     <string name="onboard_feature_private">Privat und offline</string>
 </resources>

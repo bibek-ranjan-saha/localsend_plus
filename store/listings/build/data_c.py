@@ -32,7 +32,7 @@ DATA["he"] = {
 • בחרו כמה קבצים ותיקיות לשליחה בבת אחת
 
 התאימו אישית
-• 45 שפות
+• 44 שפות
 • ערכת נושא בהירה וכהה
 • 8 צבעי הדגשה
 • שם מכשיר מותאם
@@ -45,7 +45,7 @@ DATA["he"] = {
 LocalSend Plus הוא לקוח עצמאי בקוד פתוח לפרוטוקול LocalSend v2. הוא אינו קשור לפרויקט LocalSend ואינו מאושר על ידו.
 
 חינמית ובקוד פתוח. התקינו, התחברו לאותה רשת ושלחו.""",
-    "whats_new": "גרסה ראשונה! • העברת קבצים תואמת LocalSend v2 • ממשק לשלט הטלוויזיה • אריח הגדרות מהירות ומסייע הטלוויזיה • 45 שפות, ערכת נושא בהירה וכהה, 8 צבעים • מנהל קבצים מובנה • ממשק פשוט לטלוויזיות חלשות • חינמית, קוד פתוח, בלי פרסומות ומעקב",
+    "whats_new": "גרסה ראשונה! • העברת קבצים תואמת LocalSend v2 • ממשק לשלט הטלוויזיה • אריח הגדרות מהירות ומסייע הטלוויזיה • 44 שפות, ערכת נושא בהירה וכהה, 8 צבעים • מנהל קבצים מובנה • ממשק פשוט לטלוויזיות חלשות • חינמית, קוד פתוח, בלי פרסומות ומעקב",
 }
 
 DATA["hi"] = {
@@ -77,7 +77,7 @@ DATA["hi"] = {
 • एक साथ भेजने के लिए कई फ़ाइलें और फ़ोल्डर चुनें
 
 अपना बनाएं
-• 45 भाषाएं
+• 44 भाषाएं
 • लाइट और डार्क थीम
 • 8 एक्सेंट रंग
 • अपना डिवाइस नाम
@@ -90,7 +90,7 @@ DATA["hi"] = {
 LocalSend Plus, LocalSend v2 प्रोटोकॉल का एक स्वतंत्र, ओपन-सोर्स क्लाइंट है। यह LocalSend प्रोजेक्ट से संबद्ध नहीं है और उससे अनुमोदित नहीं है।
 
 मुफ़्त और ओपन सोर्स। इंस्टॉल करें, उसी Wi-Fi से जुड़ें और भेजें।""",
-    "whats_new": "पहला रिलीज़! • LocalSend v2-संगत फ़ाइल ट्रांसफ़र • TV रिमोट के लिए डिज़ाइन किया इंटरफ़ेस • क्विक सेटिंग्स टाइल और TV असिस्टेंट • 45 भाषाएं, लाइट और डार्क थीम, 8 रंग • बिल्ट-इन फ़ाइल मैनेजर • कमज़ोर TV के लिए सरल मोड • मुफ़्त, ओपन सोर्स, बिना विज्ञापन और ट्रैकिंग",
+    "whats_new": "पहला रिलीज़! • LocalSend v2-संगत फ़ाइल ट्रांसफ़र • TV रिमोट के लिए डिज़ाइन किया इंटरफ़ेस • क्विक सेटिंग्स टाइल और TV असिस्टेंट • 44 भाषाएं, लाइट और डार्क थीम, 8 रंग • बिल्ट-इन फ़ाइल मैनेजर • कमज़ोर TV के लिए सरल मोड • मुफ़्त, ओपन सोर्स, बिना विज्ञापन और ट्रैकिंग",
 }
 
 DATA["hr"] = {
@@ -122,7 +122,7 @@ UGRAĐENI UPRAVITELJ DATOTEKA
 • Odaberite više datoteka i mapa za slanje odjednom
 
 PRILAGODITE JE SEBI
-• 45 jezika
+• 44 jezika
 • Svijetla i tamna tema
 • 8 boja naglaska
 • Vlastiti naziv uređaja
@@ -135,7 +135,7 @@ NEOVISAN KLIJENT
 LocalSend Plus neovisan je klijent otvorenog koda za LocalSend v2 protokol. Nije povezan s projektom LocalSend niti ga on podržava.
 
 Besplatno i otvorenog koda. Instalirajte, povežite se na istu Wi-Fi mrežu i pošaljite.""",
-    "whats_new": "Prvo izdanje! • Prijenos datoteka kompatibilan s LocalSend v2 • Sučelje za TV daljinski • Pločica u brzim postavkama i TV asistent • 45 jezika, svijetla i tamna tema, 8 boja • Ugrađeni upravitelj datoteka • Jednostavni način za slabije televizore • Besplatno, otvoreni kod, bez reklama i praćenja",
+    "whats_new": "Prvo izdanje! • Prijenos datoteka kompatibilan s LocalSend v2 • Sučelje za TV daljinski • Pločica u brzim postavkama i TV asistent • 44 jezika, svijetla i tamna tema, 8 boja • Ugrađeni upravitelj datoteka • Jednostavni način za slabije televizore • Besplatno, otvoreni kod, bez reklama i praćenja",
 }
 
 DATA["hu"] = {
@@ -167,7 +167,7 @@ BEÉPÍTETT FÁJLKEZELŐ
 • Jelölj ki több fájlt és mappát egyszerre küldéshez
 
 TEDD A SAJÁTODDÁ
-• 45 nyelv
+• 44 nyelv
 • Világos és sötét téma
 • 8 kiemelőszín
 • Egyedi eszköznév
@@ -180,7 +180,7 @@ FÜGGETLEN KLIENS
 A LocalSend Plus a LocalSend v2 protokoll független, nyílt forráskódú kliense. Nem áll kapcsolatban a LocalSend projekttel, és az nem támogatja.
 
 Ingyenes és nyílt forráskódú. Telepítsd, csatlakozz ugyanarra a Wi-Fi-re, és küldj.""",
-    "whats_new": "Első kiadás! • LocalSend v2-kompatibilis fájlátvitel • Távirányítóra tervezett felület • Gyorsbeállítások csempe és TV-asszisztens • 45 nyelv, világos és sötét téma, 8 szín • Beépített fájlkezelő • Egyszerű mód gyenge tévékhez • Ingyenes, nyílt forráskód, reklám és követés nélkül",
+    "whats_new": "Első kiadás! • LocalSend v2-kompatibilis fájlátvitel • Távirányítóra tervezett felület • Gyorsbeállítások csempe és TV-asszisztens • 44 nyelv, világos és sötét téma, 8 szín • Beépített fájlkezelő • Egyszerű mód gyenge tévékhez • Ingyenes, nyílt forráskód, reklám és követés nélkül",
 }
 
 DATA["id"] = {
@@ -212,7 +212,7 @@ PENGELOLA FILE BAWAAN
 • Pilih beberapa file dan folder untuk dikirim sekaligus
 
 SESUAIKAN
-• 45 bahasa
+• 44 bahasa
 • Tema terang dan gelap
 • 8 warna aksen
 • Nama perangkat khusus
@@ -225,7 +225,7 @@ KLIEN INDEPENDEN
 LocalSend Plus adalah klien independen dan open source untuk protokol LocalSend v2. Tidak berafiliasi dengan atau didukung oleh proyek LocalSend.
 
 Gratis dan open source. Pasang, sambungkan ke Wi-Fi yang sama, dan kirim.""",
-    "whats_new": "Rilis pertama! • Transfer file kompatibel LocalSend v2 • Antarmuka untuk remote TV • Ubin Pengaturan Cepat dan asisten TV • 45 bahasa, tema terang & gelap, 8 warna • Pengelola file bawaan • Mode sederhana untuk TV berdaya rendah • Gratis, open source, tanpa iklan dan pelacakan",
+    "whats_new": "Rilis pertama! • Transfer file kompatibel LocalSend v2 • Antarmuka untuk remote TV • Ubin Pengaturan Cepat dan asisten TV • 44 bahasa, tema terang & gelap, 8 warna • Pengelola file bawaan • Mode sederhana untuk TV berdaya rendah • Gratis, open source, tanpa iklan dan pelacakan",
 }
 
 DATA["it"] = {
@@ -257,7 +257,7 @@ GESTORE FILE INTEGRATO
 • Seleziona più file e cartelle per inviarli in una volta
 
 RENDILA TUA
-• 45 lingue
+• 44 lingue
 • Tema chiaro e scuro
 • 8 colori d'accento
 • Nome dispositivo personalizzato
@@ -270,7 +270,7 @@ CLIENT INDIPENDENTE
 LocalSend Plus è un client indipendente e open source per il protocollo LocalSend v2. Non è affiliato né approvato dal progetto LocalSend.
 
 Gratuita e open source. Installala, connettiti alla stessa Wi-Fi e invia.""",
-    "whats_new": "Prima versione! • Trasferimento file compatibile LocalSend v2 • Interfaccia per il telecomando • Riquadro impostazioni rapide e assistente TV • 45 lingue, tema chiaro e scuro, 8 colori • Gestore file integrato • Modalità semplice per TV poco potenti • Gratuita, open source, senza pubblicità e tracciamento",
+    "whats_new": "Prima versione! • Trasferimento file compatibile LocalSend v2 • Interfaccia per il telecomando • Riquadro impostazioni rapide e assistente TV • 44 lingue, tema chiaro e scuro, 8 colori • Gestore file integrato • Modalità semplice per TV poco potenti • Gratuita, open source, senza pubblicità e tracciamento",
 }
 
 DATA["ja"] = {
@@ -302,7 +302,7 @@ LocalSend Plusをおすすめする理由
 • 複数のファイルとフォルダをまとめて選択して送信
 
 自分好みに
-• 45言語
+• 44言語
 • ライト・ダークテーマ
 • 8つのアクセントカラー
 • デバイス名の変更
@@ -315,5 +315,5 @@ LocalSend Plusをおすすめする理由
 LocalSend Plusは、LocalSend v2プロトコルの独立したオープンソースクライアントです。LocalSendプロジェクトとは提携しておらず、承認も受けていません。
 
 無料・オープンソース。インストールして、同じWi-Fiにつないで、送信するだけ。""",
-    "whats_new": "初回リリース! • LocalSend v2互換のファイル転送 • リモコン向けに設計したTVインターフェース • クイック設定タイルとTVアシスタント • 45言語、ライト&ダークテーマ、8色 • 内蔵ファイルマネージャー • 低スペックTV向けシンプルモード • 無料・オープンソース、広告とトラッキングなし",
+    "whats_new": "初回リリース! • LocalSend v2互換のファイル転送 • リモコン向けに設計したTVインターフェース • クイック設定タイルとTVアシスタント • 44言語、ライト&ダークテーマ、8色 • 内蔵ファイルマネージャー • 低スペックTV向けシンプルモード • 無料・オープンソース、広告とトラッキングなし",
 }

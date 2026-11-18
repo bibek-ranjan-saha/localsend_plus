@@ -44,7 +44,7 @@ INNEBYGD FILBEHANDLER
 • Velg flere filer og mapper for sending på én gang
 
 GJØR DEN TIL DIN
-• 45 språk
+• 44 språk
 • Lyst og mørkt tema
 • 8 aksentfarger
 • Eget enhetsnavn
@@ -62,5 +62,5 @@ Gratis og åpen kildekode. Installer, koble til samme Wi-Fi og send.
 ## What's new (500 max) — 285 chars
 
 ```
-Første utgivelse! • Filoverføring kompatibel med LocalSend v2 • Grensesnitt for fjernkontrollen • Flis i hurtiginnstillinger og TV-assistent • 45 språk, lyst og mørkt tema, 8 farger • Innebygd filbehandler • Enkel modus for svake TV-er • Gratis, åpen kildekode, uten reklame og sporing
+Første utgivelse! • Filoverføring kompatibel med LocalSend v2 • Grensesnitt for fjernkontrollen • Flis i hurtiginnstillinger og TV-assistent • 44 språk, lyst og mørkt tema, 8 farger • Innebygd filbehandler • Enkel modus for svake TV-er • Gratis, åpen kildekode, uten reklame og sporing
 ```

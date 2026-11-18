@@ -44,7 +44,7 @@ GESTOR DE ARCHIVOS INTEGRADO
 • Selecciona varios archivos y carpetas para enviarlos de una vez
 
 HAZLA TUYA
-• 45 idiomas
+• 44 idiomas
 • Tema claro y oscuro
 • 8 colores de acento
 • Nombre de dispositivo personalizado
@@ -62,5 +62,5 @@ Gratis y de código abierto. Instálala, conéctate a la misma Wi-Fi y envía.
 ## What's new (500 max) — 341 chars
 
 ```
-¡Primera versión! • Transferencia de archivos compatible con LocalSend v2 • Interfaz para el mando del televisor • Mosaico de ajustes rápidos y asistente del televisor • 45 idiomas, tema claro y oscuro, 8 colores • Gestor de archivos integrado • Modo simple para televisores de baja potencia • Gratis, código abierto, sin anuncios ni rastreo
+¡Primera versión! • Transferencia de archivos compatible con LocalSend v2 • Interfaz para el mando del televisor • Mosaico de ajustes rápidos y asistente del televisor • 44 idiomas, tema claro y oscuro, 8 colores • Gestor de archivos integrado • Modo simple para televisores de baja potencia • Gratis, código abierto, sin anuncios ni rastreo
 ```

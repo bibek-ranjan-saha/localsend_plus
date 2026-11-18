@@ -44,7 +44,7 @@ VSTAVANÝ SPRÁVCA SÚBOROV
 • Vyberte viac súborov a priečinkov na odoslanie naraz
 
 PRISPÔSOBTE SI JU
-• 45 jazykov
+• 44 jazykov
 • Svetlá a tmavá téma
 • 8 farieb akcentu
 • Vlastný názov zariadenia
@@ -62,5 +62,5 @@ Zadarmo a s otvoreným kódom. Nainštalujte, pripojte sa k tej istej Wi-Fi a po
 ## What's new (500 max) — 308 chars
 
 ```
-Prvé vydanie! • Prenos súborov kompatibilný s LocalSend v2 • Rozhranie pre ovládač televízora • Dlaždica v rýchlom nastavení a asistent televízora • 45 jazykov, svetlá a tmavá téma, 8 farieb • Vstavaný správca súborov • Jednoduchý režim pre slabšie televízory • Zadarmo, otvorený kód, bez reklám a sledovania
+Prvé vydanie! • Prenos súborov kompatibilný s LocalSend v2 • Rozhranie pre ovládač televízora • Dlaždica v rýchlom nastavení a asistent televízora • 44 jazykov, svetlá a tmavá téma, 8 farieb • Vstavaný správca súborov • Jednoduchý režim pre slabšie televízory • Zadarmo, otvorený kód, bez reklám a sledovania
 ```

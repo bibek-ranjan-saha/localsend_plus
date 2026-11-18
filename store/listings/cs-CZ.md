@@ -44,7 +44,7 @@ VESTAVĚNÝ SPRÁVCE SOUBORŮ
 • Vyberte více souborů a složek k odeslání najednou
 
 PŘIZPŮSOBTE SI JI
-• 45 jazyků
+• 44 jazyků
 • Světlé a tmavé téma
 • 8 barevných akcentů
 • Vlastní název zařízení
@@ -62,5 +62,5 @@ Zdarma a s otevřeným kódem. Nainstalujte, připojte se ke stejné Wi-Fi a pos
 ## What's new (500 max) — 305 chars
 
 ```
-První vydání! • Přenos souborů kompatibilní s LocalSend v2 • Rozhraní pro ovladač televizoru • Dlaždice v rychlém nastavení a asistent televizoru • 45 jazyků, světlé a tmavé téma, 8 akcentů • Vestavěný správce souborů • Jednoduchý režim pro slabší televizory • Zdarma, otevřený kód, bez reklam a sledování
+První vydání! • Přenos souborů kompatibilní s LocalSend v2 • Rozhraní pro ovladač televizoru • Dlaždice v rychlém nastavení a asistent televizoru • 44 jazyků, světlé a tmavé téma, 8 akcentů • Vestavěný správce souborů • Jednoduchý režim pro slabší televizory • Zdarma, otevřený kód, bez reklam a sledování
 ```

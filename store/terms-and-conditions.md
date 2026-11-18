@@ -1,12 +1,12 @@
 # Terms & Conditions — LocalSend Plus
 
-**Last updated: 17 October 2026**
+**Last updated: 18 November 2026**
 
-These Terms & Conditions ("Terms") govern your use of the LocalSend Plus app ("the app"), developed and published by **[[DEVELOPER_NAME]]** ("we", "us"). By installing or using the app you agree to these Terms. If you do not agree, please uninstall the app.
+These Terms & Conditions ("Terms") govern your use of the LocalSend Plus app ("the app"), developed and published by **Bibek Ranjan Saha** ("we", "us"). By installing or using the app you agree to these Terms. If you do not agree, please uninstall the app.
 
 ## 1. What the app is
 
-LocalSend Plus is a free, open-source file sharing app for Android TV. It implements the open LocalSend v2 protocol and transfers files between devices on the same local network. There is no account, no subscription and no in-app purchase. LocalSend Plus is an independent app and is not affiliated with the original LocalSend project.
+LocalSend Plus is a free, open-source file sharing app for Android TV. It implements the open LocalSend v2 protocol and transfers files between devices on the same local network. It also includes an optional SFTP browser that connects to servers you choose. There is no account, no subscription and no in-app purchase. LocalSend Plus is an independent app and is not affiliated with the original LocalSend project.
 
 ## 2. Licence to use the app
 
@@ -30,7 +30,9 @@ You should only transfer files to devices whose owners have agreed to receive th
 
 ## 4. Local network and security
 
-Transfers happen directly between devices on your local network, using plain HTTP on port 53317 (the LocalSend protocol does not encrypt traffic in this app). Use the app on networks you trust. We are not responsible for data observed by other devices on a shared network, or for transfers intercepted on networks you do not control.
+LocalSend transfers happen directly between devices on your local network, using plain HTTP on port 53317 (the LocalSend protocol does not encrypt traffic in this app). Use the app on networks you trust. We are not responsible for data observed by other devices on a shared network, or for transfers intercepted on networks you do not control.
+
+The optional SFTP browser connects directly to a server whose address, credentials, and configuration you provide. We do not operate that server and are not responsible for its availability, security, data handling, or for files you choose to upload to or download from it. Use SFTP only with servers you are authorised to access.
 
 ## 5. No affiliation with the LocalSend project
 

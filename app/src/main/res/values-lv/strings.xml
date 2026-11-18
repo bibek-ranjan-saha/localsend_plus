@@ -274,7 +274,7 @@
     <string name="onboard_setup_title">Pielāgo savam</string>
     <string name="onboard_setup_body">Viss jau ir iekļauts. Izvēlies valodu un izskatu — tos var mainīt jebkurā laikā iestatījumos.</string>
     <string name="onboard_feature_transfer">Sūtīt un saņemt</string>
-    <string name="onboard_feature_languages">45 valodas</string>
+    <string name="onboard_feature_languages">44 valodas</string>
     <string name="onboard_feature_themes">Gaišs un tumšs</string>
     <string name="onboard_feature_private">Privāti un bezsaistē</string>
 </resources>

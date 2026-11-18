@@ -270,7 +270,7 @@
     <string name="onboard_setup_title">Faina túa</string>
     <string name="onboard_setup_body">Todo está incluído. Escolle o idioma e o aspecto — podes cambialos cando queiras en Axustes.</string>
     <string name="onboard_feature_transfer">Enviar e recibir</string>
-    <string name="onboard_feature_languages">45 idiomas</string>
+    <string name="onboard_feature_languages">44 idiomas</string>
     <string name="onboard_feature_themes">Claro e escuro</string>
     <string name="onboard_feature_private">Privado e sen conexión</string>
 </resources>

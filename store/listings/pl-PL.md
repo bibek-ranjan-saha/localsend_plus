@@ -44,7 +44,7 @@ WBUDOWANY MENEDŻER PLIKÓW
 • Zaznacz wiele plików i folderów, aby wysłać je naraz
 
 DOSTOSUJ DO SIEBIE
-• 45 języków
+• 44 języków
 • Jasny i ciemny motyw
 • 8 kolorów akcentu
 • Własna nazwa urządzenia
@@ -62,5 +62,5 @@ Darmowa i open source. Zainstaluj, połącz się z tą samą siecią Wi-Fi i wys
 ## What's new (500 max) — 285 chars
 
 ```
-Pierwsze wydanie! • Transfer plików zgodny z LocalSend v2 • Interfejs pod pilot TV • Kafelek szybkich ustawień i asystent TV • 45 języków, jasny i ciemny motyw, 8 kolorów • Wbudowany menedżer plików • Prosty tryb dla słabszych telewizorów • Darmowa, open source, bez reklam i śledzenia
+Pierwsze wydanie! • Transfer plików zgodny z LocalSend v2 • Interfejs pod pilot TV • Kafelek szybkich ustawień i asystent TV • 44 języków, jasny i ciemny motyw, 8 kolorów • Wbudowany menedżer plików • Prosty tryb dla słabszych telewizorów • Darmowa, open source, bez reklam i śledzenia
 ```
