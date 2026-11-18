@@ -54,6 +54,7 @@ import com.crazylabs.localsendplus.ui.components.TvFocusFrame
 import com.crazylabs.localsendplus.ui.components.iconForDeviceType
 import com.crazylabs.localsendplus.ui.components.rememberClickSound
 import com.crazylabs.localsendplus.ui.components.rememberFocusScale
+import com.crazylabs.localsendplus.ui.components.touchClickable
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import com.crazylabs.localsendplus.ui.theme.MotionTokens
 import java.io.File
@@ -96,12 +97,15 @@ internal fun NavTab(label: String, selected: Boolean, onClick: () -> Unit) {
             scaleY = scale
         },
     ) {
+        val activate = {
+            clickSound()
+            onClick()
+        }
         Surface(
-            onClick = {
-                clickSound()
-                onClick()
-            },
-            modifier = Modifier.onFocusChanged { focused = it.isFocused },
+            onClick = activate,
+            modifier = Modifier
+                .touchClickable(onClick = activate)
+                .onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(22.dp)),
             colors = ClickableSurfaceDefaults.colors(containerColor = bg, focusedContainerColor = bg),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.97f),
@@ -141,12 +145,15 @@ internal fun BottomNavBar(onFiles: () -> Unit, onSettings: () -> Unit) {
 private fun BottomNavItem(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
     val clickSound = rememberClickSound()
+    val activate = {
+        clickSound()
+        onClick()
+    }
     Surface(
-        onClick = {
-            clickSound()
-            onClick()
-        },
-        modifier = modifier.height(52.dp),
+        onClick = activate,
+        modifier = modifier
+            .height(52.dp)
+            .touchClickable(onClick = activate),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(14.dp)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = if (selected) colors.accent.copy(alpha = 0.18f) else Color.Transparent,

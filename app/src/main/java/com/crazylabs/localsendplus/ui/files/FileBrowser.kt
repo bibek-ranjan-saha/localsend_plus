@@ -71,6 +71,7 @@ import com.crazylabs.localsendplus.ui.components.TvCard
 import com.crazylabs.localsendplus.ui.components.TvFocusFrame
 import com.crazylabs.localsendplus.ui.components.rememberClickSound
 import com.crazylabs.localsendplus.ui.components.rememberFocusScale
+import com.crazylabs.localsendplus.ui.components.touchClickable
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -629,13 +630,15 @@ private fun BackRow(
                 scaleY = scale
             },
         ) {
+            val activate = {
+                clickSound()
+                onClick()
+            }
             Surface(
-                onClick = {
-                    clickSound()
-                    onClick()
-                },
+                onClick = activate,
                 modifier = Modifier
                     .height(40.dp)
+                    .touchClickable(enabled = gate, onClick = activate)
                     .focusProperties { canFocus = gate }
                     .onFocusChanged { focused = it.isFocused },
                 shape = ClickableSurfaceDefaults.shape(shape),
@@ -882,14 +885,16 @@ private fun FavoriteAction(
                 scaleY = scale
             },
     ) {
+        val activate = {
+            clickSound()
+            onToggle()
+        }
         Surface(
-            onClick = {
-                clickSound()
-                onToggle()
-            },
+            onClick = activate,
             modifier = Modifier
                 .width(48.dp)
                 .fillMaxHeight()
+                .touchClickable(enabled = canFocus, onClick = activate)
                 .focusProperties { this.canFocus = canFocus }
                 .onFocusChanged { focused = it.isFocused }
                 .semantics { contentDescription = description },

@@ -70,6 +70,7 @@ import com.crazylabs.localsendplus.ui.components.PopupMotion
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.components.TvCard
 import com.crazylabs.localsendplus.ui.components.TvProgressBar
+import com.crazylabs.localsendplus.ui.components.consumeTaps
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import com.jcraft.jsch.ChannelSftp
 import com.jcraft.jsch.JSchException
@@ -360,7 +361,9 @@ fun SftpScreen(
     }
 
     Box(
-        modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = scrimAlpha)),
+        // Block taps from reaching the file manager behind. No tap-outside
+        // dismiss here: a stray tap must not drop a session or a typed login.
+        modifier = Modifier.fillMaxSize().consumeTaps().background(Color.Black.copy(alpha = scrimAlpha)),
         contentAlignment = Alignment.Center,
     ) {
         PopupMotion(visible = popupVisible) {

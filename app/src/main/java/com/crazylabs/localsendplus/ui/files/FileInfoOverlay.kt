@@ -50,6 +50,7 @@ import com.crazylabs.localsendplus.data.model.formatBytes
 import com.crazylabs.localsendplus.ui.components.POPUP_EXIT_DURATION_MS
 import com.crazylabs.localsendplus.ui.components.PopupMotion
 import com.crazylabs.localsendplus.ui.components.TvButton
+import com.crazylabs.localsendplus.ui.components.consumeTaps
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import java.io.File
 import java.text.DateFormat
@@ -106,12 +107,15 @@ fun FileInfoOverlay(file: File, onDismiss: () -> Unit) {
     BackHandler(enabled = !closing) { closeWithAnimation() }
 
     Box(
-        modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = scrimAlpha)),
+        modifier = Modifier
+            .fillMaxSize()
+            .consumeTaps { closeWithAnimation() }
+            .background(Color.Black.copy(alpha = scrimAlpha)),
         contentAlignment = Alignment.Center,
     ) {
         PopupMotion(visible = popupVisible) {
             Surface(
-                modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth(0.94f),
+                modifier = Modifier.consumeTaps().widthIn(max = 760.dp).fillMaxWidth(0.94f),
                 shape = RoundedCornerShape(18.dp),
                 colors = SurfaceDefaults.colors(containerColor = colors.card),
             ) {

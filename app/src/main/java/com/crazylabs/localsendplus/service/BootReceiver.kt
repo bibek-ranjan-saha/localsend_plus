@@ -6,7 +6,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 
 /**
- * Starts the receive service after device boot — only if the user
+ * Starts the receive service after device boot â€” only if the user
  * previously had it enabled. Never auto-starts by default on first run.
  *
  * Uses SharedPreferences (not DataStore) to avoid coroutine overhead

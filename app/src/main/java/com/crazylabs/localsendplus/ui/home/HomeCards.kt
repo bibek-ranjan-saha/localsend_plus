@@ -68,6 +68,7 @@ import com.crazylabs.localsendplus.ui.components.rememberClickSound
 import com.crazylabs.localsendplus.ui.components.rememberFocusScale
 import com.crazylabs.localsendplus.ui.components.rememberIdleWave
 import com.crazylabs.localsendplus.ui.components.transferBarProgress
+import com.crazylabs.localsendplus.ui.components.touchClickable
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import com.crazylabs.localsendplus.ui.theme.MotionTokens
 import com.crazylabs.localsendplus.util.NetworkMonitor
@@ -181,15 +182,17 @@ internal fun SendCard(
             scaleY = scale
         },
     ) {
+        val activate = {
+            clickSound()
+            onClick()
+        }
         Surface(
-            onClick = {
-                clickSound()
-                onClick()
-            },
+            onClick = activate,
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight()
                 .heightIn(min = HeroMinHeight)
+                .touchClickable(onClick = activate)
                 .focusRequester(focusRequester)
                 .onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(shape),

@@ -77,6 +77,7 @@ import com.crazylabs.localsendplus.ui.components.ScreenScaffold
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.components.PopupMotion
 import com.crazylabs.localsendplus.ui.components.POPUP_EXIT_DURATION_MS
+import com.crazylabs.localsendplus.ui.components.consumeTaps
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -1164,12 +1165,17 @@ fun DialogOverlay(
     if (onDismiss != null) BackHandler(enabled = !closing) { closeWithAnimation(onDismiss) }
 
     Box(
-        modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = scrimAlpha)),
+        modifier = Modifier
+            .fillMaxSize()
+            // Swallow taps so they never reach the page behind; a tap on the
+            // scrim itself dismisses, like any phone dialog.
+            .consumeTaps { onDismiss?.let { closeWithAnimation(it) } }
+            .background(Color.Black.copy(alpha = scrimAlpha)),
         contentAlignment = Alignment.Center,
     ) {
         PopupMotion(visible = popupVisible) {
             Surface(
-                modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(0.95f),
+                modifier = Modifier.consumeTaps().widthIn(max = 520.dp).fillMaxWidth(0.95f),
                 shape = RoundedCornerShape(16.dp),
                 colors = SurfaceDefaults.colors(containerColor = colors.card),
             ) {

@@ -125,7 +125,7 @@ internal const val FocusScale = MotionTokens.FocusScale
 @Composable
 internal fun rememberFocusScale(focused: Boolean): Float =
     animateFloatAsState(
-        targetValue = if (focused) FocusScale else 1f,
+        targetValue = if (focused && showFocusIndication()) FocusScale else 1f,
         animationSpec = if (AppTheme.simpleUi) snap() else spring(
             dampingRatio = MotionTokens.FocusDampingRatio,
             stiffness = MotionTokens.FocusStiffness,
@@ -204,7 +204,7 @@ fun TvFocusFrame(
     content: @Composable () -> Unit,
 ) {
     val animatedRing by animateColorAsState(
-        targetValue = if (focused && ringEnabled) ringColor else Color.Transparent,
+        targetValue = if (focused && ringEnabled && showFocusIndication()) ringColor else Color.Transparent,
         animationSpec = if (AppTheme.simpleUi) snap() else tween(MotionTokens.ControlColorDurationMs, easing = FastOutSlowInEasing),
         label = "focusRing",
     )
@@ -256,6 +256,10 @@ fun TvCard(
         label = "cardTint",
     )
     val scale = rememberFocusScale(focused)
+    val activate = {
+        clickSound()
+        onClick()
+    }
     TvFocusFrame(
         focused = focused,
         cornerRadius = cornerRadius,
@@ -267,12 +271,10 @@ fun TvCard(
         },
     ) {
         Surface(
-            onClick = {
-                clickSound()
-                onClick()
-            },
+            onClick = activate,
             modifier = Modifier
                 .fillMaxWidth()
+                .touchClickable(enabled = focusable && gate, onClick = activate)
                 .focusProperties { canFocus = focusable && gate }
                 .onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(cornerRadius)),
@@ -369,6 +371,10 @@ fun TvButton(
     // padding around them leaves room, and a button that animates differently
     // from its neighbours is exactly what makes focus feel inconsistent.
     val scale = rememberFocusScale(focused)
+    val activate = {
+        clickSound()
+        onClick()
+    }
     TvFocusFrame(
         focused = focused,
         cornerRadius = cornerRadius,
@@ -383,12 +389,10 @@ fun TvButton(
         },
     ) {
         Surface(
-            onClick = {
-                clickSound()
-                onClick()
-            },
+            onClick = activate,
             modifier = Modifier
                 .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
+                .touchClickable(enabled = focusable && gate, onClick = activate)
                 .focusProperties { canFocus = focusable && gate }
                 .onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(cornerRadius)),
@@ -453,6 +457,10 @@ fun TvToggleRow(
         label = "rowTint",
     )
     val scale = rememberFocusScale(focused && enabled)
+    val activate = {
+        clickSound()
+        if (enabled) onCheckedChange(!checked)
+    }
     TvFocusFrame(
         focused = focused && enabled,
         cornerRadius = cornerRadius,
@@ -463,13 +471,11 @@ fun TvToggleRow(
         },
     ) {
         Surface(
-            onClick = {
-                clickSound()
-                if (enabled) onCheckedChange(!checked)
-            },
+            onClick = activate,
             enabled = enabled,
             modifier = Modifier
                 .fillMaxWidth()
+                .touchClickable(enabled = enabled && focusable && gate, onClick = activate)
                 .focusProperties { canFocus = focusable && gate }
                 .onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(cornerRadius)),
@@ -576,6 +582,10 @@ fun AccentSwatch(
         label = "swatchRing",
     )
 
+    val activate = {
+        clickSound()
+        onClick()
+    }
     Box(
         modifier = modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
@@ -584,11 +594,9 @@ fun AccentSwatch(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            onClick = {
-                clickSound()
-                onClick()
-            },
+            onClick = activate,
             modifier = Modifier
+                .touchClickable(enabled = focusable && gate, onClick = activate)
                 .focusProperties { canFocus = focusable && gate }
                 .onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(shape),

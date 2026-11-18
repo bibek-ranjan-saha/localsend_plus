@@ -97,6 +97,8 @@ import com.crazylabs.localsendplus.data.model.formatBytes
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.components.TvFocusFrame
 import com.crazylabs.localsendplus.ui.components.playerTouchGestures
+import com.crazylabs.localsendplus.ui.components.touchClickable
+import com.crazylabs.localsendplus.ui.components.consumeTaps
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import com.crazylabs.localsendplus.ui.theme.MotionTokens
 import java.io.Closeable
@@ -158,7 +160,9 @@ fun MediaPlayerScreen(
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    // consumeTaps: the picture viewer has no gesture layer of its own, and taps
+    // on it must not fall through to the file list underneath.
+    Box(Modifier.fillMaxSize().consumeTaps().background(Color.Black)) {
         when (mediaKind(file)) {
             MediaKind.VIDEO -> VideoPlayer(
                 file = file,
@@ -1025,6 +1029,7 @@ private fun PlayerIconButton(
             onClick = onClick,
             modifier = Modifier
                 .size(size)
+                .touchClickable(onClick = onClick)
                 .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                 .onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(CircleShape),

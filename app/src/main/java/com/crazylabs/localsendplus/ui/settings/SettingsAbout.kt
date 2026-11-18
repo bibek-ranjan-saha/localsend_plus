@@ -54,6 +54,7 @@ import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.components.TvFocusFrame
 import com.crazylabs.localsendplus.ui.components.rememberClickSound
 import com.crazylabs.localsendplus.ui.components.rememberFocusScale
+import com.crazylabs.localsendplus.ui.components.touchClickable
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 
 /** Which legal/help page an overlay is showing. */
@@ -92,13 +93,15 @@ internal fun NavRow(
             scaleY = scale
         },
     ) {
+        val activate = {
+            clickSound()
+            onClick()
+        }
         Surface(
-            onClick = {
-                clickSound()
-                onClick()
-            },
+            onClick = activate,
             modifier = Modifier
                 .fillMaxWidth()
+                .touchClickable(enabled = gate, onClick = activate)
                 .focusProperties { canFocus = gate }
                 .onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(cornerRadius)),
