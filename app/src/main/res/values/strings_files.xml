@@ -56,4 +56,10 @@
     <string name="fm_undo_hint">Restore from the recycle bin</string>
     <string name="fm_folder_subtitle">Folder · %1$s</string>
     <string name="fm_file_subtitle">%1$s · %2$s</string>
+    <!-- Transfer performance settings -->
+    <string name="settings_trusted_network">Trusted network (skip verification)</string>
+    <string name="settings_trusted_network_desc">Don\u2019t re-read received files to check them against the sender\u2019s checksum. Faster on low-end TVs; use only on a network you trust.</string>
+    <string name="settings_trusted_network_on">Checksums are not verified. A file damaged in transit won\u2019t be detected.</string>
+    <string name="settings_shared_copy">Copy received media to shared folders</string>
+    <string name="settings_shared_copy_desc">Makes a second copy in Movies, Music, Pictures or Downloads so other apps can open it. Turn off to save time and storage \u2014 the built-in player works without it. Not needed when the receive folder is already shared.</string>
 </resources>

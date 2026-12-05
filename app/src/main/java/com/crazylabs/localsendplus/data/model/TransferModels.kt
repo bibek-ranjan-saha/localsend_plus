@@ -44,6 +44,9 @@ data class TransferSession(
     val status: TransferStatus = TransferStatus.PENDING,
     val stage: TransferStage = TransferStage.TRANSFERRING,
     val stageProgress: Float = 0f,
+    /** Bytes done / total for the post-transfer stage (verify, save copy). */
+    val stageBytesDone: Long = 0L,
+    val stageBytesTotal: Long = 0L,
     val speedBytesPerSecond: Long = 0L,
 ) {
     val totalBytes: Long get() = files.values.sumOf { it.totalBytes }

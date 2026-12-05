@@ -1,5 +1,8 @@
 package com.crazylabs.localsendplus.ui.settings
 
+import com.crazylabs.localsendplus.core.LocalSendCore
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -141,6 +144,33 @@ internal fun SettingsOptionsList(
                     description = stringResource(R.string.settings_simple_ui_desc),
                     checked = theme.simpleUi,
                     onCheckedChange = { ThemeController.setSimpleUi(context, it) },
+                )
+            }
+            item {
+                var trusted by remember { mutableStateOf(LocalSendCore.settings.skipVerification) }
+                TvToggleRow(
+                    label = stringResource(R.string.settings_trusted_network),
+                    description = stringResource(
+                        if (trusted) R.string.settings_trusted_network_on else R.string.settings_trusted_network_desc,
+                    ),
+                    descriptionColor = if (trusted) colors.warning else colors.textMuted,
+                    checked = trusted,
+                    onCheckedChange = {
+                        trusted = it
+                        LocalSendCore.settings.skipVerification = it
+                    },
+                )
+            }
+            item {
+                var sharedCopy by remember { mutableStateOf(LocalSendCore.settings.publishSharedCopy) }
+                TvToggleRow(
+                    label = stringResource(R.string.settings_shared_copy),
+                    description = stringResource(R.string.settings_shared_copy_desc),
+                    checked = sharedCopy,
+                    onCheckedChange = {
+                        sharedCopy = it
+                        LocalSendCore.settings.publishSharedCopy = it
+                    },
                 )
             }
             item { SectionHeader(stringResource(R.string.settings_device_section)) }

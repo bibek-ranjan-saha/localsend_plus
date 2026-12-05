@@ -76,6 +76,15 @@ fun TransferProgressLine(session: TransferSession, compact: Boolean = false) {
         TransferStage.VERIFYING -> stringResource(R.string.transfer_stage_verifying)
         TransferStage.PUBLISHING -> stringResource(R.string.transfer_stage_publishing)
         TransferStage.WAITING_FOR_RECEIVER -> stringResource(R.string.transfer_stage_waiting)
+    }.let { base ->
+        // Show bytes for the post-transfer steps: on a multi-GB file on slow
+        // TV storage the whole-number percent can sit at 0% for a while,
+        // while the byte count visibly keeps moving.
+        val showBytes = (session.stage == TransferStage.VERIFYING || session.stage == TransferStage.PUBLISHING) &&
+            session.stageBytesTotal > 0L
+        if (showBytes) {
+            "$base  ${formatBytes(session.stageBytesDone)} / ${formatBytes(session.stageBytesTotal)}"
+        } else base
     }
     val percent = when (session.stage) {
         TransferStage.TRANSFERRING -> session.progressPercent

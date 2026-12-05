@@ -53,6 +53,8 @@ interface LocalSendServerHandler {
     fun onUploadIncomplete(sessionId: String, fileId: String, received: Long, total: Long, localPath: String?)
     fun onUploadFailed(sessionId: String, fileId: String, error: String, recoverablePath: String?)
     fun onSessionCancelled(sessionId: String)
+    /** False on a trusted network: the sender's checksum is not re-checked. */
+    fun shouldVerifyChecksum(): Boolean = true
 }
 
 /**
@@ -79,7 +81,7 @@ class LocalSendHttpServer(
 ) {
     companion object {
         private const val TAG = "LocalSendHttpServer"
-        private const val CHUNK_SIZE = 64 * 1024
+        private const val CHUNK_SIZE = 256 * 1024
         private const val MAX_HEAD_BYTES = 64 * 1024
         private const val CRLFCRLF = 0x0D0A0D0A
     }
@@ -321,10 +323,11 @@ class LocalSendHttpServer(
             val destination = moveToUniqueDestination(tmp, dir, safeName)
                 ?: error("Could not finalize uploaded file")
             finalFile = destination
-            if (!metadata.sha256.isNullOrEmpty()) {
+            val needsVerification = !metadata.sha256.isNullOrEmpty() && handler.shouldVerifyChecksum()
+            if (needsVerification) {
                 handler.onUploadStage(sessionId, TransferStage.VERIFYING)
             }
-            val verified = metadata.sha256.isNullOrEmpty() || verifySha256(
+            val verified = !needsVerification || verifySha256(
                 destination,
                 metadata.sha256,
                 shouldCancel = { sessionId in cancelledSessions },
@@ -611,7 +614,8 @@ class LocalSendHttpServer(
         var lastReport = System.currentTimeMillis()
         onProgress(0L, total)
         file.inputStream().use { ins ->
-            val buf = ByteArray(64 * 1024)
+            // Large reads: far fewer syscalls on slow TV flash than 64 KB.
+            val buf = ByteArray(1024 * 1024)
             var n: Int
             while (ins.read(buf).also { n = it } != -1) {
                 if (shouldCancel()) throw java.io.InterruptedIOException("Transfer cancelled")

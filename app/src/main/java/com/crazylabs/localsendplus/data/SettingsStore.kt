@@ -67,6 +67,23 @@ class SettingsStore(private val appContext: Context) {
         get() = prefs.getBoolean(KEY_RECEIVE_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_RECEIVE_ENABLED, value).apply()
 
+    /**
+     * Trusted network: skip the SHA-256 check some senders request. Saves a
+     * full re-read of every file, which is slow on low-end TV storage.
+     */
+    var skipVerification: Boolean
+        get() = prefs.getBoolean(KEY_SKIP_VERIFICATION, false)
+        set(value) = prefs.edit().putBoolean(KEY_SKIP_VERIFICATION, value).apply()
+
+    /**
+     * When files land in the app's private folder, also copy them into the
+     * shared Movies/Music/Pictures/Downloads so other apps can open them.
+     * Turning it off avoids a second full copy (time and storage).
+     */
+    var publishSharedCopy: Boolean
+        get() = prefs.getBoolean(KEY_PUBLISH_SHARED_COPY, true)
+        set(value) = prefs.edit().putBoolean(KEY_PUBLISH_SHARED_COPY, value).apply()
+
     var notifyIncoming: Boolean
         get() = prefs.getBoolean(KEY_NOTIFY_INCOMING, true)
         set(value) = prefs.edit().putBoolean(KEY_NOTIFY_INCOMING, value).apply()
@@ -140,6 +157,8 @@ class SettingsStore(private val appContext: Context) {
         private const val KEY_FINGERPRINT = "fingerprint"
         private const val KEY_DEVICE_NAME = "device_name"
         private const val KEY_AUTO_ACCEPT = "auto_accept"
+        private const val KEY_SKIP_VERIFICATION = "skip_verification"
+        private const val KEY_PUBLISH_SHARED_COPY = "publish_shared_copy"
         private const val KEY_START_ON_BOOT = "start_on_boot"
         private const val KEY_RECEIVE_ENABLED = "receive_enabled"
         private const val KEY_NOTIFY_INCOMING = "notify_incoming"

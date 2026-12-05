@@ -181,17 +181,24 @@ class ReceiveManager(
         }
         if (!sessions.containsKey(sessionId)) return
         var sharedCopySaved = true
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            updateStage(sessionId, TransferStage.PUBLISHING, 0f)
+        val received = File(localPath)
+        // A second full copy is only needed when the file sits in the app's
+        // private folder, other apps should see it, and the OS has scoped
+        // storage. A file already in shared storage just needs indexing.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            isInAppPrivateStorage(received) && settings.publishSharedCopy
+        ) {
+            val size = received.length()
+            updateStage(sessionId, TransferStage.PUBLISHING, 0f, 0L, size)
             sharedCopySaved = publishToSharedMedia(
-                File(localPath), fileBeforeSave.fileType, fileBeforeSave.fileName,
+                received, fileBeforeSave.fileType, fileBeforeSave.fileName,
                 shouldCancel = { !sessions.containsKey(sessionId) },
             ) { copied, total ->
                 updateStage(sessionId, TransferStage.PUBLISHING,
-                    if (total > 0L) copied.toFloat() / total else 1f)
+                    if (total > 0L) copied.toFloat() / total else 1f, copied, total)
             }
-        } else {
-            // Legacy versions need the media scanner to expose the saved item.
+        } else if (!isInAppPrivateStorage(received)) {
+            // Shared storage: let gallery/player apps index it in place.
             MediaScannerConnection.scanFile(context, arrayOf(localPath), null, null)
         }
         updateFile(sessionId, fileId) {
@@ -218,7 +225,25 @@ class ReceiveManager(
             sessionId,
             TransferStage.VERIFYING,
             if (totalBytes > 0) (checkedBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else 1f,
+            checkedBytes,
+            totalBytes,
         )
+    }
+
+    override fun shouldVerifyChecksum(): Boolean = !settings.skipVerification
+
+    /** True for the app-specific folders other apps can't read (Android/data/<pkg>, internal). */
+    private fun isInAppPrivateStorage(file: File): Boolean {
+        val path = runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
+        val privateRoots = buildList {
+            add(context.filesDir)
+            add(context.cacheDir)
+            context.getExternalFilesDirs(null).filterNotNull().forEach { add(it.parentFile ?: it) }
+        }
+        return privateRoots.any { root ->
+            val rootPath = runCatching { root.canonicalPath }.getOrDefault(root.absolutePath)
+            path == rootPath || path.startsWith(rootPath + File.separator)
+        }
     }
 
     override fun onUploadIncomplete(
@@ -348,9 +373,20 @@ class ReceiveManager(
         finishSession(session, result)
     }
 
-    private fun updateStage(sessionId: String, stage: TransferStage, progress: Float) {
+    private fun updateStage(
+        sessionId: String,
+        stage: TransferStage,
+        progress: Float,
+        bytesDone: Long = 0L,
+        bytesTotal: Long = 0L,
+    ) {
         val session = sessions[sessionId] ?: return
-        sessions[sessionId] = session.copy(stage = stage, stageProgress = progress.coerceIn(0f, 1f))
+        sessions[sessionId] = session.copy(
+            stage = stage,
+            stageProgress = progress.coerceIn(0f, 1f),
+            stageBytesDone = bytesDone,
+            stageBytesTotal = bytesTotal,
+        )
         publish()
     }
 
@@ -385,12 +421,15 @@ class ReceiveManager(
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val resolver = context.contentResolver
+        val total = source.length()
         var uri: Uri? = null
         return try {
             uri = resolver.insert(collection, values) ?: return false
             resolver.openOutputStream(uri, "w")?.use { output ->
                 source.inputStream().use { input ->
-                    val buffer = ByteArray(64 * 1024)
+                    // MediaStore writes go through FUSE on Android 11+; each
+                    // write is a round trip, so big chunks are much faster.
+                    val buffer = ByteArray(1024 * 1024)
                     var copied = 0L
                     var lastReport = System.currentTimeMillis()
                     var count: Int
@@ -399,12 +438,12 @@ class ReceiveManager(
                         output.write(buffer, 0, count)
                         copied += count
                         val now = System.currentTimeMillis()
-                        if (now - lastReport >= 200L || copied == source.length()) {
-                            onProgress(copied, source.length())
+                        if (now - lastReport >= 200L) {
+                            onProgress(copied, total)
                             lastReport = now
                         }
                     }
-                    onProgress(copied, source.length())
+                    onProgress(copied, total)
                 }
             } ?: error("Could not open shared media destination")
             if (shouldCancel()) error("Transfer cancelled")
