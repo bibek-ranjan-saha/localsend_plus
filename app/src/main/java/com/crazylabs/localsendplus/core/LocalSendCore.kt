@@ -46,6 +46,8 @@ object LocalSendCore {
         private set
     lateinit var server: LocalSendHttpServer
         private set
+    lateinit var connectCodes: com.crazylabs.localsendplus.data.connect.ConnectCodeService
+        private set
 
     val isReady: Boolean get() = initialized.get()
 
@@ -61,6 +63,7 @@ object LocalSendCore {
         send = SendManager(settings, client)
         discovery = DiscoveryManager(moshi, { settings.deviceInfo() }, app)
         server = LocalSendHttpServer(moshi, receive)
+        connectCodes = com.crazylabs.localsendplus.data.connect.ConnectCodeService(settings, client)
     }
 
     /** Begin listening for incoming transfers and announcing our presence. */

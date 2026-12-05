@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- File manager redesign -->
+    <string name="fm_places">Places</string>
+    <string name="fm_library">Browse by type</string>
+    <string name="fm_tools">Tools</string>
+    <string name="fm_more">More</string>
+    <string name="fm_sort_name">Name</string>
+    <string name="fm_sort_date">Newest</string>
+    <string name="fm_sort_size">Largest</string>
+    <string name="fm_sort_label">Sort: %1$s</string>
+    <string name="fm_sort_title">Sort by</string>
+    <string name="fm_new_folder">New folder</string>
+    <string name="fm_folder_name">Folder name</string>
+    <string name="fm_rename">Rename</string>
+    <string name="fm_new_name">New name</string>
+    <string name="fm_create">Create</string>
+    <string name="fm_save">Save</string>
+    <string name="fm_name_invalid">Names can’t be empty or contain / \\ : * ? \" &lt; &gt; |</string>
+    <string name="fm_name_exists">Something with that name already exists here.</string>
+    <string name="fm_folder_created">Folder created</string>
+    <string name="fm_renamed">Renamed</string>
+    <string name="fm_selected">%1$d selected</string>
+    <string name="fm_select_all">Select all</string>
+    <string name="fm_select_hint">Tap items to select them. Long-press any item to start selecting.</string>
+    <string name="fm_send">Send</string>
+    <string name="fm_favorite">Favorite</string>
+    <string name="fm_unfavorite">Unfavorite</string>
+    <string name="fm_open">Open</string>
+    <string name="fm_close">Close</string>
+    <plurals name="fm_clipboard_copy">
+        <item quantity="one">%1$d item to copy</item>
+        <item quantity="other">%1$d items to copy</item>
+    </plurals>
+    <plurals name="fm_clipboard_move">
+        <item quantity="one">%1$d item to move</item>
+        <item quantity="other">%1$d items to move</item>
+    </plurals>
+    <string name="fm_clipboard_hint">Open the destination folder, then paste.</string>
+    <string name="fm_pasted_copy">Copied</string>
+    <string name="fm_pasted_move">Moved</string>
+    <string name="fm_paste_into_itself">A folder can’t be copied into itself.</string>
+    <plurals name="fm_results">
+        <item quantity="one">%1$d result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
+    <string name="fm_searching_in">in %1$s</string>
+    <string name="fm_everywhere">Search everywhere</string>
+    <string name="fm_this_folder">This folder only</string>
+    <string name="fm_items_selected_delete_title">Move to recycle bin?</string>
+    <string name="fm_items_selected_delete">%1$d item(s) will be moved to the recycle bin. You can restore them later.</string>
+    <string name="fm_undo_hint">Restore from the recycle bin</string>
+    <string name="fm_folder_subtitle">Folder · %1$s</string>
+    <string name="fm_file_subtitle">%1$s · %2$s</string>
+</resources>

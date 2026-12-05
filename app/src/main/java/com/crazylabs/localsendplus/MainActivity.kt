@@ -56,6 +56,7 @@ import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.components.AnimatedPopupDialog
 import com.crazylabs.localsendplus.ui.components.POPUP_EXIT_DURATION_MS
 import com.crazylabs.localsendplus.ui.components.TransferResultPopup
+import com.crazylabs.localsendplus.ui.connect.ConnectCodeScreen
 import com.crazylabs.localsendplus.ui.files.FileManagerScreen
 import com.crazylabs.localsendplus.ui.files.StorageAccess
 import com.crazylabs.localsendplus.ui.home.HomeScreen
@@ -99,6 +100,7 @@ class MainActivity : AppCompatActivity() {
         SETTINGS(1),
         FILES(1),
         SEND(1),
+        CONNECT(1),
     }
 
     // Permission launcher for API 33+ POST_NOTIFICATIONS
@@ -125,6 +127,12 @@ class MainActivity : AppCompatActivity() {
 
     /** Fingerprint of a device to preselect when the send flow opens. */
     private val sendTargetId = mutableStateOf<String?>(null)
+
+    /** A device resolved from a share code, handed to the send flow. */
+    private val sendTargetPeer = mutableStateOf<com.crazylabs.localsendplus.data.model.Peer?>(null)
+
+    /** Files picked in the File Manager that the send flow should start with. */
+    private val sendInitialFiles = mutableStateOf<List<String>>(emptyList())
 
     /** True when the file manager should open directly in the received folder. */
     private val filesStartReceived = mutableStateOf(false)
@@ -449,10 +457,15 @@ class MainActivity : AppCompatActivity() {
                                 onNavigateToSettings = { open(Screen.SETTINGS) },
                                 onNavigateToSend = {
                                     sendTargetId.value = null
+                                    sendTargetPeer.value = null
+                                    sendInitialFiles.value = emptyList()
                                     open(Screen.SEND)
                                 },
+                                onConnectWithCode = { open(Screen.CONNECT) },
                                 onSendToDevice = { peerId ->
                                     sendTargetId.value = peerId
+                                    sendTargetPeer.value = null
+                                    sendInitialFiles.value = emptyList()
                                     open(Screen.SEND)
                                 },
                             )
@@ -466,13 +479,33 @@ class MainActivity : AppCompatActivity() {
                                 startInReceived = filesStartReceived.value,
                                 openReceivedSignal = fileReceivedSignal.intValue,
                                 onReceivedSignalHandled = { fileReceivedSignal.intValue = 0 },
+                                onSendFiles = { files ->
+                                    sendTargetId.value = null
+                                    sendTargetPeer.value = null
+                                    sendInitialFiles.value = files.map { it.absolutePath }
+                                    open(Screen.SEND)
+                                },
                             )
                             Screen.SEND -> SendScreen(
                                 onBack = {
                                     back()
                                     sendTargetId.value = null
+                                    sendTargetPeer.value = null
+                                    sendInitialFiles.value = emptyList()
                                 },
                                 initialPeerId = sendTargetId.value,
+                                initialPeer = sendTargetPeer.value,
+                                initialFiles = sendInitialFiles.value,
+                            )
+                            Screen.CONNECT -> ConnectCodeScreen(
+                                onBack = { back() },
+                                onPeerResolved = { peer ->
+                                    sendTargetId.value = null
+                                    sendTargetPeer.value = peer
+                                    // Replace the code screen so Back from Send returns Home.
+                                    backStack.removeAt(backStack.lastIndex)
+                                    open(Screen.SEND)
+                                },
                             )
                         }
                     }
@@ -552,6 +585,8 @@ class MainActivity : AppCompatActivity() {
         if (intent.requestsFileManager()) fileNavSignal.value++
         if (intent.requestsSend()) {
             sendTargetId.value = null
+            sendTargetPeer.value = null
+            sendInitialFiles.value = emptyList()
             sendNavSignal.value++
         }
     }

@@ -27,13 +27,21 @@ import androidx.compose.ui.platform.LocalInputModeManager
 @Composable
 fun Modifier.touchClickable(
     enabled: Boolean = true,
+    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ): Modifier {
     val currentOnClick by rememberUpdatedState(onClick)
+    val currentOnLongClick by rememberUpdatedState(onLongClick)
     val active = enabled && LocalControlsFocusable.current
     if (!active) return this
-    return pointerInput(Unit) {
-        detectTapGestures { currentOnClick() }
+    val hasLongClick = onLongClick != null
+    return pointerInput(hasLongClick) {
+        detectTapGestures(
+            onLongPress = if (hasLongClick) {
+                { currentOnLongClick?.invoke() }
+            } else null,
+            onTap = { currentOnClick() },
+        )
     }
 }
 

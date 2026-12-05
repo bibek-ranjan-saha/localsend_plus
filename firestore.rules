@@ -1,0 +1,44 @@
+rules_version = '2';
+
+// LocalSend Plus — share codes.
+//
+// A share code document only holds what another device needs to open a direct
+// connection: alias, fingerprint, port and IP addresses. Files never pass
+// through Firebase. Documents live for 10 minutes; also add a TTL policy on
+// connect_codes.expiresAt in the console so leftovers are purged.
+//
+// Deploy with:  firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /connect_codes/{code} {
+      // Anyone signed in (anonymously) can look up ONE code they already know.
+      // Listing the collection is never allowed, so codes can't be enumerated.
+      allow get: if request.auth != null
+                 && (resource == null || resource.data.expiresAt > request.time);
+      allow list: if false;
+
+      // Create only: an existing (possibly someone else's) code can't be
+      // overwritten, and the record must have exactly the expected shape.
+      allow create: if request.auth != null
+                    && code.matches('^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$')
+                    && request.resource.data.owner == request.auth.uid
+                    && request.resource.data.keys().hasOnly([
+                         'owner', 'alias', 'fingerprint', 'deviceType', 'deviceModel',
+                         'port', 'protocol', 'addresses', 'createdAt', 'expiresAt'])
+                    && request.resource.data.alias is string
+                    && request.resource.data.alias.size() <= 64
+                    && request.resource.data.fingerprint is string
+                    && request.resource.data.fingerprint.size() <= 128
+                    && request.resource.data.port is int
+                    && request.resource.data.addresses is list
+                    && request.resource.data.addresses.size() <= 8
+                    && request.resource.data.expiresAt is timestamp
+                    && request.resource.data.expiresAt <= request.time + duration.value(11, 'm');
+
+      // Only the device that created a code may delete it.
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+      allow update: if false;
+    }
+  }
+}

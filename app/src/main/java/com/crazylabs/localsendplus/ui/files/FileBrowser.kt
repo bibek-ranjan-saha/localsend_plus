@@ -184,16 +184,18 @@ class FileBrowserState(val root: File) {
 @Composable
 fun rememberFileBrowserState(root: File): FileBrowserState = remember(root) { FileBrowserState(root) }
 
+/** How a listing is ordered. Folders always come first. */
+enum class SortOrder { NAME, DATE, SIZE }
+
 /**
- * A remote-friendly directory list with a breadcrumb trail.
+ * A remote- and touch-friendly directory list with a breadcrumb trail.
  *
- * Behaviour mirrors a TV file manager: folders open in place, Back goes up one
- * level (the owning screen wires that up), and files either open or get toggled
- * into a multi-selection. The first row always receives focus so the D-pad is
- * usable the moment the list appears.
+ * - Tap / OK on a folder opens it; on a file opens it ([onOpenFile]).
+ * - In selection mode ([allowMultiSelect]) a tap toggles the item instead.
+ * - Long-press (touch, or holding OK on a remote) calls [onLongPress], which
+ *   the File Manager uses to start a selection with that item.
  *
- * [rootLabel] names the topmost crumb, so the trail reads "Storage / Movies /
- * Action" instead of exposing a raw path.
+ * The first row receives focus so the D-pad is usable the moment it appears.
  */
 @Composable
 fun FileBrowser(
@@ -202,19 +204,25 @@ fun FileBrowser(
     modifier: Modifier = Modifier,
     labels: Map<String, String> = emptyMap(),
     allowMultiSelect: Boolean = false,
+    /** In selection mode, folders toggle too (File Manager) instead of opening (Send). */
+    selectFolders: Boolean = false,
     selectedPaths: Set<String> = emptySet(),
     onToggleSelect: (File) -> Unit = {},
     onOpenFile: (File) -> Unit = {},
+    onLongPress: ((File) -> Unit)? = null,
     query: String = "",
     searchFromRoot: Boolean = false,
     filter: FileFilter = FileFilter.ALL,
+    sortOrder: SortOrder = SortOrder.NAME,
     favoritePaths: Set<String> = emptySet(),
-    onToggleFavorite: (File) -> Unit = {},
+    @Suppress("UNUSED_PARAMETER") onToggleFavorite: (File) -> Unit = {},
     onResultsChanged: (Int) -> Unit = {},
     /** False while a permission prompt should own the initial focus. */
     autoFocus: Boolean = true,
     /** Files in the current listing, for "Select all" style actions. */
     onVisibleFilesChanged: (List<File>) -> Unit = {},
+    /** Every entry (files and folders) in the current listing. */
+    onVisibleEntriesChanged: (List<File>) -> Unit = {},
 ) {
     val dir = state.currentDir
     val version = state.version
@@ -222,11 +230,13 @@ fun FileBrowser(
     var searching by remember { mutableStateOf(false) }
     var accessRestricted by remember(dir) { mutableStateOf(false) }
     val reportVisibleFiles by rememberUpdatedState(onVisibleFilesChanged)
-    LaunchedEffect(dir, version, query, filter, favoritePaths) {
+    val reportVisibleEntries by rememberUpdatedState(onVisibleEntriesChanged)
+    val reportResults by rememberUpdatedState(onResultsChanged)
+    val isSearch = query.isNotBlank() || filter != FileFilter.ALL
+    LaunchedEffect(dir, version, query, filter, favoritePaths, sortOrder) {
         val term = query.trim()
         searching = term.isNotEmpty() || filter != FileFilter.ALL
         accessRestricted = false
-        entries = emptyList()
         if (term.isNotEmpty()) delay(250)
         val result = withContext(Dispatchers.IO) {
             findEntries(
@@ -237,12 +247,14 @@ fun FileBrowser(
                 query = term,
                 filter = filter,
                 favoritePaths = favoritePaths,
+                sortOrder = sortOrder,
             )
         }
         entries = result.entries
         accessRestricted = result.accessRestricted
-        onResultsChanged(entries.size)
+        reportResults(entries.size)
         reportVisibleFiles(entries.filterNot { it.isDirectory }.map { it.file })
+        reportVisibleEntries(entries.map { it.file })
         searching = false
     }
 
@@ -251,19 +263,26 @@ fun FileBrowser(
     LaunchedEffect(dir, autoFocus) {
         if (autoFocus) runCatching { firstFocus.requestFocus() }
     }
+    // A new folder or a new search starts at the top, not mid-scroll.
+    LaunchedEffect(dir, query, filter, sortOrder) {
+        runCatching { listState.scrollToItem(0) }
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        BreadcrumbBar(state = state, labels = labels)
-
-        Spacer(Modifier.size(12.dp))
+        // Breadcrumbs describe a folder; a search or a type filter spans many,
+        // so the trail would only mislead there.
+        if (!isSearch) {
+            BreadcrumbBar(state = state, labels = labels)
+            Spacer(Modifier.size(4.dp))
+        }
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
             // Leave room for the outside focus frame and focused scale at both
             // edges of the scroll viewport so the highlight cannot be clipped.
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (accessRestricted && entries.isNotEmpty()) {
                 item(key = "__access_warning__") {
@@ -275,7 +294,7 @@ fun FileBrowser(
                     )
                 }
             }
-            if (state.canGoUp) {
+            if (state.canGoUp && !isSearch) {
                 val parent = state.breadcrumbs.dropLast(1).lastOrNull()
                 item(key = "__up__") {
                     BackRow(
@@ -307,6 +326,7 @@ fun FileBrowser(
                 items(entries, key = { it.file.absolutePath }) { entry ->
                     val file = entry.file
                     val isSelected = file.absolutePath in selectedPaths
+                    val canSelect = allowMultiSelect && (selectFolders || !entry.isDirectory)
                     BrowserRow(
                         // Focus lands on the first real entry, so entering a
                         // folder immediately offers its contents.
@@ -316,44 +336,43 @@ fun FileBrowser(
                             Modifier
                         },
                         entry = entry,
-                        badge = if (entry.isDirectory) "" else extensionBadge(file),
-                        badgeColor = if (entry.isDirectory) {
-                            AppTheme.colors.accentSecondary
-                        } else {
-                            AppTheme.colors.textMuted
-                        },
-                        title = file.name,
-                        subtitle = if (entry.isDirectory) {
-                            stringResource(R.string.folder_label)
-                        } else if (query.isNotBlank() || filter != FileFilter.ALL) {
-                            file.absolutePath
-                        } else {
-                            formatBytes(entry.size)
-                        },
+                        subtitle = entrySubtitle(entry, showLocation = isSearch, labels = labels),
                         selected = isSelected,
-                        showCheckbox = allowMultiSelect,
+                        showCheckbox = canSelect,
+                        favorite = file.absolutePath in favoritePaths,
                         onClick = {
                             when {
+                                canSelect -> onToggleSelect(file)
                                 entry.isDirectory -> state.open(file)
-                                allowMultiSelect -> onToggleSelect(file)
                                 else -> onOpenFile(file)
                             }
                         },
-                        favorite = file.absolutePath in favoritePaths,
-                        onToggleFavorite = { onToggleFavorite(file) },
+                        onLongClick = onLongPress?.let { handler -> { handler(file) } },
                     )
                 }
             }
         }
-        if (listState.canScrollForward || listState.canScrollBackward) {
-            Text(
-                text = "↕  " + stringResource(R.string.scroll_hint),
-                fontSize = 11.sp,
-                color = AppTheme.colors.textMuted,
-                modifier = Modifier.align(Alignment.End).padding(top = 4.dp, end = 8.dp),
-            )
-        }
     }
+}
+
+/** "4.2 MB · 3 Dec 2026", plus the containing folder for search results. */
+@Composable
+private fun entrySubtitle(entry: BrowserEntry, showLocation: Boolean, labels: Map<String, String>): String {
+    val date = remember(entry.lastModified) {
+        if (entry.lastModified <= 0L) "" else
+            java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(entry.lastModified))
+    }
+    val base = if (entry.isDirectory) {
+        if (date.isBlank()) stringResource(R.string.folder_label)
+        else stringResource(R.string.fm_folder_subtitle, date)
+    } else {
+        if (date.isBlank()) formatBytes(entry.size)
+        else stringResource(R.string.fm_file_subtitle, formatBytes(entry.size), date)
+    }
+    if (!showLocation) return base
+    val parent = entry.file.parentFile ?: return base
+    val where = labels[parent.absolutePath] ?: parent.name
+    return "$base · $where"
 }
 
 @Composable
@@ -449,6 +468,7 @@ private fun findEntries(
     query: String,
     filter: FileFilter,
     favoritePaths: Set<String>,
+    sortOrder: SortOrder = SortOrder.NAME,
 ): EntrySearchResult {
     val term = query.lowercase()
     if (filter == FileFilter.FAVORITES) {
@@ -458,7 +478,7 @@ private fun findEntries(
             .sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase() }))
             .take(500)
             .toList()
-        return EntrySearchResult(files.map { it.toBrowserEntry() }, false)
+        return EntrySearchResult(files.map { it.toBrowserEntry() }.sortedWith(sortOrder.comparator()), false)
     }
 
     val needsTree = term.isNotBlank() || filter != FileFilter.ALL
@@ -509,9 +529,19 @@ private fun findEntries(
     val entries = found
         .filter { filter.matches(it) && (term.isBlank() || it.name.contains(term, ignoreCase = true)) }
         .distinctBy { it.absolutePath }
-        .sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase() }))
         .map { it.toBrowserEntry() }
+        .sortedWith(sortOrder.comparator())
     return EntrySearchResult(entries, accessRestricted)
+}
+
+private fun SortOrder.comparator(): Comparator<BrowserEntry> {
+    val foldersFirst = compareBy<BrowserEntry> { !it.isDirectory }
+    val byName = compareBy<BrowserEntry> { it.file.name.lowercase() }
+    return when (this) {
+        SortOrder.NAME -> foldersFirst.then(byName)
+        SortOrder.DATE -> foldersFirst.thenByDescending { it.lastModified }.then(byName)
+        SortOrder.SIZE -> foldersFirst.thenByDescending { it.size }.then(byName)
+    }
 }
 
 /**
@@ -531,18 +561,21 @@ private fun BreadcrumbBar(
 ) {
     val colors = AppTheme.colors
     val crumbs = state.breadcrumbs
+    val scroll = rememberScrollState()
+    // Deep paths keep the current folder in view instead of the root.
+    LaunchedEffect(crumbs.size, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
+            .horizontalScroll(scroll)
             // Padding belongs inside the scroll viewport: the focused crumb
             // grows by a few percent, and the scroll container clips anything
             // painted outside its bounds. Without this the ring loses its
             // top/bottom edge and the first/last crumb touches the viewport.
             // Keep the horizontal inset identical to the file rows so the
             // trail, the back affordance and the list share one left gutter.
-            .padding(horizontal = 20.dp, vertical = 6.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         // Keep a real gap around the separator so the focused button can grow
         // without covering the chevron.
@@ -682,11 +715,6 @@ private fun BackRow(
     }
 }
 
-private fun extensionBadge(file: File): String {
-    val ext = file.extension.uppercase()
-    return if (ext.isBlank()) "FILE" else ext.take(4)
-}
-
 private fun FileFilter.matches(file: File): Boolean {
     if (this == FileFilter.ALL || this == FileFilter.FAVORITES || file.isDirectory) return true
     val ext = file.extension.lowercase()
@@ -699,246 +727,126 @@ private fun FileFilter.matches(file: File): Boolean {
     }
 }
 
+/**
+ * One file or folder. A single card with a large icon/thumbnail, the name, and a
+ * quiet one-line subtitle. Selection shows as a filled check on the icon; a
+ * favourite shows as a small star after the name.
+ */
 @Composable
 private fun BrowserRow(
     entry: BrowserEntry,
-    badge: String,
-    badgeColor: Color,
-    title: String,
     subtitle: String,
     selected: Boolean,
     showCheckbox: Boolean,
+    favorite: Boolean,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    favorite: Boolean = false,
-    onToggleFavorite: () -> Unit = {},
 ) {
     val colors = AppTheme.colors
     val file = entry.file
-    Row(
+    TvCard(
+        onClick = onClick,
+        onLongClick = onLongClick,
         modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        selected = selected,
     ) {
-        TvCard(
-            onClick = onClick,
-            modifier = Modifier.weight(1f),
-            selected = selected,
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            Box(
+                modifier = Modifier.size(48.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 62.dp, height = 42.dp)
-                        .background(color = colors.surface, shape = RoundedCornerShape(8.dp))
-                        .border(
-                            width = 1.dp,
-                            color = colors.cardBorder.copy(alpha = 0.45f),
-                            shape = RoundedCornerShape(8.dp),
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (entry.isDirectory) {
-                        AppIcon(kind = AppIconKind.FOLDER, tint = badgeColor, size = 24.dp)
-                    } else {
+                if (entry.isDirectory) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(colors.accentSecondary.copy(alpha = 0.14f), RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AppIcon(kind = AppIconKind.FOLDER, tint = colors.accentSecondary, size = 26.dp)
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(colors.surface, RoundedCornerShape(12.dp)),
+                    ) {
                         FileThumbnail(
                             file = file,
                             modifier = Modifier.fillMaxSize(),
-                            cornerRadius = 8.dp,
+                            cornerRadius = 12.dp,
                             knownSize = entry.size,
                             knownLastModified = entry.lastModified,
                         )
                     }
                 }
+                if (selected) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(colors.accent.copy(alpha = 0.82f), RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("\u2713", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colors.onAccent)
+                    }
+                }
+            }
 
-                Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = title,
+                        text = file.name,
+                        modifier = Modifier.weight(1f, fill = false),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
-                        text = subtitle,
-                        fontSize = 12.sp,
-                        color = colors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                if (!showCheckbox && badge.isNotBlank()) {
-                    Text(
-                        text = badge,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.textMuted,
-                        modifier = Modifier.width(40.dp),
-                    )
-                }
-
-                if (showCheckbox) {
-                    val boxColor by animateColorAsState(
-                        targetValue = if (selected) colors.accent else Color.Transparent,
-                        animationSpec = if (AppTheme.simpleUi) snap() else tween(150),
-                        label = "checkbox",
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .background(color = boxColor, shape = RoundedCornerShape(6.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (selected) {
-                            Text("\u2713", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                        }
+                    if (favorite) {
+                        Spacer(Modifier.width(6.dp))
+                        FavoriteStar(filled = true, tint = colors.warning, size = 14.dp)
                     }
-                } else if (selected) {
-                    Text("\u2713", fontSize = 16.sp, color = colors.success)
                 }
-            }
-        }
-
-        // A separate control outside the row card looks like a real action and
-        // removes the nested-focus ambiguity the old in-card text star had.
-        // It is available for folders as well as files.
-        if (!showCheckbox) {
-            FavoriteAction(
-                favorite = favorite,
-                onToggle = onToggleFavorite,
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun FavoriteAction(
-    favorite: Boolean,
-    onToggle: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = AppTheme.colors
-    val clickSound = rememberClickSound()
-    var focused by remember { mutableStateOf(false) }
-    val scale = rememberFocusScale(focused)
-    val canFocus = LocalControlsFocusable.current
-    val description = stringResource(
-        if (favorite) R.string.favorite_remove else R.string.favorite_add,
-    )
-    val shape = RoundedCornerShape(13.dp)
-
-    // A taller, softer tile reads as a deliberate trailing action instead of a
-    // tiny square floating beside the row. The active state gets a warm glow;
-    // when it is empty it stays quiet and lets the file card lead.
-    val container by animateColorAsState(
-        targetValue = when {
-            favorite -> colors.warning.copy(alpha = 0.14f)
-            focused -> colors.accent.copy(alpha = 0.11f)
-            else -> colors.surface.copy(alpha = 0.55f)
-        },
-        animationSpec = if (AppTheme.simpleUi) snap() else tween(180),
-        label = "favorite-container",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = when {
-            favorite -> colors.warning.copy(alpha = 0.34f)
-            focused -> colors.accent.copy(alpha = 0.50f)
-            else -> colors.cardBorder.copy(alpha = 0.42f)
-        },
-        animationSpec = if (AppTheme.simpleUi) snap() else tween(180),
-        label = "favorite-border",
-    )
-    val starTint by animateColorAsState(
-        targetValue = when {
-            favorite -> colors.warning
-            focused -> colors.accent
-            else -> colors.textSecondary
-        },
-        animationSpec = if (AppTheme.simpleUi) snap() else tween(160),
-        label = "favorite-star",
-    )
-    val starScale by animateFloatAsState(
-        targetValue = if (favorite) 1.08f else 1f,
-        animationSpec = if (AppTheme.simpleUi) snap() else spring(
-            dampingRatio = 0.48f,
-            stiffness = 560f,
-        ),
-        label = "favorite-star-scale",
-    )
-
-    TvFocusFrame(
-        focused = focused,
-        cornerRadius = 14.dp,
-        ringColor = colors.focusRing,
-        modifier = modifier
-            .height(60.dp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            },
-    ) {
-        val activate = {
-            clickSound()
-            onToggle()
-        }
-        Surface(
-            onClick = activate,
-            modifier = Modifier
-                .width(48.dp)
-                .fillMaxHeight()
-                .touchClickable(enabled = canFocus, onClick = activate)
-                .focusProperties { this.canFocus = canFocus }
-                .onFocusChanged { focused = it.isFocused }
-                .semantics { contentDescription = description },
-            shape = ClickableSurfaceDefaults.shape(shape),
-            colors = ClickableSurfaceDefaults.colors(
-                containerColor = container,
-                focusedContainerColor = container,
-            ),
-            border = ClickableSurfaceDefaults.border(
-                border = Border(
-                    border = BorderStroke(1.dp, borderColor),
-                    shape = shape,
-                ),
-            ),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.95f),
-        ) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (favorite) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .background(
-                                brush = Brush.radialGradient(
-                                    listOf(
-                                        colors.warning.copy(alpha = 0.24f),
-                                        Color.Transparent,
-                                    ),
-                                ),
-                                shape = CircleShape,
-                            ),
-                    )
-                }
-                FavoriteStar(
-                    filled = favorite,
-                    tint = starTint,
-                    modifier = Modifier.graphicsLayer {
-                        scaleX = starScale
-                        scaleY = starScale
-                    },
-                    size = 24.dp,
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    fontSize = 12.sp,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
+            }
+
+            if (showCheckbox) {
+                val boxColor by animateColorAsState(
+                    targetValue = if (selected) colors.accent else Color.Transparent,
+                    animationSpec = if (AppTheme.simpleUi) snap() else tween(150),
+                    label = "checkbox",
+                )
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .background(color = boxColor, shape = CircleShape)
+                        .border(
+                            width = 2.dp,
+                            color = if (selected) colors.accent else colors.textMuted.copy(alpha = 0.6f),
+                            shape = CircleShape,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (selected) {
+                        Text("\u2713", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.onAccent)
+                    }
+                }
+            } else if (entry.isDirectory) {
+                Text("\u203a", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colors.textMuted)
             }
         }
     }

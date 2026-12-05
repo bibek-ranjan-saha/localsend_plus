@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Share codes: connect two devices with a short code instead of discovery. -->
+    <string name="connect_title">Connect with a code</string>
+    <string name="connect_home_title">Connect with a code</string>
+    <string name="connect_home_subtitle">Device not in the list? Show or enter a 6-character code.</string>
+    <string name="connect_tab_show">Show my code</string>
+    <string name="connect_tab_enter">Enter a code</string>
+    <string name="connect_show_heading">Your code</string>
+    <string name="connect_show_hint">On the other device, open Connect with a code › Enter a code and type this code. It then sends straight to this device.</string>
+    <string name="connect_show_creating">Creating a code…</string>
+    <string name="connect_show_expires">Expires in %1$s</string>
+    <string name="connect_show_expired">This code has expired</string>
+    <string name="connect_show_new">New code</string>
+    <string name="connect_show_receiving_on">Receiving is on — you will be asked before any file is saved.</string>
+    <string name="connect_enter_heading">Enter the code shown on the other device</string>
+    <string name="connect_enter_hint">ABC 123</string>
+    <string name="connect_enter_action">Connect</string>
+    <string name="connect_enter_working">Connecting…</string>
+    <string name="connect_enter_found">Connected to %1$s</string>
+    <string name="connect_send_with_code">Use a code</string>
+    <string name="connect_privacy_note">Only the connection details (device name and IP address) are shared through the code, for 10 minutes. Files go directly between the two devices.</string>
+    <string name="connect_error_offline">Couldn’t reach the code service. Check your internet connection and try again.</string>
+    <string name="connect_error_not_found">No device uses this code. Check it and try again.</string>
+    <string name="connect_error_expired">This code has expired. Ask for a new one.</string>
+    <string name="connect_error_unreachable">Found the device, but couldn’t connect to it. Both devices usually need to be on the same network, and receiving must be on.</string>
+    <string name="connect_error_no_address">This device isn’t connected to a network.</string>
+    <string name="connect_error_generic">Something went wrong. Try again.</string>
+</resources>

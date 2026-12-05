@@ -47,13 +47,24 @@ class LocalSendClient(private val moshi: Moshi) {
     private val deviceAdapter = moshi.adapter(DeviceInfo::class.java)
     private val prepareResponseAdapter = moshi.adapter(PrepareUploadResponse::class.java)
 
-    private fun baseUrl(ip: String, port: Int) = "http://$ip:$port/api/localsend/v2"
+    private fun baseUrl(ip: String, port: Int): String {
+        // IPv6 literals must be bracketed in a URL ("http://[2001:db8::1]:53317").
+        val host = if (':' in ip && !ip.startsWith("[")) "[$ip]" else ip
+        return "http://$host:$port/api/localsend/v2"
+    }
 
     /** Best-effort liveness/info check for a peer. */
-    suspend fun fetchInfo(ip: String, port: Int): DeviceInfo? = withContext(Dispatchers.IO) {
+    suspend fun fetchInfo(ip: String, port: Int, timeoutMs: Long = 0L): DeviceInfo? = withContext(Dispatchers.IO) {
         runCatching {
             val request = Request.Builder().url("${baseUrl(ip, port)}/info").get().build()
-            http.newCall(request).execute().use { response ->
+            val client = if (timeoutMs > 0L) {
+                http.newBuilder()
+                    .connectTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+                    .readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+                    .retryOnConnectionFailure(false)
+                    .build()
+            } else http
+            client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@runCatching null
                 deviceAdapter.fromJson(response.body?.string().orEmpty())
             }

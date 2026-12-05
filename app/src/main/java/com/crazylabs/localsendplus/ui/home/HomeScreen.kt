@@ -130,6 +130,7 @@ fun HomeScreen(
     onNavigateToSettings: () -> Unit,
     onNavigateToSend: () -> Unit,
     onSendToDevice: (String) -> Unit,
+    onConnectWithCode: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val peers by LocalSendCore.discovery.peers.collectAsState()
@@ -287,6 +288,11 @@ fun HomeScreen(
                                 onScan = ::scan,
                                 onPick = { onSendToDevice(it.id) },
                             )
+                        }
+                    }
+                    item(key = "code") {
+                        StaggeredAppear(index = 2) {
+                            ConnectCodeCard(onClick = onConnectWithCode)
                         }
                     }
                 }

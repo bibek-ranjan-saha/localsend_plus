@@ -96,6 +96,11 @@ dependencies {
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.perf)
     implementation(libs.firebase.analytics)
+    // Share codes: Firestore holds the short-lived "how to reach me" record,
+    // anonymous Auth scopes who may create and delete it.
+    implementation(libs.firebase.firestore)
+    implementation(libs.firebase.auth)
+    implementation(libs.kotlinx.coroutines.play.services)
 
     // Core
     implementation(libs.androidx.core.ktx)

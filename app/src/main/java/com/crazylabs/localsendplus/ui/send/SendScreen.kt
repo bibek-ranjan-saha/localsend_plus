@@ -2,7 +2,9 @@ package com.crazylabs.localsendplus.ui.send
 
 import android.os.Environment
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +22,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -54,6 +57,9 @@ import com.crazylabs.localsendplus.data.model.Peer
 import com.crazylabs.localsendplus.data.model.TransferSession
 import com.crazylabs.localsendplus.data.model.TransferStatus
 import com.crazylabs.localsendplus.ui.components.AnimatedAppear
+import com.crazylabs.localsendplus.ui.components.LocalControlsFocusable
+import com.crazylabs.localsendplus.ui.components.consumeTaps
+import com.crazylabs.localsendplus.ui.connect.EnterCodePanel
 import com.crazylabs.localsendplus.ui.components.AppIcon
 import com.crazylabs.localsendplus.ui.components.ScanningVisual
 import com.crazylabs.localsendplus.ui.components.ScreenScaffold
@@ -98,6 +104,10 @@ private enum class SendStep { DEVICE, FILES, SENDING }
 fun SendScreen(
     onBack: () -> Unit,
     initialPeerId: String? = null,
+    /** A device resolved from a share code; skips the device list. */
+    initialPeer: Peer? = null,
+    /** Files already chosen elsewhere (e.g. the File Manager's Send action). */
+    initialFiles: List<String> = emptyList(),
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -125,9 +135,12 @@ fun SendScreen(
         onDispose { activity.lifecycle.removeObserver(observer) }
     }
 
-    var step by remember { mutableStateOf(if (initialPeerId != null) SendStep.FILES else SendStep.DEVICE) }
-    var target by remember { mutableStateOf<Peer?>(null) }
-    var selected by remember { mutableStateOf(emptySet<String>()) }
+    var step by remember {
+        mutableStateOf(if (initialPeerId != null || initialPeer != null) SendStep.FILES else SendStep.DEVICE)
+    }
+    var target by remember { mutableStateOf(initialPeer) }
+    var selected by remember { mutableStateOf(initialFiles.toSet()) }
+    var showCodeEntry by remember { mutableStateOf(false) }
     var localSessionId by remember { mutableStateOf<String?>(null) }
     var scanning by remember { mutableStateOf(false) }
     var scanFailed by remember { mutableStateOf(false) }
@@ -166,7 +179,11 @@ fun SendScreen(
         sendSessions.firstOrNull { it.sessionId == id }
     }
 
-    BackHandler(enabled = step != SendStep.DEVICE) {
+    BackHandler(enabled = step != SendStep.DEVICE || showCodeEntry) {
+        if (showCodeEntry) {
+            showCodeEntry = false
+            return@BackHandler
+        }
         when (step) {
             SendStep.FILES -> step = SendStep.DEVICE
             SendStep.SENDING -> Unit // stay until the transfer settles
@@ -174,77 +191,102 @@ fun SendScreen(
         }
     }
 
-    ScreenScaffold(
-        title = stringResource(R.string.send_title),
-        onBack = {
-            // The header Back mirrors system Back: step out of the file picker
-            // first, and only leave the send flow from the device list.
-            if (step == SendStep.FILES) step = SendStep.DEVICE else onBack()
-        },
-        actions = {
-            StepIndicator(
-                currentStep = when (step) {
-                    SendStep.DEVICE -> 1
-                    SendStep.FILES -> 2
-                    SendStep.SENDING -> 3
-                },
-            )
-        },
-    ) {
-        when (step) {
-            SendStep.DEVICE -> DevicePicker(
-                modifier = Modifier.fillMaxSize(),
-                peers = peers,
-                scanning = scanning,
-                scanFailed = scanFailed,
-                hasNetwork = hasNetwork,
-                onScan = {
-                    scope.launch {
-                        FirebaseEvents.track("feature_used", "feature_name" to "device_scan")
-                        scanDevices()
-                    }
-                },
-                onOpenNetworkSettings = { NetworkMonitor.openWirelessSettings(context) },
-                onPick = { peer ->
+    Box(modifier = Modifier.fillMaxSize()) {
+    CompositionLocalProvider(LocalControlsFocusable provides !showCodeEntry) {
+        ScreenScaffold(
+            title = stringResource(R.string.send_title),
+            onBack = {
+                // The header Back mirrors system Back: step out of the file picker
+                // first, and only leave the send flow from the device list.
+                if (step == SendStep.FILES) step = SendStep.DEVICE else onBack()
+            },
+            actions = {
+                StepIndicator(
+                    currentStep = when (step) {
+                        SendStep.DEVICE -> 1
+                        SendStep.FILES -> 2
+                        SendStep.SENDING -> 3
+                    },
+                )
+            },
+        ) {
+            when (step) {
+                SendStep.DEVICE -> DevicePicker(
+                    modifier = Modifier.fillMaxSize(),
+                    peers = peers,
+                    scanning = scanning,
+                    scanFailed = scanFailed,
+                    hasNetwork = hasNetwork,
+                    onScan = {
+                        scope.launch {
+                            FirebaseEvents.track("feature_used", "feature_name" to "device_scan")
+                            scanDevices()
+                        }
+                    },
+                    onOpenNetworkSettings = { NetworkMonitor.openWirelessSettings(context) },
+                    onUseCode = { showCodeEntry = true },
+                    onPick = { peer ->
+                        target = peer
+                        step = SendStep.FILES
+                    },
+                )
+
+                SendStep.FILES -> FilePicker(
+                    modifier = Modifier.fillMaxSize(),
+                    targetName = target?.info?.alias,
+                    onChangeDevice = { step = SendStep.DEVICE },
+                    selected = selected,
+                    onToggle = { file ->
+                        val path = file.absolutePath
+                        selected = if (path in selected) selected - path else selected + path
+                    },
+                    onSelectAll = { files ->
+                        selected = selected + files.map { it.absolutePath }
+                    },
+                    onClearSelection = { selected = emptySet() },
+                    onSend = {
+                        val peer = target ?: return@FilePicker
+                        val files = selected.map { File(it) }
+                        if (files.isNotEmpty()) {
+                            localSessionId = LocalSendCore.send.send(peer, files)
+                            step = SendStep.SENDING
+                        }
+                    },
+                )
+
+                SendStep.SENDING -> TransferProgress(
+                    modifier = Modifier.fillMaxSize(),
+                    session = activeSession,
+                    waitingText = stringResource(R.string.send_waiting_peer),
+                    onCancel = {
+                        localSessionId?.let { LocalSendCore.send.cancel(it) }
+                        onBack()
+                    },
+                    onDone = onBack,
+                )
+            }
+        }
+    }
+    if (showCodeEntry) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .consumeTaps { showCodeEntry = false }
+                .background(Color.Black.copy(alpha = 0.75f))
+                .padding(16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            EnterCodePanel(
+                modifier = Modifier.consumeTaps().widthIn(max = 560.dp),
+                onCancel = { showCodeEntry = false },
+                onResolved = { peer ->
+                    showCodeEntry = false
                     target = peer
                     step = SendStep.FILES
                 },
             )
-
-            SendStep.FILES -> FilePicker(
-                modifier = Modifier.fillMaxSize(),
-                targetName = target?.info?.alias,
-                onChangeDevice = { step = SendStep.DEVICE },
-                selected = selected,
-                onToggle = { file ->
-                    val path = file.absolutePath
-                    selected = if (path in selected) selected - path else selected + path
-                },
-                onSelectAll = { files ->
-                    selected = selected + files.map { it.absolutePath }
-                },
-                onClearSelection = { selected = emptySet() },
-                onSend = {
-                    val peer = target ?: return@FilePicker
-                    val files = selected.map { File(it) }
-                    if (files.isNotEmpty()) {
-                        localSessionId = LocalSendCore.send.send(peer, files)
-                        step = SendStep.SENDING
-                    }
-                },
-            )
-
-            SendStep.SENDING -> TransferProgress(
-                modifier = Modifier.fillMaxSize(),
-                session = activeSession,
-                waitingText = stringResource(R.string.send_waiting_peer),
-                onCancel = {
-                    localSessionId?.let { LocalSendCore.send.cancel(it) }
-                    onBack()
-                },
-                onDone = onBack,
-            )
         }
+    }
     }
 }
 
@@ -257,6 +299,7 @@ private fun DevicePicker(
     hasNetwork: Boolean,
     onScan: () -> Unit,
     onOpenNetworkSettings: () -> Unit,
+    onUseCode: () -> Unit,
     onPick: (Peer) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -291,6 +334,12 @@ private fun DevicePicker(
                 color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+            )
+            TvButton(
+                label = stringResource(R.string.connect_send_with_code),
+                containerColor = colors.card,
+                contentColor = colors.textPrimary,
+                onClick = onUseCode,
             )
             TvButton(
                 label = if (scanning) stringResource(R.string.scanning)

@@ -208,7 +208,7 @@
     <string name="breadcrumb_received">Received files</string>
     <string name="file_search_hint">Search files and folders</string>
     <string name="file_filter_favorites">Favorites</string>
-    <string name="file_filter_favorites_empty">No favorites yet. Use the star beside any file or folder to add it here.</string>
+    <string name="file_filter_favorites_empty">No favorites yet. Long-press a file or folder and choose Favorite to pin it here.</string>
     <string name="action_copy">Copy</string>
     <string name="action_move">Move</string>
     <string name="action_paste">Paste here</string>

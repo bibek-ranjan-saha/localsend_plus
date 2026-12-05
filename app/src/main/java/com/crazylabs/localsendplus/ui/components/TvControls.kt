@@ -238,6 +238,8 @@ fun TvCard(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     focusable: Boolean = true,
+    /** Long-press OK on a remote, or a long touch press. */
+    onLongClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val colors = AppTheme.colors
@@ -260,6 +262,7 @@ fun TvCard(
         clickSound()
         onClick()
     }
+    val longActivate: (() -> Unit)? = onLongClick?.let { action -> { action() } }
     TvFocusFrame(
         focused = focused,
         cornerRadius = cornerRadius,
@@ -272,9 +275,10 @@ fun TvCard(
     ) {
         Surface(
             onClick = activate,
+            onLongClick = longActivate,
             modifier = Modifier
                 .fillMaxWidth()
-                .touchClickable(enabled = focusable && gate, onClick = activate)
+                .touchClickable(enabled = focusable && gate, onLongClick = longActivate, onClick = activate)
                 .focusProperties { canFocus = focusable && gate }
                 .onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(cornerRadius)),

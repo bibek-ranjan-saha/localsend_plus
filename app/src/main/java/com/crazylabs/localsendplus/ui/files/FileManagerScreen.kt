@@ -10,6 +10,19 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.tv.material3.Border
+import androidx.tv.material3.ClickableSurfaceDefaults
+import com.crazylabs.localsendplus.ui.components.AppIcon
+import com.crazylabs.localsendplus.ui.components.AppIconKind
+import com.crazylabs.localsendplus.ui.components.FavoriteStar
+import com.crazylabs.localsendplus.ui.components.TvFocusFrame
+import com.crazylabs.localsendplus.ui.components.rememberClickSound
+import com.crazylabs.localsendplus.ui.components.rememberFocusScale
+import com.crazylabs.localsendplus.ui.components.touchClickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
@@ -88,14 +101,19 @@ import kotlinx.coroutines.withContext
 /**
  * Full file manager.
  *
- * Rooted at the device's shared storage when it is readable (legacy TV boxes),
- * and at the app's own receive folder otherwise — so it always works, even on
- * scoped-storage builds where the shared root cannot be listed.
+ * Rooted at the device's shared storage when it is readable, and at the app's
+ * own receive folder otherwise — so it always works, even on scoped-storage
+ * builds where the shared root cannot be listed.
  *
- * Everything is D-pad driven: folders open in place, the breadcrumb bar jumps
- * straight to any ancestor, and Back steps up a level and only leaves the
- * screen once you are at the root. Files can be opened with the TV's own
- * player, or selected and deleted in bulk.
+ * Layout:
+ *  - wide screens: a sidebar of Places / Browse by type / Tools beside the list;
+ *  - phones: a search bar, one row of place + type chips, then the list.
+ *
+ * Interaction follows the conventions people already know from phone file
+ * managers: tap opens, long-press (or holding OK on a remote, or "Select")
+ * starts a selection, and a contextual action bar shows what can be done with
+ * the selection. Copy/Move put items on a clipboard shown as a "Paste here"
+ * bar; short confirmations appear as a snackbar instead of a modal dialog.
  */
 @OptIn(ExperimentalTvMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
@@ -104,6 +122,8 @@ fun FileManagerScreen(
     startInReceived: Boolean = false,
     openReceivedSignal: Int = 0,
     onReceivedSignalHandled: () -> Unit = {},
+    /** Hands files to the LocalSend send flow. */
+    onSendFiles: (List<File>) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -159,8 +179,7 @@ fun FileManagerScreen(
     }
 
     // Without full access the shared storage root is unreadable, so the
-    // browser stays rooted at what the app can always see. Denying the
-    // permission limits the feature instead of breaking it.
+    // browser stays rooted at what the app can always see.
     val root = remember(hasBasic, hasFull) {
         @Suppress("DEPRECATION")
         val external = Environment.getExternalStorageDirectory()
@@ -179,7 +198,7 @@ fun FileManagerScreen(
     }
 
     val state = rememberFileBrowserState(root)
-    // The receive folder is stored lazily. Create it off-main and re-list once
+    // The receive folder is created lazily. Create it off-main and re-list once
     // it exists so the first visit to a fresh install is not an empty screen.
     LaunchedEffect(saveDir) {
         withContext(Dispatchers.IO) { saveDir.mkdirs() }
@@ -191,22 +210,24 @@ fun FileManagerScreen(
             if (event == Lifecycle.Event.ON_RESUME) {
                 refreshAccess()
                 // A transfer may have landed while another app was open.
-                // Re-read the current folder so the new file is visible
-                // without leaving and re-entering the screen.
                 state.refresh()
             }
         }
         activity.lifecycle.addObserver(observer)
         onDispose { activity.lifecycle.removeObserver(observer) }
     }
+
     var selectMode by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(emptySet<String>()) }
+    var visibleEntries by remember { mutableStateOf<List<File>>(emptyList()) }
     var pendingDelete by remember { mutableStateOf<List<File>>(emptyList()) }
-    var message by remember { mutableStateOf<String?>(null) }
+    var snackbar by remember { mutableStateOf<String?>(null) }
+    var snackbarId by remember { mutableStateOf(0) }
     var query by remember { mutableStateOf("") }
     var searchFromRoot by remember { mutableStateOf(false) }
     var searchResultCount by remember { mutableStateOf(0) }
     var filter by remember { mutableStateOf(FileFilter.ALL) }
+    var sortOrder by remember { mutableStateOf(SortOrder.NAME) }
     var favorites by remember { mutableStateOf<Set<String>>(emptySet()) }
     var previewFile by remember { mutableStateOf<File?>(null) }
     var pendingOpenFile by remember { mutableStateOf<File?>(null) }
@@ -217,14 +238,26 @@ fun FileManagerScreen(
     var showCleanupConfirm by remember { mutableStateOf(false) }
     var showRecycleBin by remember { mutableStateOf(false) }
     var showSftp by remember { mutableStateOf(false) }
+    var showMoreMenu by remember { mutableStateOf(false) }
+    var showSortMenu by remember { mutableStateOf(false) }
+    var showNewFolder by remember { mutableStateOf(false) }
+    var renameTarget by remember { mutableStateOf<File?>(null) }
     var sftpUploads by remember { mutableStateOf<List<File>>(emptyList()) }
     var recycleBinEntries by remember { mutableStateOf<List<TrashedFile>>(emptyList()) }
     var pendingTrashDelete by remember { mutableStateOf<TrashedFile?>(null) }
 
-    // SharedPreferences and the trash index are disk-backed. Load them once,
-    // off-main, so opening the file manager never waits on storage.
+    fun notify(text: String) {
+        snackbar = text
+        snackbarId++
+    }
+
+    // SharedPreferences are disk-backed. Load once, off-main.
     LaunchedEffect(Unit) {
-        favorites = withContext(Dispatchers.IO) { loadFavorites(context) }
+        val (savedFavorites, savedSort) = withContext(Dispatchers.IO) {
+            loadFavorites(context) to loadSortOrder(context)
+        }
+        favorites = savedFavorites
+        sortOrder = savedSort
     }
 
     // Only videos get previous/next navigation; the sibling list is built when
@@ -253,19 +286,16 @@ fun FileManagerScreen(
         }
     }
 
-    val anyDialog = message != null || pendingDelete.isNotEmpty() || showCleanupConfirm ||
-        pendingTrashDelete != null || pendingOpenFile != null || infoFile != null
+    val anyDialog = pendingDelete.isNotEmpty() || showCleanupConfirm ||
+        pendingTrashDelete != null || pendingOpenFile != null || infoFile != null ||
+        showMoreMenu || showSortMenu || showNewFolder || renameTarget != null
 
     // While a dialog is up, the page behind it refuses focus (so the D-pad
-    // can't get lost back there); when it closes, focus returns to the folder
-    // row instead of vanishing.
+    // can't get lost back there); when it closes, focus returns to the list.
     val folderFocus = remember { FocusRequester() }
     val sftpFocus = remember { FocusRequester() }
     val permissionFocus = remember { FocusRequester() }
     val needsPermission = !hasBasic || !hasFull
-    // Missing access is the first thing the user should be able to fix. The
-    // browser below yields initial focus while the banner is present, so the
-    // D-pad lands on "Allow access"/"Open settings" instead of a file row.
     LaunchedEffect(needsPermission) {
         if (needsPermission) {
             delay(120)
@@ -309,13 +339,45 @@ fun FileManagerScreen(
         selected = emptySet()
     }
 
+    fun toggleSelected(file: File) {
+        val path = file.absolutePath
+        selected = if (path in selected) selected - path else selected + path
+        if (selected.isEmpty()) selectMode = false
+    }
+
+    fun startSelection(file: File) {
+        FirebaseEvents.track("feature_used", "feature_name" to "file_selection")
+        selectMode = true
+        selected = selected + file.absolutePath
+    }
+
+    /** Leaves search, type filters and the recycle bin: back to plain browsing. */
+    fun clearBrowseModes() {
+        query = ""
+        filter = FileFilter.ALL
+        showRecycleBin = false
+    }
+
     fun openReceivedFolder() {
         scope.launch {
             withContext(Dispatchers.IO) { saveDir.mkdirs() }
             exitSelection()
+            clearBrowseModes()
             state.open(saveDir)
             state.refresh()
         }
+    }
+
+    fun openStorageRoot() {
+        exitSelection()
+        clearBrowseModes()
+        state.reset()
+    }
+
+    fun openUsb(location: StorageLocation) {
+        exitSelection()
+        clearBrowseModes()
+        state.openLocation(location.root)
     }
 
     // The success popup can ask an already-open File Manager to jump straight
@@ -329,7 +391,10 @@ fun FileManagerScreen(
             showSftp = false
             showRecycleBin = false
             showCleanupConfirm = false
-            message = null
+            showMoreMenu = false
+            showSortMenu = false
+            showNewFolder = false
+            renameTarget = null
             pendingDelete = emptyList()
             pendingTrashDelete = null
             query = ""
@@ -345,25 +410,32 @@ fun FileManagerScreen(
 
     fun updateQuery(value: String) {
         query = value
+        showRecycleBin = false
         if (value.isBlank() && filter != FileFilter.ALL) state.returnToCurrentRoot()
     }
 
     fun updateFilter(value: FileFilter) {
-        filter = value
-        if (value != FileFilter.ALL && query.isBlank()) state.returnToCurrentRoot()
+        // Choosing the active type again turns it off, like a chip should.
+        val next = if (filter == value) FileFilter.ALL else value
+        filter = next
+        showRecycleBin = false
+        exitSelection()
+        if (next != FileFilter.ALL && query.isBlank()) state.returnToCurrentRoot()
     }
 
-    fun toggleFavorite(file: File) {
-        val path = file.absolutePath
-        val updated = if (path in favorites) favorites - path else favorites + path
+    fun updateSort(value: SortOrder) {
+        sortOrder = value
+        LocalSendCore.backgroundScope.launch(Dispatchers.IO) { saveSortOrder(context, value) }
+    }
+
+    fun setFavorite(paths: Collection<String>, favorite: Boolean) {
+        val updated = if (favorite) favorites + paths else favorites - paths.toSet()
         favorites = updated
-        LocalSendCore.backgroundScope.launch(Dispatchers.IO) {
-            saveFavorites(context, updated)
-        }
+        LocalSendCore.backgroundScope.launch(Dispatchers.IO) { saveFavorites(context, updated) }
     }
 
     fun openFileExternally(file: File) {
-        openFileWithTv(context, file)?.let { message = it }
+        openFileWithTv(context, file)?.let { notify(it) }
     }
 
     // The built-in viewer only handles media. Other files go straight to the
@@ -379,10 +451,18 @@ fun FileManagerScreen(
     }
 
     fun openRecycleBin() {
+        exitSelection()
+        query = ""
+        filter = FileFilter.ALL
         showRecycleBin = true
         scope.launch {
             recycleBinEntries = withContext(Dispatchers.IO) { FileTrash.list(context) }
         }
+    }
+
+    fun openSftp(uploads: List<File> = emptyList()) {
+        sftpUploads = uploads
+        showSftp = true
     }
 
     fun restoreFromRecycleBin(entry: TrashedFile) {
@@ -392,9 +472,15 @@ fun FileManagerScreen(
             if (restored) {
                 MediaScannerConnection.scanFile(context, arrayOf(entry.originalPath), null, null)
                 state.refresh()
-                message = context.getString(R.string.file_restored)
-            } else message = context.getString(R.string.error_storage)
+                notify(context.getString(R.string.file_restored))
+            } else notify(context.getString(R.string.error_storage))
         }
+    }
+
+    fun copyToClipboard(move: Boolean) {
+        clipboard = selected.map(::File)
+        clipboardMove = move
+        exitSelection()
     }
 
     fun pasteClipboard() {
@@ -403,23 +489,14 @@ fun FileManagerScreen(
         if (sources.isEmpty()) return
         val moving = clipboardMove
         val targetDirectory = state.currentDir
+        if (sources.any { it.isDirectory && isSameOrAncestor(it, targetDirectory) }) {
+            notify(context.getString(R.string.fm_paste_into_itself))
+            return
+        }
         pasteInProgress = true
         scope.launch {
             val succeeded = withContext(Dispatchers.IO) {
-                sources.map { source ->
-                    try {
-                        val target = File(targetDirectory, source.name)
-                        if (moving) {
-                            source.renameTo(target).also { if (!it) error("Move failed") }
-                        } else {
-                            source.copyRecursively(target, overwrite = true)
-                            true
-                        }
-                    } catch (error: Exception) {
-                        FirebaseDiagnostics.recordException(error)
-                        false
-                    }
-                }.all { it }
+                sources.map { source -> pasteOne(source, targetDirectory, moving) }.all { it }
             }
             FirebaseEvents.track(
                 "file_operation_completed",
@@ -427,9 +504,22 @@ fun FileManagerScreen(
                 "success" to succeeded,
                 "file_count" to sources.size,
             )
+            if (moving && succeeded) {
+                // Moved favourites keep pointing at nothing otherwise.
+                val moved = sources.map { it.absolutePath }.filter { it in favorites }
+                if (moved.isNotEmpty()) setFavorite(moved, favorite = false)
+            }
             clipboard = emptyList()
             state.refresh()
-            message = context.getString(if (succeeded) R.string.files_pasted else R.string.error_storage)
+            notify(
+                context.getString(
+                    when {
+                        !succeeded -> R.string.error_storage
+                        moving -> R.string.fm_pasted_move
+                        else -> R.string.fm_pasted_copy
+                    },
+                ),
+            )
             pasteInProgress = false
         }
     }
@@ -450,414 +540,405 @@ fun FileManagerScreen(
             exitSelection()
             state.refresh()
             recycleBinEntries = withContext(Dispatchers.IO) { FileTrash.list(context) }
-            message = context.getString(if (succeeded) R.string.files_moved_to_trash else R.string.error_storage)
+            notify(context.getString(if (succeeded) R.string.files_moved_to_trash else R.string.error_storage))
         }
     }
 
-    // Back is layered: first leave selection mode, then walk up the tree, and
-    // only when both are exhausted does the system pop the screen.
-    BackHandler(enabled = previewFile == null && !showSftp && (showRecycleBin || selectMode || state.canGoUp)) {
+    /** Validates a name; returns an error message, or null when it can be used. */
+    fun nameError(name: String, directory: File, current: File? = null): String? {
+        val trimmed = name.trim()
+        if (!isValidFileName(trimmed)) return context.getString(R.string.fm_name_invalid)
+        val target = File(directory, trimmed)
+        if (target.exists() && target.absolutePath != current?.absolutePath) {
+            return context.getString(R.string.fm_name_exists)
+        }
+        return null
+    }
+
+    fun createFolder(name: String) {
+        val directory = state.currentDir
+        showNewFolder = false
+        scope.launch {
+            val created = withContext(Dispatchers.IO) { File(directory, name.trim()).mkdir() }
+            FirebaseEvents.track("file_operation_completed", "operation" to "new_folder", "success" to created, "file_count" to 1)
+            state.refresh()
+            notify(context.getString(if (created) R.string.fm_folder_created else R.string.error_storage))
+        }
+    }
+
+    fun renameFile(file: File, name: String) {
+        renameTarget = null
+        val target = File(file.parentFile ?: return, name.trim())
+        if (target.absolutePath == file.absolutePath) return
+        scope.launch {
+            val renamed = withContext(Dispatchers.IO) { file.renameTo(target) }
+            FirebaseEvents.track("file_operation_completed", "operation" to "rename", "success" to renamed, "file_count" to 1)
+            if (renamed && file.absolutePath in favorites) {
+                val updated = favorites - file.absolutePath + target.absolutePath
+                favorites = updated
+                LocalSendCore.backgroundScope.launch(Dispatchers.IO) { saveFavorites(context, updated) }
+            }
+            if (renamed) MediaScannerConnection.scanFile(context, arrayOf(file.absolutePath, target.absolutePath), null, null)
+            exitSelection()
+            state.refresh()
+            notify(context.getString(if (renamed) R.string.fm_renamed else R.string.error_storage))
+        }
+    }
+
+    // Back is layered: close the selection, then the recycle bin, then a
+    // search or filter, then walk up the tree; only then leave the screen.
+    val browsing = query.isNotBlank() || filter != FileFilter.ALL
+    BackHandler(
+        enabled = previewFile == null && !showSftp &&
+            (showRecycleBin || selectMode || browsing || state.canGoUp),
+    ) {
         when {
-            showRecycleBin -> showRecycleBin = false
             selectMode -> exitSelection()
+            showRecycleBin -> showRecycleBin = false
+            browsing -> {
+                query = ""
+                filter = FileFilter.ALL
+            }
             else -> state.up()
         }
     }
 
+    // What the sidebar / chips highlight as "where am I".
+    val currentPath = state.currentDir.absolutePath
+    val activePlace: String = when {
+        showRecycleBin -> PLACE_TRASH
+        filter == FileFilter.FAVORITES -> PLACE_FAVORITES
+        filter != FileFilter.ALL -> "type:" + filter.name
+        currentPath == saveDir.absolutePath ||
+            currentPath.startsWith(saveDir.absolutePath + File.separator) -> PLACE_RECEIVED
+        else -> usbLocations.firstOrNull {
+            currentPath == it.root.absolutePath || currentPath.startsWith(it.root.absolutePath + File.separator)
+        }?.let { "usb:" + it.root.absolutePath } ?: PLACE_STORAGE
+    }
+
+    val selectedFiles = selected.map(::File)
+    val allSelectedAreFiles = selectedFiles.isNotEmpty() && selectedFiles.all { it.isFile }
+
     Box(modifier = Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalControlsFocusable provides (!anyDialog && previewFile == null && !showSftp)) {
-            ScreenScaffold(
-                title = stringResource(R.string.file_manager_title),
-                onBack = onBack,
-                actions = {
-                    if (selectMode) {
-                        TvButton(
-                            label = stringResource(R.string.action_cancel_selection),
-                            onClick = ::exitSelection,
-                        )
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val wide = maxWidth >= 720.dp
+                ScreenScaffold(
+                    title = if (selectMode) {
+                        stringResource(R.string.fm_selected, selected.size)
                     } else {
-                        TvButton(
-                            label = stringResource(R.string.action_select),
-                            onClick = { selectMode = true },
-                        )
-                    }
-                },
-            ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                if (!hasBasic) {
-                    PermissionBanner(
-                        description = stringResource(R.string.perm_desc),
-                        actionLabel = if (permanentlyDenied) {
-                            stringResource(R.string.perm_full_action)
-                        } else {
-                            stringResource(R.string.perm_grant)
-                        },
-                        actionModifier = Modifier.focusRequester(permissionFocus),
-                        onAction = {
-                            if (permanentlyDenied) {
-                                FirebaseEvents.track("permission_settings_opened", "permission" to "storage_basic")
-                                StorageAccess.openAppSettings(context)
-                            } else {
-                                FirebaseEvents.track("permission_requested", "permission" to "storage_basic")
-                                permissionLauncher.launch(StorageAccess.basicPermissions())
-                            }
-                        },
-                    )
-                    Spacer(Modifier.height(14.dp))
-                } else if (!hasFull) {
-                    PermissionBanner(
-                        description = stringResource(R.string.perm_full_desc),
-                        actionLabel = stringResource(R.string.perm_full_action),
-                        actionModifier = Modifier.focusRequester(permissionFocus),
-                        onAction = {
-                            FirebaseEvents.track("permission_settings_opened", "permission" to "all_files_access")
-                            StorageAccess.openFullAccessSettings(context)
-                        },
-                    )
-                    Spacer(Modifier.height(14.dp))
-                }
-
-                BoxWithConstraints(Modifier.fillMaxSize()) {
-                val compactHeight = maxHeight < 760.dp
-                if (maxWidth < 720.dp) {
-                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                BasicSearchField(value = query, onValueChange = ::updateQuery,
-                                    modifier = Modifier.weight(1f))
-                                TvButton(
-                                    label = stringResource(if (searchFromRoot) R.string.search_scope_root else R.string.search_scope_folder),
-                                    compact = true,
-                                    onClick = { searchFromRoot = !searchFromRoot },
-                                )
-                                if (query.isNotBlank()) TvButton(label = stringResource(R.string.file_search_clear), compact = true,
-                                    onClick = { query = "" })
-                            }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(androidx.compose.foundation.rememberScrollState())
-                                // Keep the focus ring inside the scroll
-                                // viewport when the chip pops on focus.
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            fileFilters().forEach { (kind, label) ->
-                                TvButton(label = label, compact = true,
-                                    containerColor = if (filter == kind) colors.accent else colors.surface,
-                                    contentColor = if (filter == kind) colors.onAccent else colors.textSecondary,
-                                    onClick = { updateFilter(kind) })
-                            }
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(androidx.compose.foundation.rememberScrollState())
-                                // Keep the focus ring inside the scroll
-                                // viewport when the chip pops on focus.
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            TvButton(label = stringResource(R.string.file_manager_received),
-                                modifier = Modifier.focusRequester(folderFocus), compact = true,
-                                onClick = ::openReceivedFolder)
-                            if (root.absolutePath != saveDir.absolutePath) TvButton(
-                                label = stringResource(R.string.file_manager_storage), compact = true,
-                                onClick = { exitSelection(); state.reset() })
-                            TvButton(label = stringResource(R.string.action_clean_storage), compact = true,
-                                onClick = { showCleanupConfirm = true })
-                            TvButton(label = stringResource(R.string.action_recycle_bin), compact = true,
-                                onClick = ::openRecycleBin)
-                            TvButton(label = stringResource(R.string.sftp_action), compact = true,
-                                modifier = Modifier.focusRequester(sftpFocus),
-                                onClick = { exitSelection(); sftpUploads = emptyList(); showSftp = true })
-                            usbLocations.forEach { location ->
-                                TvButton(label = location.label, compact = true,
-                                    onClick = { exitSelection(); state.openLocation(location.root) })
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = if (query.isNotBlank()) stringResource(R.string.file_search_results_count, query, searchResultCount)
-                                else stringResource(R.string.file_filter_active, stringResource(filter.labelResource())),
-                                modifier = Modifier.weight(1f), fontSize = 14.sp, color = colors.textSecondary,
-                            )
-                            if (selectMode && selected.isNotEmpty()) {
-                                if (selected.size == 1) {
-                                    TvButton(label = stringResource(R.string.action_details), compact = true, onClick = {
-                                        infoFile = File(selected.first())
-                                    })
-                                }
-                                TvButton(label = stringResource(R.string.action_copy), compact = true, onClick = {
-                                    clipboard = selected.map(::File); clipboardMove = false; exitSelection(); message = context.getString(R.string.files_copied)
-                                })
-                                TvButton(label = stringResource(R.string.action_move), compact = true, onClick = {
-                                    clipboard = selected.map(::File); clipboardMove = true; exitSelection(); message = context.getString(R.string.files_ready_to_move)
-                                })
-                                TvButton(label = stringResource(R.string.action_share), compact = true, onClick = {
-                                    shareFiles(context, selected.map(::File)); exitSelection()
-                                })
-                                TvButton(label = stringResource(R.string.sftp_upload_action), compact = true,
-                                    onClick = { sftpUploads = selected.map(::File); showSftp = true })
-                                TvButton(label = stringResource(R.string.delete_file), compact = true, containerColor = colors.error,
-                                    onClick = { pendingDelete = selected.map(::File) })
-                            }
-                        }
-                        if (clipboard.isNotEmpty()) TvButton(
-                            label = stringResource(
-                                if (pasteInProgress) R.string.file_operation_running else R.string.action_paste,
-                            ),
-                            fillWidth = true,
-                            focusable = !pasteInProgress,
-                            onClick = ::pasteClipboard,
-                        )
-                        Surface(
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = SurfaceDefaults.colors(containerColor = colors.card),
-                        ) {
-                            if (showRecycleBin) {
-                                RecycleBinView(
-                                    entries = recycleBinEntries,
-                                    onRestore = ::restoreFromRecycleBin,
-                                    onDeletePermanently = { pendingTrashDelete = it },
-                                )
-                            } else FileBrowser(
-                                state = state, emptyText = stringResource(R.string.folder_empty),
-                                modifier = Modifier.fillMaxSize().padding(12.dp), labels = crumbLabels,
-                                allowMultiSelect = selectMode, selectedPaths = selected,
-                                autoFocus = !needsPermission,
-                                onToggleSelect = { file ->
-                                    FirebaseEvents.track("feature_used", "feature_name" to "file_selection")
-                                    selected = if (file.absolutePath in selected) selected - file.absolutePath else selected + file.absolutePath
-                                },
-                                onOpenFile = { file ->
-                                    requestOpenFile(file)
-                                },
-                                query = query, filter = filter, favoritePaths = favorites,
-                                searchFromRoot = searchFromRoot,
-                                onResultsChanged = { searchResultCount = it },
-                                onToggleFavorite = ::toggleFavorite,
-                            )
-                        }
-                    }
-                } else {
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    Surface(
-                        modifier = Modifier.width(248.dp).fillMaxSize(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = SurfaceDefaults.colors(containerColor = colors.card),
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            // Where to look comes first: the folders people open most.
-                            TvButton(label = stringResource(R.string.file_manager_received),
-                                modifier = Modifier.focusRequester(folderFocus), fillWidth = true,
-                                containerColor = colors.surface, contentColor = colors.textPrimary,
-                                onClick = ::openReceivedFolder)
-                            if (root.absolutePath != saveDir.absolutePath) {
-                                TvButton(label = stringResource(R.string.file_manager_storage), fillWidth = true,
-                                    containerColor = colors.surface, contentColor = colors.textPrimary,
-                                    onClick = { exitSelection(); state.reset() })
-                            }
-                            usbLocations.forEach { location ->
-                                TvButton(label = location.label, fillWidth = true,
-                                    containerColor = colors.surface, contentColor = colors.textPrimary,
-                                    onClick = { exitSelection(); state.openLocation(location.root) })
-                            }
-                            TvButton(label = stringResource(R.string.sftp_action), fillWidth = true,
-                                modifier = Modifier.focusRequester(sftpFocus),
-                                containerColor = colors.surface, contentColor = colors.textPrimary,
-                                onClick = { exitSelection(); sftpUploads = emptyList(); showSftp = true })
-
-                            Spacer(Modifier.height(6.dp))
-                            Text(stringResource(R.string.file_search_heading), fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold, color = colors.textSecondary)
-                            BasicSearchField(value = query, onValueChange = ::updateQuery,
-                                modifier = Modifier.fillMaxWidth())
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                TvButton(
-                                    label = stringResource(if (searchFromRoot) R.string.search_scope_root else R.string.search_scope_folder),
-                                    compact = true,
-                                    onClick = { searchFromRoot = !searchFromRoot },
-                                )
-                                if (query.isNotEmpty()) TvButton(label = stringResource(R.string.file_search_clear), compact = true,
-                                    onClick = { query = "" })
-                            }
-
-                            Spacer(Modifier.height(6.dp))
-                            Text(stringResource(R.string.file_filter_heading), fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold, color = colors.textSecondary)
-                            fileFilters().forEach { (kind, label) ->
-                                TvButton(label = (if (filter == kind) "\u2713  " else "") + label,
-                                    fillWidth = true,
-                                    containerColor = if (filter == kind) colors.accent.copy(alpha = 0.18f) else Color.Transparent,
-                                    contentColor = if (filter == kind) colors.textPrimary else colors.textSecondary,
-                                    onClick = { updateFilter(kind) })
-                            }
-                            if (compactHeight) {
-                                Text(stringResource(R.string.scroll_hint), fontSize = 14.sp,
-                                    color = colors.textMuted, modifier = Modifier.padding(start = 6.dp, top = 2.dp))
-                            }
-
-                            // Housekeeping last, set apart from navigation.
-                            Spacer(Modifier.height(6.dp))
-                            Box(Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
-                            TvButton(label = stringResource(R.string.action_recycle_bin), fillWidth = true,
-                                onClick = ::openRecycleBin)
-                            TvButton(label = stringResource(R.string.action_clean_storage), fillWidth = true,
-                                onClick = { showCleanupConfirm = true })
-                        }
-                    }
-
-                    Column(modifier = Modifier.weight(1f).fillMaxSize()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = if (query.isNotBlank()) stringResource(R.string.file_search_results_count, query, searchResultCount)
-                                    else stringResource(R.string.file_filter_active, stringResource(filter.labelResource())),
-                                    fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = colors.textPrimary,
-                                )
-                            }
-                        }
-                        if (clipboard.isNotEmpty()) {
+                        stringResource(R.string.file_manager_title)
+                    },
+                    onBack = { if (selectMode) exitSelection() else onBack() },
+                    actions = {
+                        if (selectMode) {
                             TvButton(
-                                label = stringResource(
-                                    if (pasteInProgress) R.string.file_operation_running else R.string.action_paste,
-                                ),
-                                fillWidth = true,
-                                focusable = !pasteInProgress,
-                                onClick = ::pasteClipboard,
+                                label = stringResource(R.string.fm_select_all),
+                                compact = !wide,
+                                onClick = {
+                                    selected = selected + visibleEntries.map { it.absolutePath }
+                                },
                             )
-                            Spacer(Modifier.height(8.dp))
-                        }
-                        Surface(
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = SurfaceDefaults.colors(containerColor = colors.card.copy(alpha = 0.7f)),
-                        ) {
-                            if (showRecycleBin) {
-                                RecycleBinView(
-                                    entries = recycleBinEntries,
-                                    onRestore = ::restoreFromRecycleBin,
-                                    onDeletePermanently = { pendingTrashDelete = it },
+                            TvButton(
+                                label = stringResource(R.string.cancel),
+                                compact = !wide,
+                                onClick = ::exitSelection,
+                            )
+                        } else {
+                            if (wide) {
+                                TvButton(
+                                    label = stringResource(R.string.fm_sort_label, stringResource(sortOrder.labelResource())),
+                                    onClick = { showSortMenu = true },
                                 )
-                            } else FileBrowser(
-                                state = state,
-                                emptyText = stringResource(R.string.folder_empty),
-                                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
-                                labels = crumbLabels,
-                                allowMultiSelect = selectMode,
-                                selectedPaths = selected,
-                                autoFocus = !needsPermission,
-                                onToggleSelect = { file ->
-                                    FirebaseEvents.track("feature_used", "feature_name" to "file_selection")
-                                    val path = file.absolutePath
-                                    selected = if (path in selected) selected - path else selected + path
-                                },
-                                onOpenFile = { file ->
-                                    requestOpenFile(file)
-                                },
-                                query = query,
-                                searchFromRoot = searchFromRoot,
-                                filter = filter,
-                                favoritePaths = favorites,
-                                onResultsChanged = { searchResultCount = it },
-                                onToggleFavorite = ::toggleFavorite,
-                            )
-                        }
-                        // Pinned while items are selected: what is selected
-                        // and everything that can be done with it.
-                        if (selectMode && selected.isNotEmpty()) {
-                            Spacer(Modifier.height(10.dp))
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = SurfaceDefaults.colors(containerColor = colors.card),
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    Text(
-                                        text = pluralStringResource(R.plurals.file_count_plural, selected.size, selected.size),
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = colors.textPrimary,
-                                        maxLines = 1,
+                                if (!showRecycleBin && !browsing) {
+                                    TvButton(
+                                        label = stringResource(R.string.fm_new_folder),
+                                        onClick = { showNewFolder = true },
                                     )
-                                    // Scrolls sideways if the actions do not fit.
-                                    Row(
-                                        modifier = Modifier.weight(1f)
-                                            .horizontalScroll(androidx.compose.foundation.rememberScrollState()),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        if (selected.size == 1) {
-                                            TvButton(label = stringResource(R.string.action_details), compact = true, onClick = {
-                                                infoFile = File(selected.first())
-                                            })
-                                        }
-                                        TvButton(label = stringResource(R.string.action_copy), compact = true, onClick = {
-                                            clipboard = selected.map { File(it) }; clipboardMove = false; exitSelection(); message = context.getString(R.string.files_copied)
-                                        })
-                                        TvButton(label = stringResource(R.string.action_move), compact = true, onClick = {
-                                            clipboard = selected.map { File(it) }; clipboardMove = true; exitSelection(); message = context.getString(R.string.files_ready_to_move)
-                                        })
-                                        TvButton(label = stringResource(R.string.action_share), compact = true, onClick = {
-                                            shareFiles(context, selected.map { File(it) }); exitSelection()
-                                        })
-                                        TvButton(label = stringResource(R.string.sftp_upload_action), compact = true,
-                                            onClick = { sftpUploads = selected.map { File(it) }; showSftp = true })
-                                        TvButton(label = stringResource(R.string.delete_file), compact = true, containerColor = colors.error,
-                                            onClick = { pendingDelete = selected.map { File(it) } })
+                                }
+                            }
+                            if (!showRecycleBin) {
+                                TvButton(
+                                    label = stringResource(R.string.action_select),
+                                    compact = !wide,
+                                    onClick = { selectMode = true },
+                                )
+                            }
+                            if (!wide) {
+                                TvButton(
+                                    label = "⋯",
+                                    compact = true,
+                                    containerColor = colors.card,
+                                    contentColor = colors.textPrimary,
+                                    onClick = { showMoreMenu = true },
+                                )
+                            }
+                        }
+                    },
+                ) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        if (!hasBasic) {
+                            PermissionBanner(
+                                description = stringResource(R.string.perm_desc),
+                                actionLabel = if (permanentlyDenied) {
+                                    stringResource(R.string.perm_full_action)
+                                } else {
+                                    stringResource(R.string.perm_grant)
+                                },
+                                actionModifier = Modifier.focusRequester(permissionFocus),
+                                onAction = {
+                                    if (permanentlyDenied) {
+                                        FirebaseEvents.track("permission_settings_opened", "permission" to "storage_basic")
+                                        StorageAccess.openAppSettings(context)
+                                    } else {
+                                        FirebaseEvents.track("permission_requested", "permission" to "storage_basic")
+                                        permissionLauncher.launch(StorageAccess.basicPermissions())
+                                    }
+                                },
+                            )
+                            Spacer(Modifier.height(12.dp))
+                        } else if (!hasFull) {
+                            PermissionBanner(
+                                description = stringResource(R.string.perm_full_desc),
+                                actionLabel = stringResource(R.string.perm_full_action),
+                                actionModifier = Modifier.focusRequester(permissionFocus),
+                                onAction = {
+                                    FirebaseEvents.track("permission_settings_opened", "permission" to "all_files_access")
+                                    StorageAccess.openFullAccessSettings(context)
+                                },
+                            )
+                            Spacer(Modifier.height(12.dp))
+                        }
+
+                        // Places + types, shared by the sidebar and the chip row.
+                        val places = buildList {
+                            add(NavEntry(PLACE_RECEIVED, receivedLabel, AppIconKind.RECEIVE, onClick = ::openReceivedFolder))
+                            if (root.absolutePath != saveDir.absolutePath) {
+                                add(NavEntry(PLACE_STORAGE, stringResource(R.string.file_manager_storage), AppIconKind.FOLDER, onClick = ::openStorageRoot))
+                            }
+                            usbLocations.forEach { location ->
+                                add(NavEntry("usb:" + location.root.absolutePath, location.label, AppIconKind.FOLDER) { openUsb(location) })
+                            }
+                            add(NavEntry(PLACE_FAVORITES, stringResource(R.string.file_filter_favorites), null, star = true) {
+                                updateFilter(FileFilter.FAVORITES)
+                            })
+                        }
+                        val types = listOf(
+                            NavEntry("type:" + FileFilter.IMAGES.name, stringResource(R.string.category_image), AppIconKind.IMAGE) { updateFilter(FileFilter.IMAGES) },
+                            NavEntry("type:" + FileFilter.VIDEOS.name, stringResource(R.string.category_video), AppIconKind.VIDEO) { updateFilter(FileFilter.VIDEOS) },
+                            NavEntry("type:" + FileFilter.MUSIC.name, stringResource(R.string.category_audio), AppIconKind.MUSIC) { updateFilter(FileFilter.MUSIC) },
+                            NavEntry("type:" + FileFilter.DOCUMENTS.name, stringResource(R.string.category_document), AppIconKind.FILE) { updateFilter(FileFilter.DOCUMENTS) },
+                        )
+
+                        val mainPane: @Composable (Modifier) -> Unit = { paneModifier ->
+                            Column(modifier = paneModifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    BasicSearchField(
+                                        value = query,
+                                        onValueChange = ::updateQuery,
+                                        onClear = { updateQuery("") },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    if (query.isNotBlank()) {
+                                        TvButton(
+                                            label = stringResource(if (searchFromRoot) R.string.fm_everywhere else R.string.fm_this_folder),
+                                            compact = true,
+                                            containerColor = colors.card,
+                                            contentColor = colors.textPrimary,
+                                            onClick = { searchFromRoot = !searchFromRoot },
+                                        )
                                     }
                                 }
+
+                                if (!wide) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState())
+                                            // Room for the focus ring inside the scroll viewport.
+                                            .padding(vertical = 4.dp, horizontal = 4.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        places.forEachIndexed { index, entry ->
+                                            NavChip(
+                                                entry = entry,
+                                                active = activePlace == entry.id,
+                                                modifier = if (index == 0) Modifier.focusRequester(folderFocus) else Modifier,
+                                            )
+                                        }
+                                        Box(Modifier.width(1.dp).height(24.dp).background(colors.divider))
+                                        types.forEach { entry ->
+                                            NavChip(entry = entry, active = activePlace == entry.id)
+                                        }
+                                    }
+                                }
+
+                                if (browsing && !showRecycleBin) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = pluralStringResource(R.plurals.fm_results, searchResultCount, searchResultCount),
+                                            modifier = Modifier.weight(1f),
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = colors.textSecondary,
+                                        )
+                                        TvButton(
+                                            label = stringResource(R.string.file_search_clear),
+                                            compact = true,
+                                            onClick = {
+                                                query = ""
+                                                filter = FileFilter.ALL
+                                            },
+                                        )
+                                    }
+                                }
+
+                                if (clipboard.isNotEmpty() && !showRecycleBin) {
+                                    ClipboardBar(
+                                        count = clipboard.size,
+                                        moving = clipboardMove,
+                                        busy = pasteInProgress,
+                                        canPaste = !browsing,
+                                        onPaste = ::pasteClipboard,
+                                        onCancel = { clipboard = emptyList() },
+                                    )
+                                }
+
+                                if (selectMode && selected.isEmpty()) {
+                                    Text(
+                                        text = stringResource(R.string.fm_select_hint),
+                                        modifier = Modifier.padding(horizontal = 4.dp),
+                                        fontSize = 13.sp,
+                                        color = colors.textMuted,
+                                    )
+                                }
+
+                                Surface(
+                                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = SurfaceDefaults.colors(containerColor = colors.card.copy(alpha = 0.55f)),
+                                ) {
+                                    if (showRecycleBin) {
+                                        RecycleBinView(
+                                            entries = recycleBinEntries,
+                                            onRestore = ::restoreFromRecycleBin,
+                                            onDeletePermanently = { pendingTrashDelete = it },
+                                        )
+                                    } else {
+                                        FileBrowser(
+                                            state = state,
+                                            emptyText = stringResource(R.string.folder_empty),
+                                            modifier = Modifier.fillMaxSize().padding(vertical = 6.dp),
+                                            labels = crumbLabels,
+                                            allowMultiSelect = selectMode,
+                                            selectFolders = true,
+                                            selectedPaths = selected,
+                                            autoFocus = !needsPermission,
+                                            onToggleSelect = ::toggleSelected,
+                                            onOpenFile = ::requestOpenFile,
+                                            onLongPress = { file ->
+                                                if (selectMode) toggleSelected(file) else startSelection(file)
+                                            },
+                                            query = query,
+                                            searchFromRoot = searchFromRoot,
+                                            filter = filter,
+                                            sortOrder = sortOrder,
+                                            favoritePaths = favorites,
+                                            onResultsChanged = { searchResultCount = it },
+                                            onVisibleEntriesChanged = { visibleEntries = it },
+                                        )
+                                    }
+                                }
+
+                                if (selectMode && selected.isNotEmpty()) {
+                                    val allFavorite = selected.all { it in favorites }
+                                    SelectionBar(
+                                        actions = buildList {
+                                            if (allSelectedAreFiles) {
+                                                add(SelectionAction(context.getString(R.string.fm_send), primary = true) {
+                                                    val files = selectedFiles
+                                                    exitSelection()
+                                                    onSendFiles(files)
+                                                })
+                                                add(SelectionAction(context.getString(R.string.action_share)) {
+                                                    shareFiles(context, selectedFiles); exitSelection()
+                                                })
+                                            }
+                                            add(SelectionAction(context.getString(R.string.action_copy)) { copyToClipboard(move = false) })
+                                            add(SelectionAction(context.getString(R.string.action_move)) { copyToClipboard(move = true) })
+                                            if (selected.size == 1) {
+                                                add(SelectionAction(context.getString(R.string.fm_rename)) { renameTarget = selectedFiles.first() })
+                                                add(SelectionAction(context.getString(R.string.action_details)) { infoFile = selectedFiles.first() })
+                                            }
+                                            add(
+                                                SelectionAction(
+                                                    context.getString(if (allFavorite) R.string.fm_unfavorite else R.string.fm_favorite),
+                                                ) {
+                                                    setFavorite(selected, favorite = !allFavorite)
+                                                    exitSelection()
+                                                },
+                                            )
+                                            if (allSelectedAreFiles) {
+                                                add(SelectionAction(context.getString(R.string.sftp_upload_action)) { openSftp(selectedFiles) })
+                                            }
+                                            add(SelectionAction(context.getString(R.string.delete_file), danger = true) {
+                                                pendingDelete = selectedFiles
+                                            })
+                                        },
+                                    )
+                                }
                             }
+                        }
+
+                        if (wide) {
+                            Row(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                            ) {
+                                Sidebar(
+                                    modifier = Modifier.width(232.dp).fillMaxSize(),
+                                    places = places,
+                                    types = types,
+                                    activePlace = activePlace,
+                                    firstFocus = folderFocus,
+                                    sftpFocus = sftpFocus,
+                                    onSftp = { exitSelection(); openSftp() },
+                                    onRecycleBin = ::openRecycleBin,
+                                    recycleActive = showRecycleBin,
+                                    onCleanup = { showCleanupConfirm = true },
+                                )
+                                mainPane(Modifier.weight(1f).fillMaxSize())
+                            }
+                        } else {
+                            mainPane(Modifier.fillMaxSize())
                         }
                     }
                 }
-                }
-                }
-            }
             }
         }
+
+        // Short, non-blocking confirmations.
+        Snackbar(
+            message = snackbar,
+            id = snackbarId,
+            onDismiss = { snackbar = null },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
 
         // Dialogs live outside the scaffold so the scrim covers the whole
         // screen, header included.
-        message?.let { text ->
-            DialogOverlay(
-                title = stringResource(R.string.file_manager_title),
-                message = text,
-                confirmLabel = stringResource(R.string.ok),
-                onConfirm = { message = null },
-            )
-        }
-
         if (pendingDelete.isNotEmpty()) {
             DialogOverlay(
-                title = stringResource(R.string.delete_confirm_title),
-                message = stringResource(R.string.delete_confirm_many, pendingDelete.size),
+                title = stringResource(R.string.fm_items_selected_delete_title),
+                message = stringResource(R.string.fm_items_selected_delete, pendingDelete.size),
                 confirmLabel = stringResource(R.string.delete_file),
                 confirmColor = colors.error,
                 onConfirm = ::deletePendingFiles,
@@ -880,7 +961,7 @@ fun FileManagerScreen(
                             cleanupTemporaryFiles(context, saveDir)
                         }
                         state.refresh()
-                        message = context.getString(R.string.clean_storage_result, removed)
+                        notify(context.getString(R.string.clean_storage_result, removed))
                     }
                 },
             )
@@ -899,9 +980,63 @@ fun FileManagerScreen(
                     scope.launch {
                         val deleted = withContext(Dispatchers.IO) { FileTrash.deletePermanently(context, entry) }
                         recycleBinEntries = withContext(Dispatchers.IO) { FileTrash.list(context) }
-                        if (!deleted) message = context.getString(R.string.error_storage)
+                        if (!deleted) notify(context.getString(R.string.error_storage))
                     }
                 },
+            )
+        }
+
+        if (showNewFolder) {
+            val directory = state.currentDir
+            TextInputDialog(
+                title = stringResource(R.string.fm_new_folder),
+                label = stringResource(R.string.fm_folder_name),
+                initialValue = "",
+                confirmLabel = stringResource(R.string.fm_create),
+                validate = { nameError(it, directory) },
+                onConfirm = ::createFolder,
+                onDismiss = { showNewFolder = false },
+            )
+        }
+
+        renameTarget?.let { file ->
+            TextInputDialog(
+                title = stringResource(R.string.fm_rename),
+                label = stringResource(R.string.fm_new_name),
+                initialValue = file.name,
+                confirmLabel = stringResource(R.string.fm_save),
+                validate = { nameError(it, file.parentFile ?: file, current = file) },
+                onConfirm = { renameFile(file, it) },
+                onDismiss = { renameTarget = null },
+            )
+        }
+
+        if (showSortMenu) {
+            ChoiceMenu(
+                title = stringResource(R.string.fm_sort_title),
+                options = SortOrder.entries.map { order ->
+                    MenuOption(stringResource(order.labelResource()), checked = order == sortOrder) {
+                        updateSort(order)
+                    }
+                },
+                onDismiss = { showSortMenu = false },
+            )
+        }
+
+        if (showMoreMenu) {
+            val sortLabel = stringResource(R.string.fm_sort_label, stringResource(sortOrder.labelResource()))
+            ChoiceMenu(
+                title = stringResource(R.string.fm_more),
+                options = buildList {
+                    if (!showRecycleBin && !browsing) {
+                        add(MenuOption(stringResource(R.string.fm_new_folder)) { showNewFolder = true })
+                    }
+                    add(MenuOption(sortLabel) { showSortMenu = true })
+                    add(MenuOption(stringResource(R.string.sftp_action)) { exitSelection(); openSftp() })
+                    add(MenuOption(stringResource(R.string.action_recycle_bin)) { openRecycleBin() })
+                    add(MenuOption(stringResource(R.string.action_clean_storage)) { showCleanupConfirm = true })
+                },
+                onDismiss = { showMoreMenu = false },
             )
         }
 
@@ -912,6 +1047,7 @@ fun FileManagerScreen(
                     onClose = {
                         showSftp = false
                         sftpUploads = emptyList()
+                        exitSelection()
                         state.refresh()
                     },
                     onDownloaded = { file ->
@@ -987,6 +1123,504 @@ fun FileManagerScreen(
                         onPrevious = previous,
                         onNext = next,
                     )
+                }
+            }
+        }
+    }
+}
+
+private const val PLACE_RECEIVED = "received"
+private const val PLACE_STORAGE = "storage"
+private const val PLACE_FAVORITES = "favorites"
+private const val PLACE_TRASH = "trash"
+
+/** One destination in the sidebar / chip row. */
+private class NavEntry(
+    val id: String,
+    val label: String,
+    val icon: AppIconKind?,
+    val star: Boolean = false,
+    val onClick: () -> Unit,
+)
+
+private class SelectionAction(
+    val label: String,
+    val primary: Boolean = false,
+    val danger: Boolean = false,
+    val onClick: () -> Unit,
+)
+
+private class MenuOption(
+    val label: String,
+    val checked: Boolean = false,
+    val onClick: () -> Unit,
+)
+
+@Composable
+private fun Sidebar(
+    places: List<NavEntry>,
+    types: List<NavEntry>,
+    activePlace: String,
+    firstFocus: FocusRequester,
+    sftpFocus: FocusRequester,
+    onSftp: () -> Unit,
+    onRecycleBin: () -> Unit,
+    recycleActive: Boolean,
+    onCleanup: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = AppTheme.colors
+    Column(
+        modifier = modifier
+            .background(colors.card.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 10.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        SidebarHeading(stringResource(R.string.fm_places))
+        places.forEachIndexed { index, entry ->
+            NavRow(
+                entry = entry,
+                active = activePlace == entry.id,
+                modifier = if (index == 0) Modifier.focusRequester(firstFocus) else Modifier,
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        SidebarHeading(stringResource(R.string.fm_library))
+        types.forEach { entry -> NavRow(entry = entry, active = activePlace == entry.id) }
+        Spacer(Modifier.height(10.dp))
+        SidebarHeading(stringResource(R.string.fm_tools))
+        NavRow(
+            entry = NavEntry("sftp", stringResource(R.string.sftp_action), AppIconKind.LINK, onClick = onSftp),
+            active = false,
+            modifier = Modifier.focusRequester(sftpFocus),
+        )
+        NavRow(
+            entry = NavEntry(PLACE_TRASH, stringResource(R.string.action_recycle_bin), AppIconKind.FILE, onClick = onRecycleBin),
+            active = recycleActive,
+        )
+        NavRow(
+            entry = NavEntry("cleanup", stringResource(R.string.action_clean_storage), AppIconKind.SLIDERS, onClick = onCleanup),
+            active = false,
+        )
+    }
+}
+
+@Composable
+private fun SidebarHeading(text: String) {
+    Text(
+        text = text.uppercase(),
+        modifier = Modifier.padding(start = 10.dp, top = 4.dp, bottom = 4.dp),
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.sp,
+        color = AppTheme.colors.textMuted,
+    )
+}
+
+/** Sidebar destination: icon + label, accent-tinted when it is where you are. */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun NavRow(entry: NavEntry, active: Boolean, modifier: Modifier = Modifier) {
+    NavSurface(
+        onClick = entry.onClick,
+        active = active,
+        shape = RoundedCornerShape(10.dp),
+        fill = true,
+        modifier = modifier.fillMaxWidth(),
+    ) { content ->
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            NavIcon(entry = entry, tint = content, size = 20.dp)
+            Text(
+                text = entry.label,
+                fontSize = 15.sp,
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                color = content,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** Phone chip: the same destinations as the sidebar, in one scrollable row. */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun NavChip(entry: NavEntry, active: Boolean, modifier: Modifier = Modifier) {
+    NavSurface(
+        onClick = entry.onClick,
+        active = active,
+        shape = RoundedCornerShape(50),
+        outlined = true,
+        modifier = modifier,
+    ) { content ->
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            NavIcon(entry = entry, tint = content, size = 16.dp)
+            Text(
+                text = entry.label,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = content,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NavIcon(entry: NavEntry, tint: Color, size: androidx.compose.ui.unit.Dp) {
+    when {
+        entry.star -> FavoriteStar(filled = true, tint = if (tint == AppTheme.colors.onAccent) tint else AppTheme.colors.warning, size = size)
+        entry.icon != null -> AppIcon(kind = entry.icon, tint = tint, size = size)
+    }
+}
+
+/** Focusable, tappable surface shared by nav rows and chips. */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun NavSurface(
+    onClick: () -> Unit,
+    active: Boolean,
+    shape: RoundedCornerShape,
+    modifier: Modifier = Modifier,
+    outlined: Boolean = false,
+    fill: Boolean = false,
+    content: @Composable (contentColor: Color) -> Unit,
+) {
+    val colors = AppTheme.colors
+    val gate = LocalControlsFocusable.current
+    var focused by remember { mutableStateOf(false) }
+    val clickSound = rememberClickSound()
+    val scale = rememberFocusScale(focused)
+    val container = when {
+        focused -> colors.accent
+        active -> colors.accent.copy(alpha = 0.18f)
+        else -> Color.Transparent
+    }
+    val contentColor = when {
+        focused -> colors.onAccent
+        active -> colors.textPrimary
+        else -> colors.textSecondary
+    }
+    val activate = {
+        clickSound()
+        onClick()
+    }
+    TvFocusFrame(
+        focused = focused,
+        cornerRadius = 10.dp,
+        ringColor = colors.focusRing,
+        modifier = modifier.graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        },
+    ) {
+        Surface(
+            onClick = activate,
+            modifier = Modifier
+                .then(if (fill) Modifier.fillMaxWidth() else Modifier)
+                .touchClickable(enabled = gate, onClick = activate)
+                .focusProperties { canFocus = gate }
+                .onFocusChanged { focused = it.isFocused },
+            shape = ClickableSurfaceDefaults.shape(shape),
+            colors = ClickableSurfaceDefaults.colors(
+                containerColor = container,
+                focusedContainerColor = container,
+            ),
+            border = ClickableSurfaceDefaults.border(
+                border = Border(
+                    border = BorderStroke(
+                        1.dp,
+                        if (outlined && !active && !focused) colors.cardBorder else Color.Transparent,
+                    ),
+                    shape = shape,
+                ),
+            ),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.97f),
+        ) {
+            content(contentColor)
+        }
+    }
+}
+
+/** "3 items to move · Paste here · Cancel" while something is on the clipboard. */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun ClipboardBar(
+    count: Int,
+    moving: Boolean,
+    busy: Boolean,
+    canPaste: Boolean,
+    onPaste: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val colors = AppTheme.colors
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = SurfaceDefaults.colors(containerColor = colors.accent.copy(alpha = 0.14f)),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = pluralStringResource(
+                        if (moving) R.plurals.fm_clipboard_move else R.plurals.fm_clipboard_copy,
+                        count,
+                        count,
+                    ),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(R.string.fm_clipboard_hint),
+                    fontSize = 12.sp,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            TvButton(label = stringResource(R.string.cancel), compact = true, onClick = onCancel)
+            TvButton(
+                label = stringResource(if (busy) R.string.file_operation_running else R.string.action_paste),
+                compact = true,
+                primary = canPaste && !busy,
+                focusable = canPaste && !busy,
+                onClick = onPaste,
+            )
+        }
+    }
+}
+
+/** Contextual actions for the current selection; scrolls sideways if needed. */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun SelectionBar(actions: List<SelectionAction>) {
+    val colors = AppTheme.colors
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = SurfaceDefaults.colors(containerColor = colors.card),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            actions.forEach { action ->
+                TvButton(
+                    label = action.label,
+                    compact = true,
+                    primary = action.primary,
+                    containerColor = when {
+                        action.danger -> colors.error
+                        action.primary -> Color.Unspecified
+                        else -> colors.surface
+                    },
+                    contentColor = when {
+                        action.danger -> Color.White
+                        action.primary -> Color.Unspecified
+                        else -> colors.textPrimary
+                    },
+                    onClick = action.onClick,
+                )
+            }
+        }
+    }
+}
+
+/** A transient message at the bottom of the screen. Never takes focus. */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun Snackbar(
+    message: String?,
+    id: Int,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LaunchedEffect(id) {
+        if (message != null) {
+            delay(3_500)
+            onDismiss()
+        }
+    }
+    val alpha by animateFloatAsState(if (message != null) 1f else 0f, label = "snackbar")
+    var lastMessage by remember { mutableStateOf("") }
+    if (message != null) lastMessage = message
+    if (alpha <= 0.01f) return
+    Box(
+        modifier = modifier
+            .padding(start = 16.dp, end = 16.dp, bottom = 28.dp)
+            .graphicsLayer { this.alpha = alpha },
+    ) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            colors = SurfaceDefaults.colors(containerColor = Color(0xFF2B2D31)),
+        ) {
+            Text(
+                text = lastMessage,
+                modifier = Modifier.widthIn(max = 520.dp).padding(horizontal = 18.dp, vertical = 12.dp),
+                fontSize = 14.sp,
+                color = Color.White,
+            )
+        }
+    }
+}
+
+/** A small list of choices in a popup (sort order, the phone "More" menu). */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun ChoiceMenu(
+    title: String,
+    options: List<MenuOption>,
+    onDismiss: () -> Unit,
+) {
+    val colors = AppTheme.colors
+    val firstFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        delay(60)
+        runCatching { firstFocus.requestFocus() }
+    }
+    BackHandler(onBack = onDismiss)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .consumeTaps { onDismiss() }
+            .background(Color.Black.copy(alpha = 0.6f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            modifier = Modifier.consumeTaps().widthIn(max = 380.dp).fillMaxWidth(0.9f),
+            shape = RoundedCornerShape(16.dp),
+            colors = SurfaceDefaults.colors(containerColor = colors.card),
+        ) {
+            Column(
+                modifier = Modifier.padding(vertical = 18.dp, horizontal = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = title,
+                    modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textPrimary,
+                )
+                options.forEachIndexed { index, option ->
+                    TvButton(
+                        label = (if (option.checked) "✓  " else "") + option.label,
+                        modifier = if (index == 0) Modifier.focusRequester(firstFocus) else Modifier,
+                        fillWidth = true,
+                        containerColor = if (option.checked) colors.accent.copy(alpha = 0.18f) else Color.Unspecified,
+                        contentColor = colors.textPrimary,
+                        onClick = {
+                            onDismiss()
+                            option.onClick()
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Name entry for New folder and Rename, with inline validation. */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun TextInputDialog(
+    title: String,
+    label: String,
+    initialValue: String,
+    confirmLabel: String,
+    validate: (String) -> String?,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = AppTheme.colors
+    // Select the base name (not the extension) so typing replaces just that.
+    val baseEnd = initialValue.lastIndexOf('.').takeIf { it > 0 } ?: initialValue.length
+    var value by remember {
+        mutableStateOf(TextFieldValue(initialValue, selection = androidx.compose.ui.text.TextRange(0, baseEnd)))
+    }
+    var error by remember { mutableStateOf<String?>(null) }
+    var focused by remember { mutableStateOf(false) }
+    val fieldFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        delay(80)
+        runCatching { fieldFocus.requestFocus() }
+    }
+    fun submit() {
+        val problem = validate(value.text)
+        if (problem != null) error = problem else onConfirm(value.text.trim())
+    }
+    BackHandler(onBack = onDismiss)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .consumeTaps { onDismiss() }
+            .background(Color.Black.copy(alpha = 0.7f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            modifier = Modifier.consumeTaps().widthIn(max = 480.dp).fillMaxWidth(0.92f),
+            shape = RoundedCornerShape(16.dp),
+            colors = SurfaceDefaults.colors(containerColor = colors.card),
+        ) {
+            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+                Text(label, fontSize = 13.sp, color = colors.textSecondary)
+                BasicTextField(
+                    value = value,
+                    onValueChange = {
+                        value = it
+                        error = null
+                    },
+                    singleLine = true,
+                    textStyle = androidx.compose.ui.text.TextStyle(color = colors.textPrimary, fontSize = 17.sp),
+                    cursorBrush = SolidColor(colors.accent),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+                    ),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { submit() }),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(fieldFocus)
+                        .background(colors.surface, RoundedCornerShape(10.dp))
+                        .border(
+                            width = if (focused) 2.dp else 1.dp,
+                            color = when {
+                                error != null -> colors.error
+                                focused -> colors.accent
+                                else -> colors.textMuted.copy(alpha = 0.35f)
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                        )
+                        .onFocusChanged { focused = it.isFocused }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                )
+                error?.let { Text(it, fontSize = 13.sp, color = colors.error) }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+                ) {
+                    TvButton(label = stringResource(R.string.cancel), onClick = onDismiss)
+                    TvButton(label = confirmLabel, primary = true, onClick = ::submit)
                 }
             }
         }
@@ -1207,7 +1841,12 @@ fun DialogOverlay(
 }
 
 @Composable
-private fun BasicSearchField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun BasicSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    onClear: () -> Unit = { onValueChange("") },
+) {
     val colors = AppTheme.colors
     val controlsFocusable = LocalControlsFocusable.current
     var focused by remember { mutableStateOf(false) }
@@ -1217,25 +1856,53 @@ private fun BasicSearchField(value: String, onValueChange: (String) -> Unit, mod
         singleLine = true,
         textStyle = androidx.compose.ui.text.TextStyle(color = colors.textPrimary, fontSize = 16.sp),
         cursorBrush = SolidColor(colors.accent),
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+            imeAction = androidx.compose.ui.text.input.ImeAction.Search,
+        ),
         modifier = modifier
-            .background(colors.surface, RoundedCornerShape(10.dp))
+            .background(colors.surface, RoundedCornerShape(50))
             .border(
                 width = if (focused) 2.dp else 1.dp,
-                color = if (focused) colors.accent else colors.textMuted.copy(alpha = 0.35f),
-                shape = RoundedCornerShape(10.dp),
+                color = if (focused) colors.accent else colors.textMuted.copy(alpha = 0.3f),
+                shape = RoundedCornerShape(50),
             )
             // The text field is not a TvButton, so it needs the same dialog
             // focus gate or the D-pad can wander behind an open popup.
             .focusProperties { canFocus = controlsFocusable }
             .onFocusChanged { focused = it.isFocused }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(start = 16.dp, end = 8.dp, top = 11.dp, bottom = 11.dp),
         decorationBox = { inner ->
-            if (value.isBlank()) Text(stringResource(R.string.file_search_hint), color = colors.textMuted, fontSize = 16.sp)
-            inner()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("\u2315", fontSize = 18.sp, color = colors.textMuted)
+                Spacer(Modifier.width(10.dp))
+                Box(Modifier.weight(1f)) {
+                    if (value.isEmpty()) {
+                        Text(
+                            stringResource(R.string.file_search_hint),
+                            color = colors.textMuted,
+                            fontSize = 16.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    inner()
+                }
+                if (value.isNotEmpty()) {
+                    // Touch shortcut; remote users clear with the "Clear" button or Back.
+                    Text(
+                        text = "\u2715",
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .consumeTaps { onClear() }
+                            .padding(horizontal = 6.dp),
+                        fontSize = 15.sp,
+                        color = colors.textMuted,
+                    )
+                }
+            }
         },
     )
 }
-
 
 private fun isSupportedMediaFile(file: File): Boolean = when (file.extension.lowercase()) {
     "jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "heif",
@@ -1263,23 +1930,70 @@ private fun videoSiblings(file: File): List<File> {
     }.getOrNull().orEmpty().ifEmpty { listOf(file) }
 }
 
-@Composable
-private fun fileFilters(): List<Pair<FileFilter, String>> = listOf(
-    FileFilter.ALL to stringResource(R.string.category_all),
-    FileFilter.IMAGES to stringResource(R.string.category_image),
-    FileFilter.VIDEOS to stringResource(R.string.category_video),
-    FileFilter.MUSIC to stringResource(R.string.category_audio),
-    FileFilter.DOCUMENTS to stringResource(R.string.category_document),
-    FileFilter.FAVORITES to stringResource(R.string.file_filter_favorites),
-)
+private fun SortOrder.labelResource(): Int = when (this) {
+    SortOrder.NAME -> R.string.fm_sort_name
+    SortOrder.DATE -> R.string.fm_sort_date
+    SortOrder.SIZE -> R.string.fm_sort_size
+}
 
-private fun FileFilter.labelResource(): Int = when (this) {
-    FileFilter.ALL -> R.string.category_all
-    FileFilter.IMAGES -> R.string.category_image
-    FileFilter.VIDEOS -> R.string.category_video
-    FileFilter.MUSIC -> R.string.category_audio
-    FileFilter.DOCUMENTS -> R.string.category_document
-    FileFilter.FAVORITES -> R.string.file_filter_favorites
+private fun loadSortOrder(context: Context): SortOrder {
+    val stored = context.getSharedPreferences("localsend_prefs", Context.MODE_PRIVATE)
+        .getString("file_sort_order", null)
+    return SortOrder.entries.firstOrNull { it.name == stored } ?: SortOrder.NAME
+}
+
+private fun saveSortOrder(context: Context, order: SortOrder) {
+    context.getSharedPreferences("localsend_prefs", Context.MODE_PRIVATE)
+        .edit().putString("file_sort_order", order.name).apply()
+}
+
+/** Rejects empty names, "." / "..", path separators and characters FAT/exFAT refuse. */
+private fun isValidFileName(name: String): Boolean {
+    if (name.isBlank() || name == "." || name == ".." || name.length > 255) return false
+    return name.none { it in "/\\:*?\"<>|" || it.code < 32 }
+}
+
+/** True when [candidate] is [folder] itself or somewhere inside it. */
+private fun isSameOrAncestor(folder: File, candidate: File): Boolean {
+    val base = runCatching { folder.canonicalPath }.getOrDefault(folder.absolutePath)
+    val target = runCatching { candidate.canonicalPath }.getOrDefault(candidate.absolutePath)
+    return target == base || target.startsWith(base + File.separator)
+}
+
+/** "photo.jpg" -> "photo (1).jpg", "photo (2).jpg", ... until the name is free. */
+private fun uniqueTarget(directory: File, name: String): File {
+    var candidate = File(directory, name)
+    if (!candidate.exists()) return candidate
+    val dot = name.lastIndexOf('.').takeIf { it > 0 }
+    val base = if (dot != null) name.substring(0, dot) else name
+    val ext = if (dot != null) name.substring(dot) else ""
+    var index = 1
+    while (candidate.exists() && index < 10_000) {
+        candidate = File(directory, "$base ($index)$ext")
+        index++
+    }
+    return candidate
+}
+
+/**
+ * Copies or moves one item into [targetDirectory] without ever overwriting:
+ * a clash gets a numbered name. Moves fall back to copy + delete when a plain
+ * rename can't cross storage volumes (e.g. internal -> USB).
+ */
+private fun pasteOne(source: File, targetDirectory: File, moving: Boolean): Boolean = try {
+    if (moving && source.parentFile?.absolutePath == targetDirectory.absolutePath) {
+        true // Already here.
+    } else {
+        val target = uniqueTarget(targetDirectory, source.name)
+        if (moving) {
+            source.renameTo(target) || (source.copyRecursively(target, overwrite = false) && source.deleteRecursively())
+        } else {
+            source.copyRecursively(target, overwrite = false)
+        }
+    }
+} catch (error: Exception) {
+    FirebaseDiagnostics.recordException(error)
+    false
 }
 
 private fun loadFavorites(context: Context): Set<String> = context
