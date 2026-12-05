@@ -239,6 +239,13 @@ fun FileManagerScreen(
     var showRecycleBin by remember { mutableStateOf(false) }
     var showSftp by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
+    // Search is opened on purpose. A text field that sits in the D-pad path
+    // pops the keyboard whenever focus passes over it.
+    var searchOpen by remember { mutableStateOf(false) }
+    /** Items an open "⋮" menu acts on (one row, or the whole selection). */
+    var menuTarget by remember { mutableStateOf<List<File>?>(null) }
+    /** Bumped to send focus back to the list row the user was on. */
+    var listFocusSignal by remember { mutableStateOf(0) }
     var showSortMenu by remember { mutableStateOf(false) }
     var showNewFolder by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<File?>(null) }
@@ -288,7 +295,7 @@ fun FileManagerScreen(
 
     val anyDialog = pendingDelete.isNotEmpty() || showCleanupConfirm ||
         pendingTrashDelete != null || pendingOpenFile != null || infoFile != null ||
-        showMoreMenu || showSortMenu || showNewFolder || renameTarget != null
+        showMoreMenu || showSortMenu || showNewFolder || renameTarget != null || menuTarget != null
 
     // While a dialog is up, the page behind it refuses focus (so the D-pad
     // can't get lost back there); when it closes, focus returns to the list.
@@ -307,7 +314,7 @@ fun FileManagerScreen(
         if (anyDialog) dialogWasOpen = true
         else if (dialogWasOpen) {
             runCatching {
-                if (needsPermission) permissionFocus.requestFocus() else folderFocus.requestFocus()
+                if (needsPermission) permissionFocus.requestFocus() else listFocusSignal++
             }
         }
     }
@@ -585,16 +592,73 @@ fun FileManagerScreen(
         }
     }
 
+    /**
+     * Everything that can be done with [files]. Shared by the bottom selection
+     * bar and the "⋮" menu, so both always offer the same actions.
+     */
+    fun actionsFor(files: List<File>, includeOpen: Boolean = false): List<SelectionAction> {
+        if (files.isEmpty()) return emptyList()
+        val paths = files.map { it.absolutePath }
+        val single = files.singleOrNull()
+        val allFiles = files.all { it.isFile }
+        val allFavorite = paths.all { it in favorites }
+        fun finish() { if (selectMode) exitSelection() }
+        return buildList {
+            if (includeOpen && single != null) {
+                add(SelectionAction(context.getString(R.string.fm_open)) {
+                    if (single.isDirectory) state.open(single) else requestOpenFile(single)
+                })
+            }
+            if (allFiles) {
+                add(SelectionAction(context.getString(R.string.fm_send), primary = true) {
+                    finish()
+                    onSendFiles(files)
+                })
+                add(SelectionAction(context.getString(R.string.action_share)) {
+                    finish()
+                    shareFiles(context, files)
+                })
+            }
+            add(SelectionAction(context.getString(R.string.action_copy)) {
+                clipboard = files; clipboardMove = false; finish()
+            })
+            add(SelectionAction(context.getString(R.string.action_move)) {
+                clipboard = files; clipboardMove = true; finish()
+            })
+            if (single != null) {
+                add(SelectionAction(context.getString(R.string.fm_rename)) { renameTarget = single })
+                add(SelectionAction(context.getString(R.string.action_details)) { infoFile = single })
+            }
+            add(SelectionAction(context.getString(if (allFavorite) R.string.fm_unfavorite else R.string.fm_favorite)) {
+                setFavorite(paths, favorite = !allFavorite)
+                finish()
+            })
+            if (includeOpen && !selectMode) {
+                add(SelectionAction(context.getString(R.string.action_select)) { startSelection(files.first()) })
+            }
+            if (allFiles) {
+                add(SelectionAction(context.getString(R.string.sftp_upload_action)) { openSftp(files) })
+            }
+            add(SelectionAction(context.getString(R.string.delete_file), danger = true) {
+                pendingDelete = files
+            })
+        }
+    }
+
     // Back is layered: close the selection, then the recycle bin, then a
     // search or filter, then walk up the tree; only then leave the screen.
     val browsing = query.isNotBlank() || filter != FileFilter.ALL
     BackHandler(
         enabled = previewFile == null && !showSftp &&
-            (showRecycleBin || selectMode || browsing || state.canGoUp),
+            (showRecycleBin || selectMode || browsing || searchOpen || state.canGoUp),
     ) {
         when {
             selectMode -> exitSelection()
             showRecycleBin -> showRecycleBin = false
+            searchOpen -> {
+                searchOpen = false
+                query = ""
+            }
             browsing -> {
                 query = ""
                 filter = FileFilter.ALL
@@ -656,6 +720,17 @@ fun FileManagerScreen(
                                         onClick = { showNewFolder = true },
                                     )
                                 }
+                            }
+                            if (!showRecycleBin && !searchOpen) {
+                                TvButton(
+                                    label = stringResource(R.string.fm_search),
+                                    compact = !wide,
+                                    onClick = {
+                                        exitSelection()
+                                        showRecycleBin = false
+                                        searchOpen = true
+                                    },
+                                )
                             }
                             if (!showRecycleBin) {
                                 TvButton(
@@ -732,16 +807,34 @@ fun FileManagerScreen(
 
                         val mainPane: @Composable (Modifier) -> Unit = { paneModifier ->
                             Column(modifier = paneModifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Row(
+                                if (searchOpen) Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
+                                    val searchFocus = remember { FocusRequester() }
+                                    LaunchedEffect(Unit) {
+                                        delay(80)
+                                        runCatching { searchFocus.requestFocus() }
+                                    }
                                     BasicSearchField(
                                         value = query,
                                         onValueChange = ::updateQuery,
                                         onClear = { updateQuery("") },
-                                        modifier = Modifier.weight(1f),
+                                        onSearch = {
+                                            // Done typing: drop the keyboard and land on the results.
+                                            keyboardController?.hide()
+                                            listFocusSignal++
+                                        },
+                                        modifier = Modifier.weight(1f).focusRequester(searchFocus),
+                                    )
+                                    TvButton(
+                                        label = stringResource(R.string.fm_close),
+                                        compact = true,
+                                        onClick = {
+                                            searchOpen = false
+                                            updateQuery("")
+                                        },
                                     )
                                     if (query.isNotBlank()) {
                                         TvButton(
@@ -796,6 +889,7 @@ fun FileManagerScreen(
                                             onClick = {
                                                 query = ""
                                                 filter = FileFilter.ALL
+                                                searchOpen = false
                                             },
                                         )
                                     }
@@ -854,46 +948,22 @@ fun FileManagerScreen(
                                             favoritePaths = favorites,
                                             onResultsChanged = { searchResultCount = it },
                                             onVisibleEntriesChanged = { visibleEntries = it },
+                                            onItemMenu = { file ->
+                                                // In a selection, "⋮" on a selected row acts on the
+                                                // whole selection; otherwise just on that row.
+                                                menuTarget = if (selectMode && file.absolutePath in selected) {
+                                                    selectedFiles
+                                                } else {
+                                                    listOf(file)
+                                                }
+                                            },
+                                            restoreFocusSignal = listFocusSignal,
                                         )
                                     }
                                 }
 
                                 if (selectMode && selected.isNotEmpty()) {
-                                    val allFavorite = selected.all { it in favorites }
-                                    SelectionBar(
-                                        actions = buildList {
-                                            if (allSelectedAreFiles) {
-                                                add(SelectionAction(context.getString(R.string.fm_send), primary = true) {
-                                                    val files = selectedFiles
-                                                    exitSelection()
-                                                    onSendFiles(files)
-                                                })
-                                                add(SelectionAction(context.getString(R.string.action_share)) {
-                                                    shareFiles(context, selectedFiles); exitSelection()
-                                                })
-                                            }
-                                            add(SelectionAction(context.getString(R.string.action_copy)) { copyToClipboard(move = false) })
-                                            add(SelectionAction(context.getString(R.string.action_move)) { copyToClipboard(move = true) })
-                                            if (selected.size == 1) {
-                                                add(SelectionAction(context.getString(R.string.fm_rename)) { renameTarget = selectedFiles.first() })
-                                                add(SelectionAction(context.getString(R.string.action_details)) { infoFile = selectedFiles.first() })
-                                            }
-                                            add(
-                                                SelectionAction(
-                                                    context.getString(if (allFavorite) R.string.fm_unfavorite else R.string.fm_favorite),
-                                                ) {
-                                                    setFavorite(selected, favorite = !allFavorite)
-                                                    exitSelection()
-                                                },
-                                            )
-                                            if (allSelectedAreFiles) {
-                                                add(SelectionAction(context.getString(R.string.sftp_upload_action)) { openSftp(selectedFiles) })
-                                            }
-                                            add(SelectionAction(context.getString(R.string.delete_file), danger = true) {
-                                                pendingDelete = selectedFiles
-                                            })
-                                        },
-                                    )
+                                    SelectionBar(actions = actionsFor(selectedFiles))
                                 }
                             }
                         }
@@ -1011,6 +1081,17 @@ fun FileManagerScreen(
             )
         }
 
+        menuTarget?.let { files ->
+            val single = files.singleOrNull()
+            ChoiceMenu(
+                title = single?.name ?: stringResource(R.string.fm_selected, files.size),
+                options = actionsFor(files, includeOpen = true).map { action ->
+                    MenuOption(action.label, danger = action.danger, onClick = action.onClick)
+                },
+                onDismiss = { menuTarget = null },
+            )
+        }
+
         if (showSortMenu) {
             ChoiceMenu(
                 title = stringResource(R.string.fm_sort_title),
@@ -1090,18 +1171,12 @@ fun FileManagerScreen(
             key(file.absolutePath) {
                 val closePlayer: () -> Unit = {
                     previewFile = null
-                    scope.launch {
-                        delay(80)
-                        runCatching { folderFocus.requestFocus() }
-                    }
+                    listFocusSignal++
                 }
                 val openExternally: () -> Unit = {
                     previewFile = null
                     openFileExternally(file)
-                    scope.launch {
-                        delay(80)
-                        runCatching { folderFocus.requestFocus() }
-                    }
+                    listFocusSignal++
                 }
                 val previous = previousPreview?.let { previous -> { previewFile = previous } }
                 val next = nextPreview?.let { next -> { previewFile = next } }
@@ -1153,6 +1228,7 @@ private class SelectionAction(
 private class MenuOption(
     val label: String,
     val checked: Boolean = false,
+    val danger: Boolean = false,
     val onClick: () -> Unit,
 )
 
@@ -1512,15 +1588,21 @@ private fun ChoiceMenu(
             colors = SurfaceDefaults.colors(containerColor = colors.card),
         ) {
             Column(
-                modifier = Modifier.padding(vertical = 18.dp, horizontal = 14.dp),
+                modifier = Modifier
+                    .heightIn(max = 560.dp)
+                    // Long menus scroll; focus moving down scrolls them too.
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 18.dp, horizontal = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
                     text = title,
-                    modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
+                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 options.forEachIndexed { index, option ->
                     TvButton(
@@ -1528,7 +1610,7 @@ private fun ChoiceMenu(
                         modifier = if (index == 0) Modifier.focusRequester(firstFocus) else Modifier,
                         fillWidth = true,
                         containerColor = if (option.checked) colors.accent.copy(alpha = 0.18f) else Color.Unspecified,
-                        contentColor = colors.textPrimary,
+                        contentColor = if (option.danger) colors.error else colors.textPrimary,
                         onClick = {
                             onDismiss()
                             option.onClick()
@@ -1846,6 +1928,7 @@ private fun BasicSearchField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     onClear: () -> Unit = { onValueChange("") },
+    onSearch: () -> Unit = {},
 ) {
     val colors = AppTheme.colors
     val controlsFocusable = LocalControlsFocusable.current
@@ -1858,6 +1941,10 @@ private fun BasicSearchField(
         cursorBrush = SolidColor(colors.accent),
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
             imeAction = androidx.compose.ui.text.input.ImeAction.Search,
+        ),
+        keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+            onSearch = { onSearch() },
+            onDone = { onSearch() },
         ),
         modifier = modifier
             .background(colors.surface, RoundedCornerShape(50))

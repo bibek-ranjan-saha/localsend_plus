@@ -5,6 +5,10 @@
     <string name="fm_library">Browse by type</string>
     <string name="fm_tools">Tools</string>
     <string name="fm_more">More</string>
+    <string name="fm_more_actions">More actions</string>
+    <string name="fm_search">Search</string>
+    <string name="fm_select_more">Select more</string>
+    <string name="fm_open_folder">Open</string>
     <string name="fm_sort_name">Name</string>
     <string name="fm_sort_date">Newest</string>
     <string name="fm_sort_size">Largest</string>

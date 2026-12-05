@@ -42,7 +42,9 @@ LocalSend Plus is an independent client and is **not affiliated with or endorsed
 **Built-in file manager**
 
 - Places sidebar (wide screens) or chip row (phones): Received, Storage, USB drives, Favorites, and browse by type (images, videos, music, documents)
-- Tap to open, long-press (or hold OK on a remote) to select; a contextual action bar offers Send, Share, Copy, Move, Rename, Details, Favorite and Delete
+- Tap to open; every row has a **⋮** button (or press the remote's Menu key) with Open, Send, Share, Copy, Move, Rename, Details, Favorite and Delete — actions open where focus already is
+- Long-press (or hold OK on a remote, or "Select") to pick several items; ⋮ on any selected row, or the bottom bar, acts on the whole selection
+- Search opens from a button, so the keyboard never pops up just from moving focus; focus returns to the item you were on after menus, dialogs and going back up a folder
 - New folder, rename, sort by name / newest / largest; Copy and Move use a "Paste here" bar and never overwrite (clashes get a numbered name)
 - Open received files, share them on, or send them to another device straight from a selection
 - Play videos and music, and restore accidental deletes from the recycle bin

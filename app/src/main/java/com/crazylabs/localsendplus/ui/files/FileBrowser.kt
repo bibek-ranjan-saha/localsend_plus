@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -47,6 +48,11 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -109,6 +115,9 @@ class FileBrowserState(val root: File) {
 
     val currentDir: File get() = stack.last()
     val currentRoot: File get() = stack.first()
+
+    /** Last focused entry per folder, so going back up lands where you were. */
+    internal val focusMemory = HashMap<String, String>()
 
     /** Bump to force the listing to re-read the directory (e.g. after delete). */
     var version by mutableStateOf(0)
@@ -210,6 +219,13 @@ fun FileBrowser(
     onToggleSelect: (File) -> Unit = {},
     onOpenFile: (File) -> Unit = {},
     onLongPress: ((File) -> Unit)? = null,
+    /**
+     * Shows a "⋮" button on every row (and answers the remote's Menu key) so
+     * actions open right where focus already is — no trip to a toolbar.
+     */
+    onItemMenu: ((File) -> Unit)? = null,
+    /** Bump to put focus back on the row that had it (after a dialog/menu closes). */
+    restoreFocusSignal: Int = 0,
     query: String = "",
     searchFromRoot: Boolean = false,
     filter: FileFilter = FileFilter.ALL,
@@ -229,6 +245,7 @@ fun FileBrowser(
     var entries by remember(dir) { mutableStateOf(emptyList<BrowserEntry>()) }
     var searching by remember { mutableStateOf(false) }
     var accessRestricted by remember(dir) { mutableStateOf(false) }
+    var loaded by remember(dir) { mutableStateOf(false) }
     val reportVisibleFiles by rememberUpdatedState(onVisibleFilesChanged)
     val reportVisibleEntries by rememberUpdatedState(onVisibleEntriesChanged)
     val reportResults by rememberUpdatedState(onResultsChanged)
@@ -237,7 +254,7 @@ fun FileBrowser(
         val term = query.trim()
         searching = term.isNotEmpty() || filter != FileFilter.ALL
         accessRestricted = false
-        if (term.isNotEmpty()) delay(250)
+        if (term.isNotEmpty()) delay(350)
         val result = withContext(Dispatchers.IO) {
             findEntries(
                 directory = dir,
@@ -256,12 +273,41 @@ fun FileBrowser(
         reportVisibleFiles(entries.filterNot { it.isDirectory }.map { it.file })
         reportVisibleEntries(entries.map { it.file })
         searching = false
+        loaded = true
     }
 
     val firstFocus = remember(dir) { FocusRequester() }
+    val restoreFocus = remember(dir) { FocusRequester() }
+    var lastFocusedPath by remember(dir) { mutableStateOf(state.focusMemory[dir.absolutePath]) }
     val listState = rememberLazyListState()
-    LaunchedEffect(dir, autoFocus) {
-        if (autoFocus) runCatching { firstFocus.requestFocus() }
+    val headerCount = (if (accessRestricted && entries.isNotEmpty()) 1 else 0) +
+        (if (state.canGoUp && !isSearch) 1 else 0)
+
+    /** Focus the remembered row (scrolling it into view first), else the first row. */
+    suspend fun focusRememberedOrFirst() {
+        val index = lastFocusedPath?.let { path -> entries.indexOfFirst { it.file.absolutePath == path } } ?: -1
+        if (index >= 0) {
+            runCatching { listState.scrollToItem(index + headerCount) }
+            withFrameNanos { }
+            if (runCatching { restoreFocus.requestFocus() }.isSuccess) return
+        }
+        runCatching { firstFocus.requestFocus() }
+    }
+
+    // Once a folder's listing is ready, land on the row you last used there
+    // (e.g. the folder you just backed out of), or on the first row.
+    var focusPending by remember(dir) { mutableStateOf(true) }
+    LaunchedEffect(loaded, autoFocus) {
+        if (!loaded || !autoFocus || !focusPending) return@LaunchedEffect
+        focusPending = false
+        withFrameNanos { }
+        focusRememberedOrFirst()
+    }
+    LaunchedEffect(restoreFocusSignal) {
+        if (restoreFocusSignal <= 0) return@LaunchedEffect
+        // Wait for the closing popup to give focus back to the page.
+        delay(60)
+        focusRememberedOrFirst()
     }
     // A new folder or a new search starts at the top, not mid-scroll.
     LaunchedEffect(dir, query, filter, sortOrder) {
@@ -327,14 +373,19 @@ fun FileBrowser(
                     val file = entry.file
                     val isSelected = file.absolutePath in selectedPaths
                     val canSelect = allowMultiSelect && (selectFolders || !entry.isDirectory)
+                    val path = file.absolutePath
                     BrowserRow(
                         // Focus lands on the first real entry, so entering a
                         // folder immediately offers its contents.
-                        modifier = if (entry == entries.first()) {
-                            Modifier.focusRequester(firstFocus)
-                        } else {
-                            Modifier
-                        },
+                        modifier = Modifier
+                            .then(if (entry == entries.first()) Modifier.focusRequester(firstFocus) else Modifier)
+                            .then(if (path == lastFocusedPath) Modifier.focusRequester(restoreFocus) else Modifier)
+                            .onFocusChanged {
+                                if (it.hasFocus) {
+                                    lastFocusedPath = path
+                                    state.focusMemory[dir.absolutePath] = path
+                                }
+                            },
                         entry = entry,
                         subtitle = entrySubtitle(entry, showLocation = isSearch, labels = labels),
                         selected = isSelected,
@@ -348,6 +399,7 @@ fun FileBrowser(
                             }
                         },
                         onLongClick = onLongPress?.let { handler -> { handler(file) } },
+                        onMenu = onItemMenu?.let { handler -> { handler(file) } },
                     )
                 }
             }
@@ -734,6 +786,55 @@ private fun FileFilter.matches(file: File): Boolean {
  */
 @Composable
 private fun BrowserRow(
+    entry: BrowserEntry,
+    subtitle: String,
+    selected: Boolean,
+    showCheckbox: Boolean,
+    favorite: Boolean,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    onMenu: (() -> Unit)? = null,
+) {
+    val colors = AppTheme.colors
+    val moreLabel = stringResource(R.string.fm_more_actions)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .onPreviewKeyEvent { event ->
+                // The remote's Menu key opens the same actions as "⋮".
+                if (onMenu != null && event.key == Key.Menu) {
+                    if (event.type == KeyEventType.KeyUp) onMenu()
+                    true
+                } else false
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        BrowserRowCard(
+            entry = entry,
+            subtitle = subtitle,
+            selected = selected,
+            showCheckbox = showCheckbox,
+            favorite = favorite,
+            onClick = onClick,
+            onLongClick = onLongClick,
+            modifier = Modifier.weight(1f),
+        )
+        if (onMenu != null) {
+            TvButton(
+                label = "\u22EE",
+                modifier = Modifier.semantics { contentDescription = moreLabel },
+                containerColor = colors.surface,
+                contentColor = colors.textPrimary,
+                onClick = onMenu,
+            )
+        }
+    }
+}
+
+@Composable
+private fun BrowserRowCard(
     entry: BrowserEntry,
     subtitle: String,
     selected: Boolean,
