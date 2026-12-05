@@ -37,11 +37,14 @@ LocalSend Plus is an independent client and is **not affiliated with or endorsed
 - Optional auto-accept (with a warning), start-on-boot, and per-event notification toggles
 - Quick Settings tiles on phones/tablets: toggle receiving, or jump straight into the send flow
 - Voice control through the on-device assistant on Android 16+ (AppFunctions)
+- **Connect with a code** — when a device doesn't show up in the list, one side shows a 6-character code and the other types it in. The code only looks up connection details (device name, port, IP addresses) through Firebase; the transfer itself goes directly between the two devices
 
 **Built-in file manager**
 
-- Browse your storage with breadcrumbs, thumbnails, search, favourites and multi-select
-- Open received files, share them on, or send them to another device
+- Places sidebar (wide screens) or chip row (phones): Received, Storage, USB drives, Favorites, and browse by type (images, videos, music, documents)
+- Tap to open, long-press (or hold OK on a remote) to select; a contextual action bar offers Send, Share, Copy, Move, Rename, Details, Favorite and Delete
+- New folder, rename, sort by name / newest / largest; Copy and Move use a "Paste here" bar and never overwrite (clashes get a numbered name)
+- Open received files, share them on, or send them to another device straight from a selection
 - Play videos and music, and restore accidental deletes from the recycle bin
 - Optional SFTP browser for a NAS or server: download, upload and stream without leaving the TV
 - Received files are saved to the folder you choose (app-specific external storage by default)
@@ -180,7 +183,7 @@ The Play Store listing is translated for every language too — see `store/listi
 
 ## Privacy and permissions
 
-The app requires no account and uses no ads. Firebase Analytics, Crashlytics, and Performance Monitoring collect limited app-use and technical diagnostic data. Transfers stay on your local network. Review `store/play-console-answers.md` and update Play Console's Data safety disclosure accordingly.
+The app requires no account and uses no ads. Firebase Analytics, Crashlytics, and Performance Monitoring collect limited app-use and technical diagnostic data. Transfers stay on your local network. When you use "Connect with a code", the device name, a random device fingerprint, the port and the device's IP addresses are stored in Firestore for up to 10 minutes. Review `store/play-console-answers.md` and update Play Console's Data safety disclosure accordingly.
 
 | Permission | Why it is needed |
 |---|---|
@@ -192,6 +195,19 @@ The app requires no account and uses no ads. Firebase Analytics, Crashlytics, an
 | `RECEIVE_BOOT_COMPLETED` | the optional "start on boot" setting |
 | `POST_NOTIFICATIONS` | transfer notifications with Accept / Reject / Cancel actions |
 | `EXECUTE_APP_FUNCTIONS` | on-device assistant control (Android 16+) |
+
+## Share codes (Firebase setup)
+
+"Connect with a code" uses **Cloud Firestore** and **Firebase Authentication** (anonymous) in the project from `app/google-services.json`. One-time setup in the Firebase console:
+
+1. **Build → Authentication → Sign-in method**: enable **Anonymous**.
+2. **Build → Firestore Database**: create the database (any region).
+3. Deploy the rules in `firestore.rules` (`firebase deploy --only firestore:rules`, or paste them into the console's Rules tab). They let a signed-in device read one code it already knows, never list codes, create only well-formed records, and delete only its own.
+4. Optional but recommended: add a **TTL policy** on collection `connect_codes`, field `expiresAt`, so leftover records are purged automatically.
+
+How it works: the showing device writes `connect_codes/{code}` with its alias, fingerprint, port and the IP addresses it listens on, valid for 10 minutes and deleted when its code screen closes. The entering device reads that record, probes each address directly (`GET /api/localsend/v2/info`), checks the fingerprint matches, then runs the normal LocalSend send flow. The receiver still has to accept the transfer.
+
+Reachability: this exchanges addresses, it does not relay data or punch through NAT. It works whenever the entering device can open a connection to one of the advertised addresses — the same LAN (including networks where multicast discovery is blocked), routed subnets, VPNs, or a global IPv6 address without a blocking firewall. Two devices behind different NATs on IPv4 only will see "found the device, but couldn't connect".
 
 ## Store and legal assets
 
@@ -240,7 +256,7 @@ Use `Remove-Item -Recurse -Force <path>` in PowerShell. A full `.\gradlew.bat cl
 
 - Plain HTTP on the LAN only — the protocol's HTTPS mode is not implemented, so peers configured to require HTTPS cannot connect.
 - LocalSend v1 (pre-2.0) clients are not supported.
-- No cloud file storage and no internet relay for LocalSend transfers — by design, not a bug. The optional SFTP browser is the only feature that talks to a remote server, and only to the one you enter.
+- No cloud file storage and no internet relay for LocalSend transfers — by design, not a bug. Share codes only exchange connection details. The optional SFTP browser is the only feature that talks to a remote server, and only to the one you enter.
 
 ## Credits
 
