@@ -24,7 +24,10 @@ import androidx.compose.ui.unit.dp
  * theme (including the user's accent), which keeps the app looking deliberate
  * instead of assembled from mismatched clip-art.
  */
-enum class AppIconKind { TV, PHONE, DESKTOP, FOLDER, FILE, IMAGE, VIDEO, MUSIC, SEND, RECEIVE, LINK, SLIDERS }
+enum class AppIconKind {
+    TV, PHONE, DESKTOP, FOLDER, FILE, IMAGE, VIDEO, MUSIC, SEND, RECEIVE, LINK, SLIDERS,
+    DOCUMENT, CLOCK, STORAGE, TRASH, SEARCH, CLEAN,
+}
 
 @Composable
 fun AppIcon(
@@ -52,6 +55,12 @@ fun AppIcon(
             AppIconKind.RECEIVE -> drawReceive(tint, stroke)
             AppIconKind.LINK -> drawLink(tint, stroke)
             AppIconKind.SLIDERS -> drawSliders(tint, stroke)
+            AppIconKind.DOCUMENT -> drawFile(tint, stroke)
+            AppIconKind.CLOCK -> drawClock(tint, stroke)
+            AppIconKind.STORAGE -> drawStorage(tint, stroke)
+            AppIconKind.TRASH -> drawTrash(tint, stroke)
+            AppIconKind.SEARCH -> drawSearch(tint, stroke)
+            AppIconKind.CLEAN -> drawClean(tint, stroke)
         }
     }
 }
@@ -246,6 +255,68 @@ private fun DrawScope.drawSliders(tint: Color, stroke: Stroke) {
             center = Offset(knobX * w, y * h),
         )
     }
+}
+
+private fun DrawScope.drawClock(tint: Color, stroke: Stroke) {
+    val w = size.width
+    val h = size.height
+    drawCircle(tint, radius = 0.40f * size.minDimension, center = Offset(0.5f * w, 0.5f * h), style = stroke)
+    drawLine(tint, Offset(0.5f * w, 0.28f * h), Offset(0.5f * w, 0.52f * h), stroke.width, StrokeCap.Round)
+    drawLine(tint, Offset(0.5f * w, 0.52f * h), Offset(0.68f * w, 0.62f * h), stroke.width, StrokeCap.Round)
+}
+
+private fun DrawScope.drawStorage(tint: Color, stroke: Stroke) {
+    val w = size.width
+    val h = size.height
+    roundRect(0.10f * w, 0.18f * h, 0.90f * w, 0.46f * h, 0.08f * w, tint, stroke)
+    roundRect(0.10f * w, 0.54f * h, 0.90f * w, 0.82f * h, 0.08f * w, tint, stroke)
+    drawCircle(tint, radius = 0.045f * w, center = Offset(0.26f * w, 0.32f * h))
+    drawCircle(tint, radius = 0.045f * w, center = Offset(0.26f * w, 0.68f * h))
+    drawLine(tint, Offset(0.54f * w, 0.32f * h), Offset(0.76f * w, 0.32f * h), stroke.width * 0.85f, StrokeCap.Round)
+    drawLine(tint, Offset(0.54f * w, 0.68f * h), Offset(0.76f * w, 0.68f * h), stroke.width * 0.85f, StrokeCap.Round)
+}
+
+private fun DrawScope.drawTrash(tint: Color, stroke: Stroke) {
+    val w = size.width
+    val h = size.height
+    drawLine(tint, Offset(0.16f * w, 0.26f * h), Offset(0.84f * w, 0.26f * h), stroke.width, StrokeCap.Round)
+    drawLine(tint, Offset(0.38f * w, 0.14f * h), Offset(0.62f * w, 0.14f * h), stroke.width, StrokeCap.Round)
+    val body = Path().apply {
+        moveTo(0.24f * w, 0.26f * h)
+        lineTo(0.30f * w, 0.86f * h)
+        lineTo(0.70f * w, 0.86f * h)
+        lineTo(0.76f * w, 0.26f * h)
+    }
+    drawPath(body, tint, style = stroke)
+    drawLine(tint, Offset(0.42f * w, 0.42f * h), Offset(0.42f * w, 0.72f * h), stroke.width * 0.8f, StrokeCap.Round)
+    drawLine(tint, Offset(0.58f * w, 0.42f * h), Offset(0.58f * w, 0.72f * h), stroke.width * 0.8f, StrokeCap.Round)
+}
+
+private fun DrawScope.drawSearch(tint: Color, stroke: Stroke) {
+    val w = size.width
+    val h = size.height
+    drawCircle(tint, radius = 0.29f * size.minDimension, center = Offset(0.43f * w, 0.43f * h), style = stroke)
+    drawLine(tint, Offset(0.65f * w, 0.65f * h), Offset(0.86f * w, 0.86f * h), stroke.width, StrokeCap.Round)
+}
+
+private fun DrawScope.drawClean(tint: Color, stroke: Stroke) {
+    val w = size.width
+    val h = size.height
+    // Four-point sparkle + smaller secondary sparkle
+    val main = Path().apply {
+        moveTo(0.44f * w, 0.12f * h)
+        lineTo(0.53f * w, 0.41f * h)
+        lineTo(0.82f * w, 0.50f * h)
+        lineTo(0.53f * w, 0.59f * h)
+        lineTo(0.44f * w, 0.88f * h)
+        lineTo(0.35f * w, 0.59f * h)
+        lineTo(0.06f * w, 0.50f * h)
+        lineTo(0.35f * w, 0.41f * h)
+        close()
+    }
+    drawPath(main, tint, style = stroke)
+    drawLine(tint, Offset(0.78f * w, 0.14f * h), Offset(0.78f * w, 0.30f * h), stroke.width * 0.8f, StrokeCap.Round)
+    drawLine(tint, Offset(0.70f * w, 0.22f * h), Offset(0.86f * w, 0.22f * h), stroke.width * 0.8f, StrokeCap.Round)
 }
 
 /** Maps a LocalSend device type to the closest icon. */

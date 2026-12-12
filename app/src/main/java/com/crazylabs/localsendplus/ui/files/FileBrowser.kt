@@ -74,11 +74,15 @@ import com.crazylabs.localsendplus.ui.components.rememberFocusScale
 import com.crazylabs.localsendplus.ui.components.touchClickable
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import java.io.File
+import java.util.Locale
+import android.text.format.DateUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 enum class FileFilter { ALL, IMAGES, VIDEOS, MUSIC, DOCUMENTS, FAVORITES }
+
+enum class FileSortMode { NAME, NEWEST, SIZE }
 
 /**
  * A directory entry with the filesystem metadata captured during the IO
@@ -215,6 +219,11 @@ fun FileBrowser(
     autoFocus: Boolean = true,
     /** Files in the current listing, for "Select all" style actions. */
     onVisibleFilesChanged: (List<File>) -> Unit = {},
+    sortMode: FileSortMode = FileSortMode.NAME,
+    showBreadcrumbs: Boolean = true,
+    showFolderInSubtitle: Boolean = false,
+    externalEntries: List<BrowserEntry>? = null,
+    externalLoading: Boolean = false,
 ) {
     val dir = state.currentDir
     val version = state.version
@@ -222,8 +231,24 @@ fun FileBrowser(
     var searching by remember { mutableStateOf(false) }
     var accessRestricted by remember(dir) { mutableStateOf(false) }
     val reportVisibleFiles by rememberUpdatedState(onVisibleFilesChanged)
-    LaunchedEffect(dir, version, query, filter, favoritePaths) {
+    LaunchedEffect(dir, version, query, filter, favoritePaths, sortMode, externalEntries, externalLoading) {
         val term = query.trim()
+        if (externalEntries != null) {
+            searching = externalLoading
+            accessRestricted = false
+            val filtered = withContext(Dispatchers.IO) {
+                externalEntries
+                    .asSequence()
+                    .filter { term.isBlank() || it.file.name.contains(term, ignoreCase = true) }
+                    .toList()
+                    .let { sortBrowserEntries(it, sortMode) }
+            }
+            entries = filtered
+            onResultsChanged(filtered.size)
+            reportVisibleFiles(filtered.filterNot { it.isDirectory }.map { it.file })
+            searching = externalLoading
+            return@LaunchedEffect
+        }
         searching = term.isNotEmpty() || filter != FileFilter.ALL
         accessRestricted = false
         entries = emptyList()
@@ -237,6 +262,7 @@ fun FileBrowser(
                 query = term,
                 filter = filter,
                 favoritePaths = favoritePaths,
+                sortMode = sortMode,
             )
         }
         entries = result.entries
@@ -246,16 +272,22 @@ fun FileBrowser(
         searching = false
     }
 
-    val firstFocus = remember(dir) { FocusRequester() }
+    val firstFocus = remember(dir, filter) { FocusRequester() }
     val listState = rememberLazyListState()
-    LaunchedEffect(dir, autoFocus) {
-        if (autoFocus) runCatching { firstFocus.requestFocus() }
+    var initialFocusGranted by remember(dir, filter) { mutableStateOf(false) }
+    LaunchedEffect(dir, filter, autoFocus, entries.isNotEmpty(), searching) {
+        if (autoFocus && !initialFocusGranted && !searching && (entries.isNotEmpty() || state.canGoUp)) {
+            if (runCatching { firstFocus.requestFocus() }.isSuccess) {
+                initialFocusGranted = true
+            }
+        }
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        BreadcrumbBar(state = state, labels = labels)
-
-        Spacer(Modifier.size(12.dp))
+        if (showBreadcrumbs) {
+            BreadcrumbBar(state = state, labels = labels)
+            Spacer(Modifier.size(10.dp))
+        }
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -263,7 +295,7 @@ fun FileBrowser(
             // Leave room for the outside focus frame and focused scale at both
             // edges of the scroll viewport so the highlight cannot be clipped.
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (accessRestricted && entries.isNotEmpty()) {
                 item(key = "__access_warning__") {
@@ -275,7 +307,7 @@ fun FileBrowser(
                     )
                 }
             }
-            if (state.canGoUp) {
+            if (showBreadcrumbs && state.canGoUp) {
                 val parent = state.breadcrumbs.dropLast(1).lastOrNull()
                 item(key = "__up__") {
                     BackRow(
@@ -307,6 +339,21 @@ fun FileBrowser(
                 items(entries, key = { it.file.absolutePath }) { entry ->
                     val file = entry.file
                     val isSelected = file.absolutePath in selectedPaths
+                    val folderLabel = file.parentFile?.let { parent ->
+                        labels[parent.absolutePath] ?: parent.name
+                    }?.takeIf { it.isNotBlank() }
+                    val subtitle = if (entry.isDirectory) {
+                        stringResource(R.string.folder_label)
+                    } else {
+                        val sizeText = formatBytes(entry.size)
+                        val dateText = formatShortRelativeDate(entry.lastModified)
+                        val includeFolder = showFolderInSubtitle || query.isNotBlank() || filter != FileFilter.ALL
+                        listOfNotNull(
+                            sizeText,
+                            if (includeFolder) folderLabel else null,
+                            dateText,
+                        ).joinToString(" · ")
+                    }
                     BrowserRow(
                         // Focus lands on the first real entry, so entering a
                         // folder immediately offers its contents.
@@ -323,13 +370,7 @@ fun FileBrowser(
                             AppTheme.colors.textMuted
                         },
                         title = file.name,
-                        subtitle = if (entry.isDirectory) {
-                            stringResource(R.string.folder_label)
-                        } else if (query.isNotBlank() || filter != FileFilter.ALL) {
-                            file.absolutePath
-                        } else {
-                            formatBytes(entry.size)
-                        },
+                        subtitle = subtitle,
                         selected = isSelected,
                         showCheckbox = allowMultiSelect,
                         onClick = {
@@ -441,6 +482,23 @@ private fun File.toBrowserEntry(): BrowserEntry {
     )
 }
 
+private fun sortBrowserEntries(entries: List<BrowserEntry>, sortMode: FileSortMode): List<BrowserEntry> =
+    when (sortMode) {
+        FileSortMode.NAME -> entries.sortedWith(compareBy({ !it.isDirectory }, { it.file.name.lowercase(Locale.US) }))
+        FileSortMode.NEWEST -> entries.sortedWith(compareBy<BrowserEntry> { !it.isDirectory }.thenByDescending { it.lastModified }.thenBy { it.file.name.lowercase(Locale.US) })
+        FileSortMode.SIZE -> entries.sortedWith(compareBy<BrowserEntry> { !it.isDirectory }.thenByDescending { it.size }.thenBy { it.file.name.lowercase(Locale.US) })
+    }
+
+private fun formatShortRelativeDate(timestampMs: Long): String? {
+    if (timestampMs <= 0L) return null
+    return DateUtils.getRelativeTimeSpanString(
+        timestampMs,
+        System.currentTimeMillis(),
+        DateUtils.DAY_IN_MILLIS,
+        DateUtils.FORMAT_ABBREV_RELATIVE,
+    ).toString()
+}
+
 private fun findEntries(
     directory: File,
     searchRoot: File,
@@ -449,16 +507,17 @@ private fun findEntries(
     query: String,
     filter: FileFilter,
     favoritePaths: Set<String>,
+    sortMode: FileSortMode = FileSortMode.NAME,
 ): EntrySearchResult {
     val term = query.lowercase()
     if (filter == FileFilter.FAVORITES) {
         val files = favoritePaths.asSequence().map(::File)
             .filter { it.exists() && !it.name.startsWith(".") }
             .filter { term.isBlank() || it.name.contains(term, ignoreCase = true) }
-            .sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase() }))
+            .map { it.toBrowserEntry() }
             .take(500)
             .toList()
-        return EntrySearchResult(files.map { it.toBrowserEntry() }, false)
+        return EntrySearchResult(sortBrowserEntries(files, sortMode), false)
     }
 
     val needsTree = term.isNotBlank() || filter != FileFilter.ALL
@@ -506,12 +565,11 @@ private fun findEntries(
         }
         runCatching { visit(traversalRoot, 0) }
     }
-    val entries = found
+    val rawEntries = found
         .filter { filter.matches(it) && (term.isBlank() || it.name.contains(term, ignoreCase = true)) }
         .distinctBy { it.absolutePath }
-        .sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase() }))
         .map { it.toBrowserEntry() }
-    return EntrySearchResult(entries, accessRestricted)
+    return EntrySearchResult(sortBrowserEntries(rawEntries, sortMode), accessRestricted)
 }
 
 /**
@@ -689,12 +747,12 @@ private fun extensionBadge(file: File): String {
 
 private fun FileFilter.matches(file: File): Boolean {
     if (this == FileFilter.ALL || this == FileFilter.FAVORITES || file.isDirectory) return true
-    val ext = file.extension.lowercase()
+    val ext = file.extension.lowercase(Locale.US)
     return when (this) {
-        FileFilter.IMAGES -> ext in setOf("jpg", "jpeg", "png", "gif", "webp", "bmp")
-        FileFilter.VIDEOS -> ext in setOf("mp4", "mkv", "webm", "avi", "mov", "3gp")
-        FileFilter.MUSIC -> ext in setOf("mp3", "m4a", "aac", "flac", "wav", "ogg")
-        FileFilter.DOCUMENTS -> ext in setOf("pdf", "txt", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "zip")
+        FileFilter.IMAGES -> ext in MediaImageExtensions
+        FileFilter.VIDEOS -> ext in MediaVideoExtensions
+        FileFilter.MUSIC -> ext in MediaAudioExtensions
+        FileFilter.DOCUMENTS -> ext in MediaDocumentExtensions
         else -> true
     }
 }
@@ -718,7 +776,7 @@ private fun BrowserRow(
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TvCard(
             onClick = onClick,
@@ -734,7 +792,7 @@ private fun BrowserRow(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(width = 62.dp, height = 42.dp)
+                        .size(width = 66.dp, height = 46.dp)
                         .background(color = colors.surface, shape = RoundedCornerShape(8.dp))
                         .border(
                             width = 1.dp,
@@ -767,7 +825,7 @@ private fun BrowserRow(
                     )
                     Text(
                         text = subtitle,
-                        fontSize = 12.sp,
+                        fontSize = 13.sp,
                         color = colors.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -775,13 +833,20 @@ private fun BrowserRow(
                 }
 
                 if (!showCheckbox && badge.isNotBlank()) {
-                    Text(
-                        text = badge,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.textMuted,
-                        modifier = Modifier.width(40.dp),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .background(colors.surface, RoundedCornerShape(6.dp))
+                            .border(1.dp, colors.cardBorder.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = badge,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.textSecondary,
+                        )
+                    }
                 }
 
                 if (showCheckbox) {

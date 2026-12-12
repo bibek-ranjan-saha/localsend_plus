@@ -244,6 +244,37 @@
     <string name="file_filter_active">Viewing %1$s</string>
     <string name="file_search_heading">SEARCH</string>
     <string name="file_filter_heading">BROWSE BY TYPE</string>
+    <string name="file_manager_overview">Overview</string>
+    <string name="file_manager_browse_all">All files</string>
+    <string name="file_manager_storage_title">Device storage</string>
+    <string name="file_manager_storage_free">%1$s free</string>
+    <string name="file_manager_storage_used_of">%1$s used of %2$s</string>
+    <string name="file_manager_storage_percent">%1$d%%</string>
+    <string name="file_manager_storage_low">Low space</string>
+    <string name="file_manager_received_subtitle_empty">Shared files sent to this TV appear here</string>
+    <string name="file_manager_received_latest">%1$d items · Latest: %2$s</string>
+    <string name="file_manager_received_count">%1$d items ready to open</string>
+    <string name="file_manager_recent_title">Recently used</string>
+    <string name="file_manager_recent_empty">Files you open or receive will appear here for quick access.</string>
+    <string name="file_manager_recent_opened">Opened</string>
+    <string name="file_manager_recent_received">Received</string>
+    <string name="file_manager_media_heading">Media &amp; files</string>
+    <string name="file_manager_locations_heading">Locations &amp; tools</string>
+    <string name="file_manager_internal_storage">Internal storage</string>
+    <string name="file_manager_browse_folders">Browse all folders</string>
+    <string name="file_manager_sftp_desc">Remote server transfer</string>
+    <string name="file_manager_clean_desc">Remove temp &amp; cache</string>
+    <string name="file_manager_recycle_empty_short">Empty</string>
+    <string name="file_manager_recycle_count">%1$d item(s)</string>
+    <string name="file_manager_open_action">Open</string>
+    <string name="file_manager_search_action">Search</string>
+    <string name="file_manager_sort_newest">Sort: Newest</string>
+    <string name="file_manager_sort_name">Sort: Name</string>
+    <string name="file_manager_sort_size">Sort: Size</string>
+    <string name="file_manager_items_count">%1$d items</string>
+    <string name="file_manager_category_count">%1$d files</string>
+    <string name="file_manager_scanning">Scanning\u2026</string>
+    <string name="file_manager_usb_badge">+%1$d USB</string>
 
     <!-- Send flow -->
     <string name="send_title">Send Files</string>
