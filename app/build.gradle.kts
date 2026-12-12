@@ -83,6 +83,18 @@ android {
         buildConfig = true
     }
 
+    packaging {
+        resources {
+            excludes += listOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "META-INF/*.kotlin_module",
+                "META-INF/*.version",
+                "META-INF/INDEX.LIST",
+                "DebugProbesKt.bin",
+            )
+        }
+    }
+
     // Upload the R8 mapping file and native symbols to Crashlytics so its stack
     // traces are deobfuscated. Defaults are not always enabled for native symbols.
     firebaseCrashlytics {

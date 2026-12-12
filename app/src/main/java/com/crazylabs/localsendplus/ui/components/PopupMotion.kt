@@ -1,65 +1,158 @@
 package com.crazylabs.localsendplus.ui.components
 
+import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.crazylabs.localsendplus.ui.theme.MotionTokens
+import androidx.compose.ui.window.DialogWindowProvider
 import com.crazylabs.localsendplus.ui.theme.AppTheme
+import com.crazylabs.localsendplus.ui.theme.MotionTokens
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 private val popupEnter: EnterTransition
     @Composable get() = fadeIn(tween(MotionTokens.PopupDurationMs, easing = FastOutSlowInEasing)) +
-        scaleIn(
-            initialScale = MotionTokens.PopupScale,
-            animationSpec = tween(MotionTokens.PopupDurationMs, easing = FastOutSlowInEasing),
-        )
+        scaleIn(animationSpec = tween(MotionTokens.PopupDurationMs, easing = FastOutSlowInEasing), initialScale = MotionTokens.PopupScale)
 
 private val popupExit: ExitTransition
-    @Composable get() = fadeOut(tween(MotionTokens.PopupDurationMs, easing = FastOutSlowInEasing)) +
-        scaleOut(
-            targetScale = MotionTokens.PopupScale,
-            animationSpec = tween(MotionTokens.PopupDurationMs, easing = FastOutSlowInEasing),
-        )
+    @Composable get() = fadeOut(tween(MotionTokens.ComponentExitMs, easing = FastOutSlowInEasing)) +
+        scaleOut(animationSpec = tween(MotionTokens.ComponentExitMs, easing = FastOutSlowInEasing), targetScale = MotionTokens.PopupScale)
 
-/** Dialog lifecycle that keeps the window alive until its reverse animation ends. */
+@Composable
+fun RequestInitialFocus(target: FocusRequester?, key: Any? = Unit) {
+    if (target == null) return
+    val windowInfo = LocalWindowInfo.current
+    LaunchedEffect(target, key) {
+        snapshotFlow { windowInfo.isWindowFocused }.first { it }
+        repeat(16) {
+            if (runCatching { target.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
+            withFrameNanos { }
+        }
+    }
+}
+
 @Composable
 fun AnimatedPopupDialog(
     visible: Boolean,
     onDismissRequest: () -> Unit,
+    initialFocus: FocusRequester? = null,
     content: @Composable () -> Unit,
 ) {
     val transition = remember { MutableTransitionState(false) }
     LaunchedEffect(visible) { transition.targetState = visible }
 
     if (transition.currentState || transition.targetState) {
-        Dialog(onDismissRequest = onDismissRequest) {
+        val scrimAlpha by animateFloatAsState(if (transition.targetState) DEFAULT_SCRIM_ALPHA else 0f, label = "animPopupScrim")
+        Dialog(
+            onDismissRequest = onDismissRequest,
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) {
+            ClearDialogPlatformDim()
             val simpleUi = AppTheme.simpleUi
-            AnimatedVisibility(
-                visibleState = transition,
-                enter = if (simpleUi) EnterTransition.None else popupEnter,
-                exit = if (simpleUi) ExitTransition.None else popupExit,
-            ) {
-                content()
+            CompositionLocalProvider(LocalControlsFocusable provides true) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .focusGroup()
+                        .background(Color.Black.copy(alpha = scrimAlpha)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AnimatedVisibility(
+                        visibleState = transition,
+                        enter = if (simpleUi) EnterTransition.None else popupEnter,
+                        exit = if (simpleUi) ExitTransition.None else popupExit,
+                    ) {
+                        RequestInitialFocus(initialFocus, transition.targetState)
+                        content()
+                    }
+                }
             }
         }
     }
 }
 
-/** Same motion for custom scrim overlays that aren't platform Dialog windows. */
+@Composable
+fun ModalOverlayDialog(
+    onDismiss: () -> Unit,
+    initialFocus: FocusRequester? = null,
+    scrimTargetAlpha: Float = DEFAULT_SCRIM_ALPHA,
+    dismissOnScrimTap: Boolean = true,
+    content: @Composable (closeThen: (afterClose: () -> Unit) -> Unit) -> Unit,
+) {
+    val simpleUi = AppTheme.simpleUi
+    val scope = rememberCoroutineScope()
+    var visible by remember { mutableStateOf(false) }
+    var closing by remember { mutableStateOf(false) }
+    val scrimAlpha by animateFloatAsState(if (visible) scrimTargetAlpha else 0f, label = "modalScrim")
+
+    LaunchedEffect(Unit) { visible = true }
+    fun closeThen(action: () -> Unit) {
+        if (closing) return
+        closing = true
+        visible = false
+        scope.launch {
+            delay(if (simpleUi) 0L else POPUP_EXIT_DURATION_MS.toLong())
+            action()
+        }
+    }
+
+    Dialog(
+        onDismissRequest = { if (!closing) closeThen(onDismiss) },
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        ClearDialogPlatformDim()
+        CompositionLocalProvider(LocalControlsFocusable provides true) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .focusGroup()
+                    .consumeTaps { if (dismissOnScrimTap) closeThen(onDismiss) }
+                    .background(Color.Black.copy(alpha = scrimAlpha)),
+                contentAlignment = Alignment.Center,
+            ) {
+                PopupMotion(visible = visible) {
+                    RequestInitialFocus(initialFocus, visible)
+                    Box(modifier = Modifier.consumeTaps()) {
+                        content(::closeThen)
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun PopupMotion(
     visible: Boolean,
@@ -77,44 +170,17 @@ fun PopupMotion(
     }
 }
 
-/**
- * A full-screen dialog that fades its whole surface in and out.
- *
- * Celebration content needs the entire display for confetti, while the card
- * itself still uses [PopupMotion] for the familiar scale. Keeping this separate
- * from [AnimatedPopupDialog] avoids scaling the confetti field and clipping it
- * at the screen edges.
- */
-@Composable
-fun AnimatedFullscreenPopupDialog(
-    visible: Boolean,
-    onDismissRequest: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    val transition = remember { MutableTransitionState(false) }
-    LaunchedEffect(visible) { transition.targetState = visible }
+const val POPUP_EXIT_DURATION_MS = MotionTokens.PopupDurationMs
+private const val DEFAULT_SCRIM_ALPHA = 0.56f
 
-    if (transition.currentState || transition.targetState) {
-        Dialog(
-            onDismissRequest = onDismissRequest,
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-        ) {
-            val simpleUi = AppTheme.simpleUi
-            AnimatedVisibility(
-                visibleState = transition,
-                enter = if (simpleUi) EnterTransition.None else fadeIn(
-                    tween(MotionTokens.PopupDurationMs, easing = FastOutSlowInEasing),
-                ),
-                exit = if (simpleUi) ExitTransition.None else fadeOut(
-                    tween(MotionTokens.PopupDurationMs, easing = FastOutSlowInEasing),
-                ),
-            ) {
-                Box(Modifier.fillMaxSize()) {
-                    content()
-                }
-            }
+@Composable
+private fun ClearDialogPlatformDim() {
+    val view = LocalView.current
+    SideEffect {
+        (view.parent as? DialogWindowProvider)?.window?.let { window ->
+            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            window.setDimAmount(0f)
+            window.setBackgroundDrawableResource(android.R.color.transparent)
         }
     }
 }
-
-const val POPUP_EXIT_DURATION_MS = MotionTokens.PopupDurationMs

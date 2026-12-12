@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,18 +13,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,25 +31,13 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
-import com.crazylabs.localsendplus.data.model.FileTransferState
 import com.crazylabs.localsendplus.data.model.TransferDirection
 import com.crazylabs.localsendplus.data.model.TransferSession
 import com.crazylabs.localsendplus.data.model.TransferStatus
 import com.crazylabs.localsendplus.ui.theme.AppTheme
-import kotlinx.coroutines.delay
 
 /**
- * The single completion moment for every transfer.
- *
- * It lives at the activity root rather than on the Home screen so the result
- * follows the transfer wherever the user is: sending, browsing files, or in
- * settings. Success, incomplete, and failed results share one spatial position
- * and one motion, and the failing file is named so the user has something
- * actionable to look at.
- *
- * A successful transfer additionally gets a confetti field made from the
- * transfer's own file thumbnails, with file-type icons for anything that has no
- * artwork. Receiving gets a direct shortcut to the received folder.
+ * Clean, calm transfer result dialog shown at the activity root.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -65,106 +48,18 @@ fun TransferResultPopup(
     onViewReceivedFiles: (() -> Unit)? = null,
 ) {
     if (result == null) return
-
     val succeeded = result.status == TransferStatus.COMPLETED
-    val onView = onViewReceivedFiles
-    val viewReceivedFiles: (() -> Unit)? = if (
-        succeeded && result.direction == TransferDirection.RECEIVING
-    ) {
-        onView?.let { action ->
-            {
-                onDismiss()
-                action()
-            }
-        }
-    } else {
-        null
-    }
+    val viewReceivedFiles: (() -> Unit)? = if (succeeded && result.direction == TransferDirection.RECEIVING) {
+        onViewReceivedFiles?.let { action -> { onDismiss(); action() } }
+    } else null
 
-    if (succeeded && !AppTheme.simpleUi) {
-        SuccessCelebration(
+    AnimatedPopupDialog(visible = visible, onDismissRequest = onDismiss) {
+        ResultCard(
             result = result,
-            visible = visible,
+            succeeded = succeeded,
             onDismiss = onDismiss,
             onViewReceivedFiles = viewReceivedFiles,
-            files = result.files.values.toList(),
         )
-    } else {
-        AnimatedPopupDialog(
-            visible = visible,
-            onDismissRequest = onDismiss,
-        ) {
-            ResultCard(
-                result = result,
-                succeeded = succeeded,
-                onDismiss = onDismiss,
-                onViewReceivedFiles = viewReceivedFiles,
-            )
-        }
-    }
-}
-
-@Composable
-private fun SuccessCelebration(
-    result: TransferSession,
-    visible: Boolean,
-    onDismiss: () -> Unit,
-    onViewReceivedFiles: (() -> Unit)?,
-    files: List<FileTransferState>,
-) {
-    val colors = AppTheme.colors
-    AnimatedFullscreenPopupDialog(
-        visible = visible,
-        onDismissRequest = onDismiss,
-    ) {
-        // This effect lives inside the dialog content so the card animates from
-        // its small state after the full-screen surface is composed.
-        var cardVisible by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { cardVisible = true }
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.42f)),
-        ) {
-            // A soft success glow keeps the card grounded in the celebration
-            // instead of floating over an anonymous scrim.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(560.dp)
-                    .background(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                colors.success.copy(alpha = 0.16f),
-                                Color.Transparent,
-                            ),
-                        ),
-                        shape = CircleShape,
-                    ),
-            )
-            CelebrationConfetti(
-                sessionId = result.sessionId,
-                files = files,
-                modifier = Modifier.fillMaxSize(),
-            )
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                PopupMotion(
-                    visible = cardVisible && visible,
-                    modifier = Modifier.padding(24.dp),
-                ) {
-                    ResultCard(
-                        result = result,
-                        succeeded = true,
-                        onDismiss = onDismiss,
-                        onViewReceivedFiles = onViewReceivedFiles,
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -200,15 +95,11 @@ private fun ResultCard(
     )
     val problemFile = result.files.values.firstOrNull { !it.error.isNullOrBlank() }
     val primaryFocus = remember { FocusRequester() }
-
-    LaunchedEffect(Unit) {
-        delay(140)
-        runCatching { primaryFocus.requestFocus() }
-    }
+    RequestInitialFocus(primaryFocus)
 
     Surface(
-        modifier = Modifier.widthIn(max = 520.dp),
-        shape = RoundedCornerShape(22.dp),
+        modifier = Modifier.widthIn(max = 500.dp).fillMaxWidth(0.92f),
+        shape = RoundedCornerShape(20.dp),
         colors = SurfaceDefaults.colors(containerColor = colors.card),
     ) {
         Column(
@@ -218,13 +109,13 @@ private fun ResultCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(76.dp)
-                    .background(tint.copy(alpha = 0.16f), CircleShape),
+                    .size(64.dp)
+                    .background(tint.copy(alpha = 0.14f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = if (succeeded) "✓" else "!",
-                    fontSize = 42.sp,
+                    text = if (succeeded) "\u2713" else "!",
+                    fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
                     color = tint,
                 )
@@ -235,6 +126,7 @@ private fun ResultCard(
                 fontWeight = FontWeight.Bold,
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
             )
             Text(
                 text = peerLine,
@@ -255,9 +147,7 @@ private fun ResultCard(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
-                    colors = SurfaceDefaults.colors(
-                        containerColor = colors.error.copy(alpha = 0.10f),
-                    ),
+                    colors = SurfaceDefaults.colors(containerColor = colors.error.copy(alpha = 0.10f)),
                 ) {
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                         Text(
@@ -269,12 +159,7 @@ private fun ResultCard(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(Modifier.size(2.dp))
-                        Text(
-                            text = problemFile.error,
-                            fontSize = 12.sp,
-                            lineHeight = 17.sp,
-                            color = colors.error,
-                        )
+                        Text(text = problemFile.error, fontSize = 12.sp, lineHeight = 17.sp, color = colors.error)
                     }
                 }
             }
@@ -286,10 +171,7 @@ private fun ResultCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onViewReceivedFiles != null) {
-                    TvButton(
-                        label = stringResource(R.string.done),
-                        onClick = onDismiss,
-                    )
+                    TvButton(label = stringResource(R.string.done), onClick = onDismiss)
                     TvButton(
                         label = stringResource(R.string.transfer_view_received_files),
                         modifier = Modifier.focusRequester(primaryFocus),

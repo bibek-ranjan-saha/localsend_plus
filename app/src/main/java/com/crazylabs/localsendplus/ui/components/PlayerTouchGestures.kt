@@ -23,7 +23,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 fun Modifier.playerTouchGestures(
     enabled: Boolean,
     durationMs: Long,
-    positionMs: Long,
+    positionProvider: () -> Long,
     onInteraction: () -> Unit,
     onTap: () -> Unit,
     onDoubleTap: () -> Unit,
@@ -31,7 +31,7 @@ fun Modifier.playerTouchGestures(
     onSeekCommit: (targetMs: Long, deltaMs: Long) -> Unit,
 ): Modifier {
     val duration by rememberUpdatedState(durationMs)
-    val position by rememberUpdatedState(positionMs)
+    val getPosition by rememberUpdatedState(positionProvider)
     val interaction by rememberUpdatedState(onInteraction)
     val tap by rememberUpdatedState(onTap)
     val doubleTap by rememberUpdatedState(onDoubleTap)
@@ -52,7 +52,7 @@ fun Modifier.playerTouchGestures(
             var accumulatedPx = 0f
             detectHorizontalDragGestures(
                 onDragStart = {
-                    dragStartMs = position
+                    dragStartMs = getPosition()
                     accumulatedPx = 0f
                     interaction()
                 },

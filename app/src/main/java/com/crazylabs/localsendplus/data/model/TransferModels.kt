@@ -61,10 +61,3 @@ fun formatBytes(bytes: Long): String = when {
     bytes < 1024L * 1024 * 1024 -> String.format("%.1f MB", bytes / (1024.0 * 1024.0))
     else -> String.format("%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
 }
-
-fun formatDuration(seconds: Long): String = when {
-    seconds < 0 -> "—"
-    seconds < 60 -> "${seconds}s"
-    seconds < 3600 -> "${seconds / 60}m ${seconds % 60}s"
-    else -> "${seconds / 3600}h ${(seconds % 3600) / 60}m"
-}

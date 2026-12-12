@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.crazylabs.localsendplus.ui.theme.AppTheme
+import com.crazylabs.localsendplus.ui.theme.MotionTokens
 import kotlinx.coroutines.delay
 
 /**
@@ -78,14 +79,20 @@ fun StaggeredAppear(
         if (simple) {
             progress.snapTo(1f)
         } else {
-            delay(index.coerceIn(0, 8) * 55L)
-            progress.animateTo(1f, spring(dampingRatio = 0.86f, stiffness = 300f))
+            delay(index.coerceIn(0, 8) * 42L)
+            progress.animateTo(
+                1f,
+                spring(
+                    dampingRatio = MotionTokens.ListItemSpringDamping,
+                    stiffness = MotionTokens.ListItemSpringStiffness,
+                ),
+            )
         }
     }
     Box(
         modifier = modifier.graphicsLayer {
             alpha = progress.value
-            translationY = (1f - progress.value) * 18.dp.toPx()
+            translationY = (1f - progress.value) * 14.dp.toPx()
         },
     ) {
         content()

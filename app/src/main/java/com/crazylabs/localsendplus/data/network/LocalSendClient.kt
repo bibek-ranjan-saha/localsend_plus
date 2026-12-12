@@ -43,22 +43,14 @@ class LocalSendClient(private val moshi: Moshi) {
         .retryOnConnectionFailure(true)
         .build()
 
+    // Dedicated zero-readTimeout client for streaming large uploads without per-call builder allocation.
+    private val uploadHttp = http.newBuilder().readTimeout(0, TimeUnit.SECONDS).build()
+
     private val jsonMedia = "application/json; charset=utf-8".toMediaTypeOrNull()
     private val deviceAdapter = moshi.adapter(DeviceInfo::class.java)
     private val prepareResponseAdapter = moshi.adapter(PrepareUploadResponse::class.java)
 
     private fun baseUrl(ip: String, port: Int) = "http://$ip:$port/api/localsend/v2"
-
-    /** Best-effort liveness/info check for a peer. */
-    suspend fun fetchInfo(ip: String, port: Int): DeviceInfo? = withContext(Dispatchers.IO) {
-        runCatching {
-            val request = Request.Builder().url("${baseUrl(ip, port)}/info").get().build()
-            http.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return@runCatching null
-                deviceAdapter.fromJson(response.body?.string().orEmpty())
-            }
-        }.getOrNull()
-    }
 
     /** Ask the peer to open a session. Returns null when rejected/unreachable. */
     suspend fun prepareUpload(
@@ -103,8 +95,7 @@ class LocalSendClient(private val moshi: Moshi) {
                 val httpRequest = Request.Builder().url(url).post(body).build()
                 // The peer may need minutes to flush, verify, and publish a large
                 // file after the request body is sent. Avoid a false 30s timeout.
-                val responseOk = http.newBuilder().readTimeout(0, TimeUnit.SECONDS).build()
-                    .newCall(httpRequest).execute().use { it.isSuccessful }
+                val responseOk = uploadHttp.newCall(httpRequest).execute().use { it.isSuccessful }
                 if (responseOk) UploadResult.SUCCESS else UploadResult.REMOTE_FAILURE
             }
         } catch (_: SourceFileChangedException) {
@@ -162,7 +153,7 @@ class LocalSendClient(private val moshi: Moshi) {
         }
 
         private companion object {
-            const val CHUNK = 64L * 1024
+            const val CHUNK = 256L * 1024
             const val PROGRESS_INTERVAL_MS = 200L
         }
     }

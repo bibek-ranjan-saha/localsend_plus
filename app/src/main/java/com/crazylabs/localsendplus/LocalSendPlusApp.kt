@@ -1,10 +1,12 @@
 package com.crazylabs.localsendplus
 
 import android.app.Application
+import android.content.ComponentCallbacks2
 import com.crazylabs.localsendplus.core.LocalSendCore
 import com.crazylabs.localsendplus.core.FirebaseDiagnostics
 import com.crazylabs.localsendplus.core.FirebaseEvents
 import com.crazylabs.localsendplus.notification.NotificationHelper
+import com.crazylabs.localsendplus.ui.files.FileThumbnails
 import com.crazylabs.localsendplus.ui.theme.ThemeController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,5 +48,17 @@ class LocalSendPlusApp : Application() {
         // Resolve the storage manager and create the receive folder before the
         // first screen asks for it, without putting either on the main thread.
         backgroundScope.launch { LocalSendCore.settings.prepareSaveDirectory() }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            FileThumbnails.clear()
+        }
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        FileThumbnails.clear()
     }
 }

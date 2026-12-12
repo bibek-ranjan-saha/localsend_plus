@@ -9,7 +9,6 @@ import com.crazylabs.localsendplus.data.model.formatBytes
 import com.crazylabs.localsendplus.service.LocalSendService
 import kotlinx.coroutines.delay
 import java.io.File
-import java.util.concurrent.TimeUnit
 
 /**
  * The app's capabilities as plain functions.
@@ -191,9 +190,6 @@ object LocalSendActions {
         return collectFiles(dir).firstOrNull { it.name.lowercase() == wanted }
             ?: collectFiles(dir).firstOrNull { it.name.lowercase().contains(wanted) }
     }
-
-    @Suppress("unused")
-    private fun minutes(ms: Long) = TimeUnit.MILLISECONDS.toMinutes(ms)
 }
 
 /** Result of a receiving-state change or query. */

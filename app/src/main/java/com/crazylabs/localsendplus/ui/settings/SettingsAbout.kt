@@ -39,6 +39,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,6 +54,7 @@ import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.ui.components.LocalControlsFocusable
+import com.crazylabs.localsendplus.ui.components.ModalOverlayDialog
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.components.TvFocusFrame
 import com.crazylabs.localsendplus.ui.components.rememberClickSound
@@ -101,6 +106,10 @@ internal fun NavRow(
             onClick = activate,
             modifier = Modifier
                 .fillMaxWidth()
+                .semantics {
+                    role = Role.Button
+                    contentDescription = "$label. $description"
+                }
                 .touchClickable(enabled = gate, onClick = activate)
                 .focusProperties { canFocus = gate }
                 .onFocusChanged { focused = it.isFocused },
@@ -168,13 +177,8 @@ internal fun AboutTextOverlay(
     val colors = AppTheme.colors
     val paragraphs = remember(body) { body.split("\n\n") }
     val closeFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { closeFocus.requestFocus() } }
-    BackHandler { onDismiss() }
 
-    Box(
-        modifier = Modifier.fillMaxSize().background(Color(0xCC000000)),
-        contentAlignment = Alignment.Center,
-    ) {
+    ModalOverlayDialog(onDismiss = onDismiss, initialFocus = closeFocus) { closeThen ->
         Surface(
             modifier = Modifier.widthIn(max = 780.dp).fillMaxWidth(0.95f).fillMaxHeight(0.92f),
             shape = RoundedCornerShape(18.dp),
@@ -205,7 +209,7 @@ internal fun AboutTextOverlay(
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)
                         .focusRequester(closeFocus),
-                    onClick = onDismiss,
+                    onClick = { closeThen(onDismiss) },
                 )
             }
         }

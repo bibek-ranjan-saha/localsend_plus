@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -65,14 +65,9 @@ fun LanguagePickerOverlay(
     }
     LaunchedEffect(Unit) {
         runCatching { listState.scrollToItem(initialIndex) }
-        runCatching { currentFocus.requestFocus() }
     }
-    BackHandler { onDismiss() }
 
-    Box(
-        modifier = Modifier.fillMaxSize().background(Color(0xCC000000)),
-        contentAlignment = Alignment.Center,
-    ) {
+    ModalOverlayDialog(onDismiss = onDismiss, initialFocus = currentFocus) { closeThen ->
         Surface(
             modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(0.95f).fillMaxHeight(0.92f),
             shape = RoundedCornerShape(18.dp),
@@ -95,7 +90,7 @@ fun LanguagePickerOverlay(
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(LanguageCatalog.options, key = { it.tag ?: "__system__" }) { option ->
+                    itemsIndexed(LanguageCatalog.options, key = { _, o -> o.tag ?: "__system__" }) { index, option ->
                         val selected = option.tag == currentTag
                         TvButton(
                             label = if (option.tag == null) {
@@ -103,7 +98,7 @@ fun LanguagePickerOverlay(
                             } else {
                                 option.label
                             },
-                            modifier = if (LanguageCatalog.options.indexOf(option) == initialIndex) {
+                            modifier = if (index == initialIndex) {
                                 Modifier.focusRequester(currentFocus)
                             } else {
                                 Modifier
@@ -111,7 +106,7 @@ fun LanguagePickerOverlay(
                             containerColor = if (selected) colors.accent else colors.surface,
                             contentColor = if (selected) colors.onAccent else colors.textPrimary,
                             fillWidth = true,
-                            onClick = { onPick(option.tag) },
+                            onClick = { closeThen { onPick(option.tag) } },
                         )
                     }
                 }
@@ -120,7 +115,7 @@ fun LanguagePickerOverlay(
                 TvButton(
                     label = stringResource(R.string.close),
                     modifier = Modifier.align(Alignment.CenterHorizontally),
-                    onClick = onDismiss,
+                    onClick = { closeThen(onDismiss) },
                 )
             }
         }

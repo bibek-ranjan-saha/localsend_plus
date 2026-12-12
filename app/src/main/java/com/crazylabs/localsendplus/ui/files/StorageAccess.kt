@@ -44,14 +44,6 @@ object StorageAccess {
             ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
         }
 
-    /**
-     * True when browsing the whole shared storage needs the all-files access
-     * screen. Below API 30 the blanket read permission is enough.
-     */
-    fun needsFullAccess(context: Context): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-            !Environment.isExternalStorageManager()
-
     fun hasFullAccess(context: Context): Boolean =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             Environment.isExternalStorageManager()

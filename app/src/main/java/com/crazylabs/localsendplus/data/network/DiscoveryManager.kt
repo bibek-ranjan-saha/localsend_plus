@@ -53,6 +53,8 @@ class DiscoveryManager(
         private const val ANNOUNCE_INTERVAL_MS = 5_000L
         private const val PEER_TIMEOUT_MS = 15_000L
         private const val MAX_UDP = 4096
+        private const val MAX_PEERS = 128
+        private const val MAX_INFO_BYTES = 16 * 1024
         private const val SCAN_PARALLELISM = 12
         private const val SCAN_TIMEOUT_MS = 350
     }
@@ -119,11 +121,6 @@ class DiscoveryManager(
 
     fun destroy() = scope.cancel()
 
-    /** Force an immediate announcement (e.g. right after the user renames the device). */
-    fun announceNow() {
-        scope.launch { sendAnnouncement() }
-    }
-
     // ── Multicast ─────────────────────────────────────────────────────────────
 
     private suspend fun listenLoop() {
@@ -188,8 +185,13 @@ class DiscoveryManager(
     }
 
     private fun record(info: DeviceInfo, ip: String) {
-        if (ip.isEmpty()) return
-        peerMap[info.fingerprint] = Peer(info = info, ip = ip)
+        if (ip.isEmpty() || info.fingerprint.isBlank() || info.fingerprint.length > 128) return
+        val addr = runCatching { InetAddress.getByName(ip) }.getOrNull() ?: return
+        if (!addr.isSiteLocalAddress && !addr.isLinkLocalAddress) return
+        if (peerMap.size >= MAX_PEERS && !peerMap.containsKey(info.fingerprint)) return
+        val safeAlias = info.alias.replace(Regex("[\\u0000-\\u001f]"), "").trim().take(64).ifBlank { ip }
+        val safePort = if (info.port in 1024..65535) info.port else PORT
+        peerMap[info.fingerprint] = Peer(info = info.copy(alias = safeAlias, port = safePort), ip = ip)
         publish()
     }
 
@@ -239,7 +241,17 @@ class DiscoveryManager(
             }
             conn = c
             if (c.responseCode != 200) return null
-            val body = c.inputStream.bufferedReader().use { it.readText() }
+            val body = c.inputStream.use { ins ->
+                val buf = ByteArray(MAX_INFO_BYTES + 1)
+                var total = 0
+                while (total < buf.size) {
+                    val r = ins.read(buf, total, buf.size - total)
+                    if (r == -1) break
+                    total += r
+                }
+                if (total > MAX_INFO_BYTES) return null
+                String(buf, 0, total, Charsets.UTF_8)
+            }
             deviceAdapter.fromJson(body)
         } catch (_: Exception) {
             null

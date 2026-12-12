@@ -79,11 +79,6 @@ class SettingsStore(private val appContext: Context) {
         get() = prefs.getBoolean(KEY_NOTIFY_INCOMPLETE, true)
         set(value) = prefs.edit().putBoolean(KEY_NOTIFY_INCOMPLETE, value).apply()
 
-    /** Last folder the user browsed in the File Manager (session convenience). */
-    var lastFolder: String?
-        get() = prefs.getString(KEY_LAST_FOLDER, null)
-        set(value) = prefs.edit().putString(KEY_LAST_FOLDER, value).apply()
-
     // ── Files ─────────────────────────────────────────────────────────────────
 
     /**
@@ -99,10 +94,6 @@ class SettingsStore(private val appContext: Context) {
 
     /** Resolve and create the receive folder. Call from a background scope. */
     fun prepareSaveDirectory(): File = saveDirectory.apply { mkdirs() }
-
-    fun invalidateSaveDirectory() {
-        cachedSaveDirectory = null
-    }
 
     private fun resolveSaveDirectory(): File {
         val custom = prefs.getString(KEY_SAVE_PATH, null)
@@ -125,6 +116,11 @@ class SettingsStore(private val appContext: Context) {
             cachedSaveDirectory = null
         }
 
+    /** Skip SHA-256 checksum verification on receive for faster transfers on trusted LANs. */
+    var skipChecksumVerification: Boolean
+        get() = prefs.getBoolean(KEY_SKIP_CHECKSUM, false)
+        set(value) = prefs.edit().putBoolean(KEY_SKIP_CHECKSUM, value).apply()
+
     var firstLaunchDone: Boolean
         get() = prefs.getBoolean(KEY_FIRST_LAUNCH, false)
         set(value) = prefs.edit().putBoolean(KEY_FIRST_LAUNCH, value).apply()
@@ -146,7 +142,7 @@ class SettingsStore(private val appContext: Context) {
         private const val KEY_NOTIFY_COMPLETE = "notify_complete"
         private const val KEY_NOTIFY_INCOMPLETE = "notify_incomplete"
         private const val KEY_SAVE_PATH = "save_path"
-        private const val KEY_LAST_FOLDER = "last_folder"
         private const val KEY_FIRST_LAUNCH = "first_launch_done"
+        private const val KEY_SKIP_CHECKSUM = "skip_checksum_verification"
     }
 }

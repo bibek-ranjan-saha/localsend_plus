@@ -45,6 +45,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
+import com.crazylabs.localsendplus.ui.components.ModalOverlayDialog
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 
@@ -148,13 +149,8 @@ internal fun EditNameOverlay(
     // straight away does the thing the user came here for. One D-pad press up
     // reaches the field to type; OK there opens the keyboard.
     val saveFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { saveFocus.requestFocus() } }
-    BackHandler { onDismiss() }
 
-    Box(
-        modifier = Modifier.fillMaxSize().background(Color(0xCC000000)),
-        contentAlignment = Alignment.Center,
-    ) {
+    ModalOverlayDialog(onDismiss = onDismiss, initialFocus = saveFocus) { closeThen ->
         Surface(
             modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(0.95f),
             shape = RoundedCornerShape(18.dp),
@@ -188,7 +184,7 @@ internal fun EditNameOverlay(
                     cursorBrush = SolidColor(colors.accent),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(
-                        onDone = { onSave(text.text) },
+                        onDone = { closeThen { onSave(text.text) } },
                     ),
                     decorationBox = { innerTextField ->
                         Box(
@@ -207,13 +203,13 @@ internal fun EditNameOverlay(
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TvButton(
                         label = stringResource(R.string.cancel),
-                        onClick = onDismiss,
+                        onClick = { closeThen(onDismiss) },
                     )
                     TvButton(
                         label = stringResource(R.string.settings_save),
                         modifier = Modifier.focusRequester(saveFocus),
                         primary = true,
-                        onClick = { onSave(text.text) },
+                        onClick = { closeThen { onSave(text.text) } },
                     )
                 }
             }

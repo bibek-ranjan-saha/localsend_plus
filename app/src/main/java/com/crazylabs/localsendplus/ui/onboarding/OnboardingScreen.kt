@@ -34,6 +34,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -47,6 +49,7 @@ import com.crazylabs.localsendplus.ui.components.LanguagePickerOverlay
 import com.crazylabs.localsendplus.ui.components.LocalControlsFocusable
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.components.WaitingVisual
+import com.crazylabs.localsendplus.ui.components.blockFocusWhen
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import com.crazylabs.localsendplus.ui.theme.ThemeController
 
@@ -137,7 +140,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
         // the D-pad can never wander off the overlay and into the page.
         CompositionLocalProvider(LocalControlsFocusable provides !showLanguagePicker) {
             Box(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().blockFocusWhen(showLanguagePicker),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(
@@ -178,6 +181,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                                         fontWeight = FontWeight.ExtraBold,
                                         color = AppTheme.colors.textPrimary,
                                         textAlign = TextAlign.Center,
+                                        modifier = Modifier.semantics { heading() },
                                     )
                                     Spacer(Modifier.height(12.dp))
                                     Text(

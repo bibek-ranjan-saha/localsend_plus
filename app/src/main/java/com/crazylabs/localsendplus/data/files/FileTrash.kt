@@ -1,6 +1,7 @@
 package com.crazylabs.localsendplus.data.files
 
 import android.content.Context
+import android.media.MediaScannerConnection
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -12,6 +13,7 @@ data class TrashedFile(
     val originalPath: String,
     val trashPath: String,
     val deletedAt: Long,
+    val sizeBytes: Long = 0L,
 )
 
 /** Recoverable storage for deletes explicitly initiated from the file manager. */
@@ -22,14 +24,22 @@ object FileTrash {
 
     fun list(context: Context): List<TrashedFile> = synchronized(lock) {
         val stored = readEntries(context)
-        val live = stored.filter { File(it.trashPath).exists() }
-        if (live.size != stored.size) writeEntries(context, live)
+        val live = stored.mapNotNull { entry ->
+            val file = File(entry.trashPath)
+            if (!file.exists()) null
+            else if (entry.sizeBytes > 0L) entry
+            else entry.copy(sizeBytes = fileSize(file))
+        }
+        if (live != stored) writeEntries(context, live)
         live.sortedByDescending { it.deletedAt }
     }
+
+    fun totalBytes(entries: List<TrashedFile>): Long = entries.sumOf { it.sizeBytes.coerceAtLeast(0L) }
 
     fun moveToTrash(context: Context, source: File): Boolean = synchronized(lock) {
         try {
             if (!source.exists() || !source.canRead()) return false
+            val bytes = fileSize(source)
             val id = UUID.randomUUID().toString()
             val directory = File(context.getExternalFilesDir(null) ?: context.filesDir, "LocalSendTrash")
             if (!directory.exists() && !directory.mkdirs()) return false
@@ -41,6 +51,7 @@ object FileTrash {
                 originalPath = source.absolutePath,
                 trashPath = destination.absolutePath,
                 deletedAt = System.currentTimeMillis(),
+                sizeBytes = bytes,
             )
             try {
                 writeEntries(context, entries)
@@ -48,6 +59,7 @@ object FileTrash {
                 moveWithoutDataLoss(destination, source)
                 throw error
             }
+            MediaScannerConnection.scanFile(context, arrayOf(source.absolutePath), null, null)
             true
         } catch (_: Exception) {
             false
@@ -69,6 +81,7 @@ object FileTrash {
                 moveWithoutDataLoss(destination, source)
                 throw error
             }
+            MediaScannerConnection.scanFile(context, arrayOf(destination.absolutePath), null, null)
             true
         } catch (_: Exception) {
             false
@@ -85,6 +98,23 @@ object FileTrash {
             false
         }
     }
+
+    fun empty(context: Context): Boolean = synchronized(lock) {
+        val entries = readEntries(context)
+        var allRemoved = true
+        val remaining = entries.filter { entry ->
+            val file = File(entry.trashPath)
+            val removed = !file.exists() || file.deleteRecursively()
+            if (!removed) allRemoved = false
+            !removed
+        }
+        writeEntries(context, remaining)
+        allRemoved
+    }
+
+    private fun fileSize(file: File): Long = if (file.isDirectory) {
+        file.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
+    } else file.length()
 
     private fun moveWithoutDataLoss(source: File, destination: File) {
         if (source.renameTo(destination)) return
@@ -124,6 +154,7 @@ object FileTrash {
                 originalPath = item.optString("original"),
                 trashPath = item.optString("trash"),
                 deletedAt = item.optLong("deletedAt"),
+                sizeBytes = item.optLong("sizeBytes", 0L),
             ).takeIf { it.id.isNotBlank() && it.trashPath.isNotBlank() && it.originalPath.isNotBlank() }
         }
     }.getOrDefault(emptyList())
@@ -137,6 +168,7 @@ object FileTrash {
                 put("original", entry.originalPath)
                 put("trash", entry.trashPath)
                 put("deletedAt", entry.deletedAt)
+                put("sizeBytes", entry.sizeBytes)
             })
         }
         check(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

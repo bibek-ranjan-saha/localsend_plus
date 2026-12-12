@@ -958,6 +958,7 @@ def create_arg_parser() -> argparse.ArgumentParser:
         help="Upload wire format",
     )
     parser.add_argument("--headless", action="store_true", help="Send once and exit (no GUI)")
+    parser.add_argument("--web", action="store_true", help="Open local browser UI instead of tkinter")
     return parser
 
 
@@ -992,9 +993,12 @@ def main() -> int:
         print(f"HTTP {status}: {body.decode('utf-8', 'replace').strip()}")
         return 0 if status == 200 else 1
 
-    if tk is None:
-        print("tkinter is not available. Use --headless instead.", file=sys.stderr)
-        return 2
+    use_web = args.web or tk is None or (
+        sys.platform == "darwin" and getattr(tk, "TkVersion", 0.0) < 8.6
+    )
+    if use_web:
+        from localsend_web_ui import run_web_ui
+        return run_web_ui(args, sys.modules[__name__])
 
     root = tk.Tk()
     TestSenderApp(root, args)

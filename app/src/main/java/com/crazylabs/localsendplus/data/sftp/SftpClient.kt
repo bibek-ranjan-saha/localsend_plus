@@ -12,6 +12,7 @@ import java.io.FileInputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -32,7 +33,8 @@ data class RemoteEntry(
  * client serialises calls with a mutex. That keeps the UI thread free and stops
  * a listing from racing a transfer on the same channel.
  */
-class SftpClient(private val context: Context) : Closeable {
+class SftpClient(context: Context) : Closeable {
+    private val appContext = context.applicationContext
 
     @Volatile
     private var session: Session? = null
@@ -45,7 +47,7 @@ class SftpClient(private val context: Context) : Closeable {
     private val mutex = Mutex()
     private val teardownScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private fun knownHostsFile(): File = File(context.filesDir, "sftp_known_hosts").apply {
+    private fun knownHostsFile(): File = File(appContext.filesDir, "sftp_known_hosts").apply {
         parentFile?.mkdirs()
         if (!exists()) runCatching { createNewFile() }
     }
@@ -54,13 +56,16 @@ class SftpClient(private val context: Context) : Closeable {
 
     /** Connects and returns the folder that should be shown first. */
     suspend fun connect(profile: SftpProfile, password: String): String = withContext(Dispatchers.IO) {
+        val host = profile.host.trim()
+        require(host.isNotEmpty()) { "SFTP host cannot be empty" }
+        require(profile.port in 1..65535) { "Invalid SFTP port: ${profile.port}" }
         closeRequested = false
         mutex.withLock {
             disconnectLocked()
             val knownHosts = knownHostsFile()
             val jsch = JSch()
             jsch.setKnownHosts(knownHosts.absolutePath)
-            val newSession = jsch.getSession(profile.username, profile.host, profile.port)
+            val newSession = jsch.getSession(profile.username.trim(), host, profile.port)
             newSession.setPassword(password)
             // Trust a host on first use, then remember it. A changed host key
             // still fails, which is the behaviour that actually protects users.
@@ -171,6 +176,7 @@ class SftpClient(private val context: Context) : Closeable {
         teardownScope.launch {
             runCatching { oldChannel?.disconnect() }
             runCatching { oldSession?.disconnect() }
+            teardownScope.cancel()
         }
     }
 

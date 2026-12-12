@@ -3,6 +3,7 @@ package com.crazylabs.localsendplus.ui.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import com.crazylabs.localsendplus.R
 
 /**
@@ -90,12 +91,14 @@ internal fun darkColors(accent: AccentOption): AppColors {
 
 internal fun lightColors(accent: AccentOption): AppColors {
     val seed = accent.seed
+    // For light accents (amber, emerald, sky), dark text reads better than white.
+    val onAccentColor = if (seed.luminance() > 0.25f) Color(0xFF101427) else Color.White
     return AppColors(
         isLight = true,
         accent = seed,
         accentSecondary = lerp(seed, Color.Black, 0.22f),
         accentGlow = lerp(seed, Color.Black, 0.34f),
-        onAccent = Color.White,
+        onAccent = onAccentColor,
         background = Color(0xFFF5F6F7),
         backgroundAlt = Color(0xFFEEF0F2),
         surface = Color(0xFFFFFFFF),

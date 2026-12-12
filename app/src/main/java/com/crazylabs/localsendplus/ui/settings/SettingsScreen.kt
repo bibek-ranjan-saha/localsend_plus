@@ -38,6 +38,7 @@ import com.crazylabs.localsendplus.ui.components.ScreenScaffold
 import com.crazylabs.localsendplus.ui.components.SectionHeader
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.components.TvToggleRow
+import com.crazylabs.localsendplus.ui.components.blockFocusWhen
 import com.crazylabs.localsendplus.ui.theme.AccentOption
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import com.crazylabs.localsendplus.ui.theme.ThemeController
@@ -62,6 +63,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     val prefs = remember { context.getSharedPreferences("localsend_prefs", Context.MODE_PRIVATE) }
 
     var deviceName by remember { mutableStateOf(prefs.getString("device_name", Build.MODEL) ?: Build.MODEL) }
+    var skipChecksum by remember { mutableStateOf(prefs.getBoolean("skip_checksum_verification", false)) }
     var autoAccept by remember { mutableStateOf(prefs.getBoolean("auto_accept", false)) }
     var startOnBoot by remember { mutableStateOf(prefs.getBoolean("start_on_boot", false)) }
     var notifyIncoming by remember { mutableStateOf(prefs.getBoolean("notify_incoming", true)) }
@@ -131,6 +133,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     fun savePrefs() {
         prefs.edit()
             .putString("device_name", deviceName)
+            .putBoolean("skip_checksum_verification", skipChecksum)
             .putBoolean("auto_accept", autoAccept)
             .putBoolean("start_on_boot", startOnBoot)
             .putBoolean("notify_incoming", notifyIncoming)
@@ -157,6 +160,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             ScreenScaffold(
                 title = stringResource(R.string.settings_title),
                 onBack = onBack,
+                modifier = Modifier.blockFocusWhen(overlayOpen),
             ) {
             SettingsOptionsList(
                 context = context,
@@ -167,6 +171,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 licensesFocus = licensesFocus,
                 faqFocus = faqFocus,
                 deviceName = deviceName,
+                skipChecksum = skipChecksum,
                 autoAccept = autoAccept,
                 startOnBoot = startOnBoot,
                 notifyIncoming = notifyIncoming,
@@ -174,6 +179,10 @@ fun SettingsScreen(onBack: () -> Unit) {
                 notifyIncomplete = notifyIncomplete,
                 aiIntegration = aiIntegration,
                 isTelevision = isTelevision,
+                onSkipChecksumChange = {
+                    skipChecksum = it
+                    com.crazylabs.localsendplus.core.LocalSendCore.settings.skipChecksumVerification = it
+                },
                 onAutoAcceptChange = { autoAccept = it; savePrefs() },
                 onStartOnBootChange = { startOnBoot = it; savePrefs() },
                 onNotifyIncomingChange = { notifyIncoming = it; savePrefs() },

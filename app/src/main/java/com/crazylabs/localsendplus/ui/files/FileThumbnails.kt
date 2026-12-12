@@ -11,7 +11,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,28 +39,15 @@ import kotlinx.coroutines.withContext
 
 enum class FilePreviewKind { IMAGE, VIDEO, AUDIO, PDF, OTHER }
 
-/**
- * What kind of preview a file can offer. Kept separate from the display so the
- * celebration and the file rows agree on which fallback icon to draw.
- */
-fun filePreviewKind(file: File): FilePreviewKind =
-    filePreviewKind(file.name, null)
+fun filePreviewKind(file: File): FilePreviewKind = filePreviewKind(file.name, null)
 
 fun filePreviewKind(fileName: String, mimeType: String?): FilePreviewKind {
     val ext = fileName.substringAfterLast('.', "").lowercase()
-    val fromExtension = when (ext) {
-        "jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "heif" -> FilePreviewKind.IMAGE
-        "mp4", "mkv", "webm", "avi", "mov", "m4v", "3gp", "ts", "mpeg", "mpg" -> FilePreviewKind.VIDEO
-        "mp3", "m4a", "aac", "flac", "wav", "ogg", "opus", "mid", "midi" -> FilePreviewKind.AUDIO
-        "pdf" -> FilePreviewKind.PDF
-        else -> null
-    }
-    if (fromExtension != null) return fromExtension
     return when {
-        mimeType?.startsWith("image/") == true -> FilePreviewKind.IMAGE
-        mimeType?.startsWith("video/") == true -> FilePreviewKind.VIDEO
-        mimeType?.startsWith("audio/") == true -> FilePreviewKind.AUDIO
-        mimeType == "application/pdf" -> FilePreviewKind.PDF
+        ext in MediaImageExtensions || mimeType?.startsWith("image/") == true -> FilePreviewKind.IMAGE
+        ext in MediaVideoExtensions || mimeType?.startsWith("video/") == true -> FilePreviewKind.VIDEO
+        ext in MediaAudioExtensions || mimeType?.startsWith("audio/") == true -> FilePreviewKind.AUDIO
+        ext == "pdf" || mimeType == "application/pdf" -> FilePreviewKind.PDF
         else -> FilePreviewKind.OTHER
     }
 }
@@ -73,30 +59,22 @@ fun fileFallbackIcon(file: File): AppIconKind = when (filePreviewKind(file)) {
     FilePreviewKind.PDF, FilePreviewKind.OTHER -> AppIconKind.FILE
 }
 
-/**
- * Small, shared thumbnail cache for the file browser and the completion
- * celebration.
- *
- * Decoding happens off the main thread, at most two files at a time. The cache
- * is deliberately tiny (12 MB) and stores already-downscaled bitmaps, so a
- * folder with thousands of photos never grows the heap with full-size images.
- */
 object FileThumbnails {
-
     private const val MaxWidth = 256
     private const val MaxHeight = 192
-    private const val CacheBytes = 12 * 1024 * 1024
+    private val CacheBytes = minOf(
+        6 * 1024 * 1024,
+        (Runtime.getRuntime().maxMemory() / 16L).toInt().coerceAtLeast(2 * 1024 * 1024),
+    )
 
     private val cache = object : LruCache<String, Bitmap>(CacheBytes) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     }
     private val permits = Semaphore(2)
 
-    suspend fun load(
-        file: File,
-        knownSize: Long? = null,
-        knownLastModified: Long? = null,
-    ): Bitmap? = withContext(Dispatchers.IO) {
+    fun clear() = cache.evictAll()
+
+    suspend fun load(file: File, knownSize: Long? = null, knownLastModified: Long? = null): Bitmap? = withContext(Dispatchers.IO) {
         val size = knownSize ?: file.length()
         if (!file.isFile || size <= 0L) return@withContext null
         val kind = filePreviewKind(file)
@@ -106,171 +84,88 @@ object FileThumbnails {
 
         permits.withPermit {
             cache.get(key)?.let { return@withPermit it }
-            val bitmap = runCatching { generate(file, kind) }.getOrNull()
-            if (bitmap != null) cache.put(key, bitmap)
-            bitmap
+            runCatching { generate(file, kind) }.getOrNull()?.also { cache.put(key, it) }
         }
     }
 
     private fun generate(file: File, kind: FilePreviewKind): Bitmap? = when (kind) {
-        FilePreviewKind.IMAGE -> decodeImage(file)
+        FilePreviewKind.IMAGE -> decodeSampled(null, file.absolutePath, opaque = file.extension.lowercase() in setOf("jpg", "jpeg"))
         FilePreviewKind.VIDEO -> decodeVideoFrame(file)
         FilePreviewKind.AUDIO -> decodeAudioArt(file)
         FilePreviewKind.PDF -> decodePdfCover(file)
         FilePreviewKind.OTHER -> null
     }
 
-    private fun decodeImage(file: File): Bitmap? {
+    private fun decodeSampled(bytes: ByteArray?, path: String?, opaque: Boolean = true): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        if (bytes != null) BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        else if (path != null) BitmapFactory.decodeFile(path, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         var sample = 1
-        while (bounds.outWidth / (sample * 2) >= MaxWidth ||
-            bounds.outHeight / (sample * 2) >= MaxHeight
-        ) {
-            sample *= 2
-        }
-        val decoded = BitmapFactory.decodeFile(
-            file.absolutePath,
-            BitmapFactory.Options().apply {
-                inSampleSize = sample
-                inPreferredConfig = Bitmap.Config.ARGB_8888
-            },
-        ) ?: return null
-        return scaleToFit(decoded, MaxWidth, MaxHeight)
+        while (bounds.outWidth / (sample * 2) >= MaxWidth || bounds.outHeight / (sample * 2) >= MaxHeight) sample *= 2
+        val config = if (opaque) Bitmap.Config.RGB_565 else Bitmap.Config.ARGB_8888
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = config }
+        val decoded = if (bytes != null) BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+        else BitmapFactory.decodeFile(path, opts)
+        return decoded?.let { scaleToFit(it) }
     }
 
     private fun decodeVideoFrame(file: File): Bitmap? {
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(file.absolutePath)
-            val duration = retriever
-                .extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
-                ?.toLongOrNull()
-                ?.coerceAtLeast(0L)
-                ?: 0L
+            val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
             val timeMs = if (duration > 0L) min(1_000L, duration / 3L) else 0L
-            val sourceWidth = retriever
-                .extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
-                ?.toIntOrNull()
-                ?.coerceAtLeast(1)
-            val sourceHeight = retriever
-                .extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
-                ?.toIntOrNull()
-                ?.coerceAtLeast(1)
-            val targetWidth = if (sourceWidth != null && sourceHeight != null) {
-                (sourceWidth * min(
-                    MaxWidth.toFloat() / sourceWidth,
-                    MaxHeight.toFloat() / sourceHeight,
-                )).roundToInt().coerceAtLeast(1)
-            } else {
-                MaxWidth
-            }
-            val targetHeight = if (sourceWidth != null && sourceHeight != null) {
-                (sourceHeight * min(
-                    MaxWidth.toFloat() / sourceWidth,
-                    MaxHeight.toFloat() / sourceHeight,
-                )).roundToInt().coerceAtLeast(1)
-            } else {
-                (MaxWidth * 9 / 16).coerceAtLeast(1)
-            }
+            val sw = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull()?.coerceAtLeast(1)
+            val sh = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull()?.coerceAtLeast(1)
+            val ratio = if (sw != null && sh != null) min(MaxWidth.toFloat() / sw, MaxHeight.toFloat() / sh) else 1f
+            val tw = if (sw != null) (sw * ratio).roundToInt().coerceAtLeast(1) else MaxWidth
+            val th = if (sh != null) (sh * ratio).roundToInt().coerceAtLeast(1) else (MaxWidth * 9 / 16).coerceAtLeast(1)
             val frame = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                retriever.getScaledFrameAtTime(
-                    timeMs * 1_000L,
-                    MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
-                    targetWidth,
-                    targetHeight,
-                )
+                retriever.getScaledFrameAtTime(timeMs * 1_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, tw, th)
             } else {
-                retriever.getFrameAtTime(
-                    timeMs * 1_000L,
-                    MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
-                )
+                retriever.getFrameAtTime(timeMs * 1_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
             }
-            frame?.let { scaleToFit(it, MaxWidth, MaxHeight) }
-        } catch (_: Exception) {
-            null
-        } finally {
-            runCatching { retriever.release() }
-        }
+            frame?.let { scaleToFit(it) }
+        } catch (_: Exception) { null }
+        finally { runCatching { retriever.release() } }
     }
 
     private fun decodeAudioArt(file: File): Bitmap? {
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(file.absolutePath)
-            retriever.embeddedPicture?.let(::decodePicture)
-        } catch (_: Exception) {
-            null
-        } finally {
-            runCatching { retriever.release() }
-        }
+            retriever.embeddedPicture?.let { decodeSampled(it, null) }
+        } catch (_: Exception) { null }
+        finally { runCatching { retriever.release() } }
     }
 
-    private fun decodePdfCover(file: File): Bitmap? {
-        val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-        return descriptor.use { pfd ->
-            val renderer = PdfRenderer(pfd)
-            try {
-                if (renderer.pageCount <= 0) return@use null
-                val page = renderer.openPage(0)
+    private fun decodePdfCover(file: File): Bitmap? = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+        val renderer = PdfRenderer(pfd)
+        try {
+            if (renderer.pageCount <= 0) return@use null
+            renderer.openPage(0).let { page ->
                 try {
-                    val scale = min(
-                        MaxWidth.toFloat() / page.width.coerceAtLeast(1),
-                        MaxHeight.toFloat() / page.height.coerceAtLeast(1),
-                    )
-                    val width = (page.width * scale).roundToInt().coerceAtLeast(1)
-                    val height = (page.height * scale).roundToInt().coerceAtLeast(1)
-                    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                    bitmap.eraseColor(android.graphics.Color.WHITE)
-                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    bitmap
-                } finally {
-                    runCatching { page.close() }
-                }
-            } catch (_: Exception) {
-                null
-            } finally {
-                runCatching { renderer.close() }
+                    val scale = min(MaxWidth.toFloat() / page.width.coerceAtLeast(1), MaxHeight.toFloat() / page.height.coerceAtLeast(1))
+                    val bmp = Bitmap.createBitmap((page.width * scale).roundToInt().coerceAtLeast(1), (page.height * scale).roundToInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+                    bmp.eraseColor(android.graphics.Color.WHITE)
+                    page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    bmp
+                } finally { runCatching { page.close() } }
             }
-        }
+        } catch (_: Exception) { null }
+        finally { runCatching { renderer.close() } }
     }
 
-    private fun decodePicture(bytes: ByteArray): Bitmap? {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-        var sample = 1
-        while (bounds.outWidth / (sample * 2) >= MaxWidth ||
-            bounds.outHeight / (sample * 2) >= MaxHeight
-        ) {
-            sample *= 2
-        }
-        val decoded = BitmapFactory.decodeByteArray(
-            bytes,
-            0,
-            bytes.size,
-            BitmapFactory.Options().apply { inSampleSize = sample },
-        ) ?: return null
-        return scaleToFit(decoded, MaxWidth, MaxHeight)
-    }
-
-    private fun scaleToFit(source: Bitmap, maxWidth: Int, maxHeight: Int): Bitmap {
-        val ratio = min(
-            maxWidth.toFloat() / source.width.coerceAtLeast(1),
-            maxHeight.toFloat() / source.height.coerceAtLeast(1),
-        ).coerceAtMost(1f)
+    private fun scaleToFit(source: Bitmap): Bitmap {
+        val ratio = min(MaxWidth.toFloat() / source.width.coerceAtLeast(1), MaxHeight.toFloat() / source.height.coerceAtLeast(1)).coerceAtMost(1f)
         if (ratio >= 1f) return source
-        val width = (source.width * ratio).roundToInt().coerceAtLeast(1)
-        val height = (source.height * ratio).roundToInt().coerceAtLeast(1)
-        return Bitmap.createScaledBitmap(source, width, height, true)
+        val scaled = Bitmap.createScaledBitmap(source, (source.width * ratio).roundToInt().coerceAtLeast(1), (source.height * ratio).roundToInt().coerceAtLeast(1), true)
+        if (scaled !== source) source.recycle()
+        return scaled
     }
 }
 
-/**
- * A media thumbnail with a type icon fallback. Non-media files use the same
- * icon path, so a row is never blank while a preview is unavailable.
- */
 @Composable
 fun FileThumbnail(
     file: File,
@@ -280,35 +175,19 @@ fun FileThumbnail(
     knownLastModified: Long? = null,
 ) {
     val colors = AppTheme.colors
-    val size = knownSize ?: file.length()
-    val lastModified = knownLastModified ?: file.lastModified()
-    var image by remember(file.absolutePath, lastModified, size) {
-        mutableStateOf<ImageBitmap?>(null)
+    var image by remember(file.absolutePath, knownLastModified, knownSize) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(file.absolutePath, knownLastModified, knownSize) {
+        image = FileThumbnails.load(file, knownSize, knownLastModified)?.asImageBitmap()
     }
-    LaunchedEffect(file.absolutePath, lastModified, size) {
-        image = FileThumbnails.load(file, size, lastModified)?.asImageBitmap()
-    }
-
     Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(cornerRadius))
-            .background(colors.surface),
+        modifier = modifier.clip(RoundedCornerShape(cornerRadius)).background(colors.surface),
         contentAlignment = Alignment.Center,
     ) {
         val bitmap = image
         if (bitmap != null) {
-            Image(
-                bitmap = bitmap,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
+            Image(bitmap = bitmap, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {
-            AppIcon(
-                kind = fileFallbackIcon(file),
-                tint = colors.textSecondary,
-                size = 22.dp,
-            )
+            AppIcon(kind = fileFallbackIcon(file), tint = colors.textSecondary, size = 22.dp)
         }
     }
 }

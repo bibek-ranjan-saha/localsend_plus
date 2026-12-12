@@ -82,6 +82,12 @@
     <string name="restore_file">Restore</string>
     <string name="delete_permanently">Delete forever</string>
     <string name="recycle_bin_delete_confirm">Permanently delete %1$s? This cannot be undone.</string>
+    <string name="delete_choice_desc">Move to Recycle bin to restore later, or delete forever to free %1$s right now.</string>
+    <string name="delete_move_to_bin">Recycle bin</string>
+    <string name="empty_recycle_bin">Empty bin</string>
+    <string name="empty_recycle_bin_confirm">Delete all %1$d item(s) (%2$s) forever and free storage?</string>
+    <string name="recycle_bin_summary">%1$d item(s) · %2$s</string>
+    <string name="storage_includes_trash">Includes %1$s in Recycle bin</string>
     <string name="files_moved_to_trash">Moved to the recycle bin. You can restore it later.</string>
     <string name="file_restored">File restored.</string>
     <string name="transfer_result_success">Transfer complete</string>
@@ -89,8 +95,6 @@
     <string name="transfer_result_success_desc">%1$d file(s) transferred successfully.</string>
     <string name="transfer_result_failure_desc">%1$d file(s) could not be transferred completely. Check the transfer status and available storage.</string>
     <string name="transfer_view_received_files">View received files</string>
-    <string name="favorite_add">Add to favorites</string>
-    <string name="favorite_remove">Remove from favorites</string>
     <string name="media_play">Play</string>
     <string name="media_pause">Pause</string>
     <string name="media_seek_back">Back 10 sec</string>
@@ -101,9 +105,11 @@
     <string name="player_audio_unknown">Unknown artist</string>
     <string name="player_audio_badge">Audio</string>
     <string name="player_buffering">Buffering…</string>
+    <string name="vol_boost_on">Boost: On</string>
+    <string name="vol_boost_off">Boost: Off</string>
     <string name="player_seek_hint">Left / right to seek · OK to jump</string>
-    <string name="player_previous">\u2039 Previous video</string>
-    <string name="player_next">Next video \u203a</string>
+    <string name="player_previous">\u2039 Prev</string>
+    <string name="player_next">Next \u203a</string>
     <string name="open_file_title">Open file</string>
     <string name="open_file_message">%1$s\n\nChoose how to open this file.</string>
     <string name="open_in_app">Open in LocalSend Plus</string>
@@ -207,8 +213,6 @@
     <string name="breadcrumb_root">Storage</string>
     <string name="breadcrumb_received">Received files</string>
     <string name="file_search_hint">Search files and folders</string>
-    <string name="file_filter_favorites">Favorites</string>
-    <string name="file_filter_favorites_empty">No favorites yet. Use the star beside any file or folder to add it here.</string>
     <string name="action_copy">Copy</string>
     <string name="action_move">Move</string>
     <string name="action_paste">Paste here</string>
@@ -241,9 +245,6 @@
     <string name="file_filter_no_results">No matching files in this location.</string>
     <string name="file_search_clear">Clear search</string>
     <string name="file_search_results_count">“%1$s” · %2$d matches</string>
-    <string name="file_filter_active">Viewing %1$s</string>
-    <string name="file_search_heading">SEARCH</string>
-    <string name="file_filter_heading">BROWSE BY TYPE</string>
     <string name="file_manager_overview">Overview</string>
     <string name="file_manager_browse_all">All files</string>
     <string name="file_manager_storage_title">Device storage</string>
@@ -256,8 +257,6 @@
     <string name="file_manager_received_count">%1$d items ready to open</string>
     <string name="file_manager_recent_title">Recently used</string>
     <string name="file_manager_recent_empty">Files you open or receive will appear here for quick access.</string>
-    <string name="file_manager_recent_opened">Opened</string>
-    <string name="file_manager_recent_received">Received</string>
     <string name="file_manager_media_heading">Media &amp; files</string>
     <string name="file_manager_locations_heading">Locations &amp; tools</string>
     <string name="file_manager_internal_storage">Internal storage</string>
@@ -278,6 +277,7 @@
 
     <!-- Send flow -->
     <string name="send_title">Send Files</string>
+    <string name="send_storage_error_title">Cannot send</string>
     <string name="send_choose_device">Choose a device</string>
     <string name="send_choose_files">Choose files to send</string>
         <plurals name="send_action">
@@ -306,13 +306,17 @@
     <string name="perm_title">See your files</string>
     <string name="perm_desc">Allow access to photos, videos and other files so you can browse and send them. Received files are always visible.</string>
     <string name="perm_grant">Allow access</string>
-    <string name="perm_full_desc">For every folder on this TV, also allow \u201cAll files access\u201d in system settings.</string>
+    <string name="perm_full_desc">Allow \u201cAll files access\u201d in settings to delete and browse files across all folders.</string>
     <string name="perm_full_action">Open settings</string>
+    <string name="perm_full_delete_title">Permission needed</string>
+    <string name="perm_full_delete_desc">Allow \u201cAll files access\u201d in system settings so this app can delete or move shared files.</string>
     <string name="settings_save_path">Save location</string>
     <string name="settings_save_path_desc">Where received files are saved</string>
     <string name="settings_network_section">Network</string>
     <string name="settings_port">Port</string>
     <string name="settings_port_desc">Default: 53317</string>
+    <string name="settings_skip_checksum">Skip checksum verification</string>
+    <string name="settings_skip_checksum_desc">Faster transfers on trusted local networks. Disable to verify file integrity with SHA-256 on each receive.</string>
     <string name="settings_auto_accept">Auto-accept transfers</string>
     <string name="settings_auto_accept_desc">Automatically accept all incoming files without confirmation</string>
     <string name="settings_auto_accept_warning">Only enable if you trust everyone on this network</string>
