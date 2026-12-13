@@ -82,20 +82,22 @@ fun AnimatedPopupDialog(
             ClearDialogPlatformDim()
             val simpleUi = AppTheme.simpleUi
             CompositionLocalProvider(LocalControlsFocusable provides true) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .focusGroup()
-                        .background(Color.Black.copy(alpha = scrimAlpha)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AnimatedVisibility(
-                        visibleState = transition,
-                        enter = if (simpleUi) EnterTransition.None else popupEnter,
-                        exit = if (simpleUi) ExitTransition.None else popupExit,
+                FocusRingHost {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .focusGroup()
+                            .background(Color.Black.copy(alpha = scrimAlpha)),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        RequestInitialFocus(initialFocus, transition.targetState)
-                        content()
+                        AnimatedVisibility(
+                            visibleState = transition,
+                            enter = if (simpleUi) EnterTransition.None else popupEnter,
+                            exit = if (simpleUi) ExitTransition.None else popupExit,
+                        ) {
+                            RequestInitialFocus(initialFocus, transition.targetState)
+                            content()
+                        }
                     }
                 }
             }
@@ -134,18 +136,20 @@ fun ModalOverlayDialog(
     ) {
         ClearDialogPlatformDim()
         CompositionLocalProvider(LocalControlsFocusable provides true) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .focusGroup()
-                    .consumeTaps { if (dismissOnScrimTap) closeThen(onDismiss) }
-                    .background(Color.Black.copy(alpha = scrimAlpha)),
-                contentAlignment = Alignment.Center,
-            ) {
-                PopupMotion(visible = visible) {
-                    RequestInitialFocus(initialFocus, visible)
-                    Box(modifier = Modifier.consumeTaps()) {
-                        content(::closeThen)
+            FocusRingHost {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .focusGroup()
+                        .consumeTaps { if (dismissOnScrimTap) closeThen(onDismiss) }
+                        .background(Color.Black.copy(alpha = scrimAlpha)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PopupMotion(visible = visible) {
+                        RequestInitialFocus(initialFocus, visible)
+                        Box(modifier = Modifier.consumeTaps()) {
+                            content(::closeThen)
+                        }
                     }
                 }
             }

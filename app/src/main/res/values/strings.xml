@@ -31,6 +31,9 @@
 
     <!-- Transfer confirmation -->
     <string name="incoming_transfer">Incoming Transfer</string>
+    <string name="incoming_insufficient_storage">Not enough storage space \u2014 needs %1$s, only %2$s free</string>
+    <string name="notif_incoming_low_space">Not enough storage (needs %1$s, %2$s free) \u00b7 %3$d file(s)</string>
+    <string name="notif_insufficient_storage_text">Could not accept %1$s \u2014 not enough free storage space.</string>
     <string name="incoming_from">From %1$s</string>
     <string name="file_count_single">1 file</string>
         <plurals name="file_count_plural">
@@ -119,6 +122,7 @@
     <string name="sftp_upload_title">Upload to SFTP</string>
     <string name="sftp_connect_title">Connect to a server</string>
     <string name="sftp_connect_subtitle">Browse and transfer files over SSH without leaving the TV.</string>
+    <string name="sftp_connect_subtitle_device">Browse and transfer files cleanly over SSH.</string>
     <string name="sftp_host">Server</string>
     <string name="sftp_port">Port</string>
     <string name="sftp_username">Username</string>
@@ -207,6 +211,7 @@
     <string name="delete_count">Delete %1$d item(s)</string>
     <string name="delete_confirm_many">%1$d item(s) will be permanently deleted.</string>
     <string name="open_failed">No app on this TV can open this file.</string>
+    <string name="open_failed_device">No app on this device can open this file.</string>
     <string name="file_manager_received">Received files</string>
     <string name="file_manager_storage">Storage</string>
     <string name="file_manager_path">Path</string>
@@ -253,6 +258,7 @@
     <string name="file_manager_storage_percent">%1$d%%</string>
     <string name="file_manager_storage_low">Low space</string>
     <string name="file_manager_received_subtitle_empty">Shared files sent to this TV appear here</string>
+    <string name="file_manager_received_subtitle_empty_device">Shared files sent to this device appear here</string>
     <string name="file_manager_received_latest">%1$d items · Latest: %2$s</string>
     <string name="file_manager_received_count">%1$d items ready to open</string>
     <string name="file_manager_recent_title">Recently used</string>
@@ -265,7 +271,6 @@
     <string name="file_manager_clean_desc">Remove temp &amp; cache</string>
     <string name="file_manager_recycle_empty_short">Empty</string>
     <string name="file_manager_recycle_count">%1$d item(s)</string>
-    <string name="file_manager_open_action">Open</string>
     <string name="file_manager_search_action">Search</string>
     <string name="file_manager_sort_newest">Sort: Newest</string>
     <string name="file_manager_sort_name">Sort: Name</string>
@@ -299,6 +304,7 @@
     <string name="settings_device_section">Device</string>
     <string name="settings_device_name">Device name</string>
     <string name="settings_device_name_hint">How other devices see this TV</string>
+    <string name="settings_device_name_hint_device">How other devices see this device</string>
     <string name="action_edit">Edit</string>
     <string name="device_name_title">Device name</string>
 
@@ -331,9 +337,11 @@
     <string name="settings_notify_incomplete_desc">Warn when a transfer was interrupted and the file may be corrupted</string>
     <string name="settings_start_on_boot">Start receiving on boot</string>
     <string name="settings_start_on_boot_desc">Stay discoverable after the TV restarts</string>
+    <string name="settings_start_on_boot_desc_device">Stay discoverable after this device restarts</string>
     <string name="settings_ai_section">AI integration</string>
     <string name="settings_ai_toggle">AI assistant integration</string>
     <string name="settings_ai_toggle_desc">Lets the TV\u2019s assistant control receiving on your behalf. No personal data is shared \u2014 only app state (on/off, file count).</string>
+    <string name="settings_ai_toggle_desc_device">Lets your device\u2019s assistant control receiving on your behalf. No personal data is shared \u2014 only app state (on/off, file count).</string>
     <string name="settings_protocol_section">Protocol</string>
     <string name="settings_appearance_section">Appearance</string>
     <string name="settings_language">Language</string>
@@ -341,12 +349,14 @@
     <string name="settings_appearance_desc">Make the app yours</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_desc">Follow the TV, or force light or dark</string>
+    <string name="settings_theme_desc_device">Follow your device, or force light or dark</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_accent">Accent colour</string>
     <string name="settings_accent_desc">Used for highlights, focus rings and buttons</string>
     <string name="settings_language_desc">Change the app language without changing the TV</string>
+    <string name="settings_language_desc_device">Change the app language without changing your device</string>
     <string name="settings_choose_language">Choose a language</string>
     <string name="devices_online">%1$d devices online</string>
     <string name="transfers_running">%1$d transfer(s) in progress</string>
@@ -355,11 +365,14 @@
     <string name="settings_performance_section">Performance</string>
     <string name="settings_simple_ui">Simple UI</string>
     <string name="settings_simple_ui_desc">Fewer animations and effects — smoother on older TVs</string>
+    <string name="settings_morph_focus_ring">Morphing focus ring</string>
+    <string name="settings_morph_focus_ring_desc">Smoothly glide the focus outline from one item to the next</string>
 
     <!-- About, privacy and help -->
     <string name="settings_about_section">About</string>
     <string name="settings_about_version">App version</string>
     <string name="settings_about_version_desc">Free and open-source LocalSend client for Android TV</string>
+    <string name="settings_about_version_desc_device">Free and open-source LocalSend client for Android</string>
     <string name="settings_privacy_policy">Privacy policy</string>
     <string name="settings_privacy_policy_desc">What the app does with your data</string>
     <string name="settings_licenses">Open source licences</string>
@@ -382,6 +395,7 @@
     <string name="about_privacy_body">LocalSend Plus is free and open source, with no ads or accounts. Firebase Analytics records limited app-use events such as screens opened and send/receive actions. Firebase Crashlytics and Performance Monitoring collect crash and performance diagnostics. These services do not receive file names, file contents or peer names; Performance Monitoring processes IP addresses only to derive country-level metrics.\n\nLocalSend files you send or receive travel directly between your devices over your local network. They are never uploaded to a cloud service. The optional SFTP browser connects only to the server you enter, and its password is stored encrypted on this device.\n\nThe app stores your preferences and received files locally. Permissions are used to browse and transfer files and connect to nearby devices.\n\nSee the full Privacy Policy for details about Firebase data processing and how to contact us with privacy requests.</string>
     <string name="about_licenses_body">LocalSend Plus is free software for personal and non-commercial use, provided as is and without warranty.\n\nIt is built with open-source software, including: AndroidX and Jetpack Compose (Apache License 2.0), Kotlin and Kotlin Coroutines (Apache License 2.0), Moshi (Apache License 2.0), OkHttp (Apache License 2.0), and androidx.tv material components (Apache License 2.0).\n\nThe LocalSend protocol is an open protocol created by the LocalSend project. This app is an independent client and is not affiliated with or endorsed by that project.\n\nA copy of the Apache License 2.0 is available at apache.org/licenses/LICENSE-2.0.</string>
     <string name="about_faq_body">Why can\u2019t the other device see my TV?\nMake sure both devices are on the same Wi-Fi network and that receiving is on. Some routers isolate devices from each other (AP isolation) — try turning that off.\n\nDo I need an internet connection?\nNo. Everything works over your local network, even with the internet down.\n\nWhere do received files go?\nTo the folder set in Settings. You can change it any time.\n\nIs it really free?\nYes — free, open source, no ads, no accounts.\n\nWhy does the app ask for storage access?\nAndroid TV needs it to read the files you pick and to save the files you receive.\n\nHow do I turn receiving on or off?\nFrom the Home screen, or by asking the TV assistant on supported devices.</string>
+    <string name="about_faq_body_device">Why can\u2019t the other device see my device?\nMake sure both devices are on the same Wi-Fi network and that receiving is on. Some routers isolate devices from each other (AP isolation) — try turning that off.\n\nDo I need an internet connection?\nNo. Everything works over your local network, even with the internet down.\n\nWhere do received files go?\nTo the folder set in Settings. You can change it any time.\n\nIs it really free?\nYes — free, open source, no ads, no accounts.\n\nWhy does the app ask for storage access?\nAndroid needs it to read the files you pick and to save the files you receive.\n\nHow do I turn receiving on or off?\nFrom the Home screen, or by asking your device\u2019s assistant on supported devices.</string>
 
     <!-- Transfer monitor (home status pane) -->
     <string name="monitor_title">Status</string>

@@ -23,7 +23,7 @@ enum class AccentOption(val key: String, val labelRes: Int, val seed: Color) {
 
     companion object {
         fun fromKey(key: String?): AccentOption =
-            entries.firstOrNull { it.key == key } ?: INDIGO
+            entries.firstOrNull { it.key == key } ?: TEAL
     }
 }
 

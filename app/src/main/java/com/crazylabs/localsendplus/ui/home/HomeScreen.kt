@@ -46,6 +46,7 @@ import com.crazylabs.localsendplus.core.FirebaseEvents
 import com.crazylabs.localsendplus.core.LocalSendCore
 import com.crazylabs.localsendplus.data.model.TransferStatus
 import com.crazylabs.localsendplus.service.LocalSendService
+import com.crazylabs.localsendplus.ui.components.AppIconKind
 import com.crazylabs.localsendplus.ui.components.LiveDot
 import com.crazylabs.localsendplus.ui.components.StaggeredAppear
 import com.crazylabs.localsendplus.ui.components.WindowClass
@@ -128,10 +129,15 @@ fun HomeScreen(
 
     val sendFocus = remember { FocusRequester() }
     val acceptFocus = remember { FocusRequester() }
+    val rejectFocus = remember { FocusRequester() }
     val windowInfo = LocalWindowInfo.current
     LaunchedEffect(incoming?.sessionId) {
         snapshotFlow { windowInfo.isWindowFocused }.first { it }
-        val target = if (incoming != null) acceptFocus else sendFocus
+        val target = when {
+            incoming == null -> sendFocus
+            incoming.insufficientStorage -> rejectFocus
+            else -> acceptFocus
+        }
         repeat(6) {
             if (runCatching { target.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
             withFrameNanos { }
@@ -145,6 +151,7 @@ fun HomeScreen(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = windowClassFor(maxWidth) == WindowClass.COMPACT
+        val tightTopBar = maxWidth < 760.dp
         val insets = screenInsetsFor(maxWidth)
 
         Column(modifier = Modifier.fillMaxSize()) {
@@ -152,6 +159,7 @@ fun HomeScreen(
                 HomeTopBar(
                     deviceName = deviceName,
                     isReceiving = isReceiving,
+                    tight = tightTopBar,
                     onFiles = { onNavigateToFiles(false) },
                     onSettings = onNavigateToSettings,
                     modifier = Modifier.padding(start = insets.horizontal, end = insets.horizontal, top = insets.vertical),
@@ -176,6 +184,7 @@ fun HomeScreen(
                             peerCount = peers.size,
                             sendFocus = sendFocus,
                             acceptFocus = acceptFocus,
+                            rejectFocus = rejectFocus,
                             onSend = onNavigateToSend,
                             onToggleReceive = onToggleReceive,
                             onAccept = { incoming?.let { LocalSendCore.receive.approve(it.sessionId) } },
@@ -238,18 +247,19 @@ private fun Brand(modifier: Modifier = Modifier) {
 private fun HomeTopBar(
     deviceName: String,
     isReceiving: Boolean,
+    tight: Boolean,
     onFiles: () -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.colors
-    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Brand(modifier = Modifier.padding(end = 18.dp))
-        NavTab(label = stringResource(R.string.nav_home), selected = true, onClick = {})
-        NavTab(label = stringResource(R.string.nav_files), selected = false, onClick = onFiles)
-        NavTab(label = stringResource(R.string.nav_settings), selected = false, onClick = onSettings)
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (tight) 4.dp else 6.dp)) {
+        Brand(modifier = Modifier.padding(end = if (tight) 8.dp else 18.dp))
+        NavTab(label = stringResource(R.string.nav_home), selected = true, compact = tight, icon = AppIconKind.HOME, onClick = {})
+        NavTab(label = stringResource(R.string.nav_files), selected = false, compact = tight, icon = AppIconKind.FOLDER, onClick = onFiles)
+        NavTab(label = stringResource(R.string.nav_settings), selected = false, compact = tight, icon = AppIconKind.SETTINGS, onClick = onSettings)
         Spacer(Modifier.weight(1f))
         LiveDot(active = isReceiving, color = if (isReceiving) colors.success else colors.textMuted)
-        Text(text = deviceName, modifier = Modifier.widthIn(max = 220.dp), fontSize = 15.sp, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text = deviceName, modifier = Modifier.widthIn(max = if (tight) 110.dp else 220.dp), fontSize = if (tight) 14.sp else 15.sp, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

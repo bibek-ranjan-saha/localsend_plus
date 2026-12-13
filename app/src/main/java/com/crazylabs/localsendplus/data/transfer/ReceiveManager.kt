@@ -4,7 +4,9 @@ import android.content.Context
 import android.media.MediaScannerConnection
 import android.os.Build
 import android.util.Log
+import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.core.FirebaseEvents
+import com.crazylabs.localsendplus.core.LocalSendCore
 import com.crazylabs.localsendplus.data.SettingsStore
 import com.crazylabs.localsendplus.data.model.DeviceInfo
 import com.crazylabs.localsendplus.data.model.FileMetadata
@@ -19,9 +21,11 @@ import com.crazylabs.localsendplus.notification.NotificationHelper
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -46,13 +50,35 @@ class ReceiveManager(
 
     override fun onPrepareUpload(sessionId: String, sender: DeviceInfo, files: Map<String, FileMetadata>, remoteIp: String): Boolean {
         FirebaseEvents.track("receive_requested", "file_count" to files.size)
+        val neededBytes = files.values.sumOf { it.size.coerceAtLeast(0L) }
+        val availableBytes = availableStorageBytes(saveDirectory())
         val fileStates = files.mapValues { (id, meta) ->
             FileTransferState(id, meta.fileName, meta.fileType, meta.size, checksumPresent = !meta.sha256.isNullOrEmpty())
         }
-        sessions[sessionId] = TransferSession(sessionId, TransferDirection.RECEIVING, sender.alias, remoteIp, fileStates, status = TransferStatus.PENDING)
+        val session = TransferSession(
+            sessionId = sessionId,
+            direction = TransferDirection.RECEIVING,
+            peerAlias = sender.alias,
+            peerIp = remoteIp,
+            files = fileStates,
+            status = TransferStatus.PENDING,
+            availableStorageBytes = availableBytes,
+        )
+        sessions[sessionId] = session
         publish()
 
         if (settings.autoAccept) {
+            if (availableBytes != null && neededBytes > availableBytes) {
+                FirebaseEvents.track("receive_decision", "decision" to "rejected", "reason" to "insufficient_storage")
+                val errMsg = context.getString(R.string.incoming_insufficient_storage, formatBytes(neededBytes), formatBytes(availableBytes))
+                val failedSession = session.copy(
+                    status = TransferStatus.FAILED,
+                    files = fileStates.mapValues { (_, f) -> f.copy(status = TransferStatus.FAILED, error = errMsg) },
+                )
+                finishSession(failedSession, TransferStatus.FAILED)
+                NotificationHelper.showFailureNotification(context, files.values.firstOrNull()?.fileName ?: sender.alias, "insufficient_storage")
+                return false
+            }
             FirebaseEvents.track("receive_decision", "decision" to "auto_accepted")
             markInProgress(sessionId); return true
         }
@@ -64,7 +90,12 @@ class ReceiveManager(
         val decision = CompletableDeferred<Boolean>()
         pendingApproval[sessionId] = decision
         val notifId = NotificationHelper.NOTIF_ID_INCOMING_BASE
-        NotificationHelper.showIncomingNotification(context, sessionId, sender.alias, "${files.size} file(s) · ${formatBytes(files.values.sumOf { it.size })}", notifId)
+        val description = if (availableBytes != null && neededBytes > availableBytes) {
+            context.getString(R.string.notif_incoming_low_space, formatBytes(neededBytes), formatBytes(availableBytes), files.size)
+        } else {
+            "${files.size} file(s) · ${formatBytes(neededBytes)}"
+        }
+        NotificationHelper.showIncomingNotification(context, sessionId, sender.alias, description, notifId)
 
         val approved = try {
             runBlocking { withTimeoutOrNull(APPROVAL_TIMEOUT_MS) { decision.await() } } ?: false
@@ -211,9 +242,13 @@ class ReceiveManager(
     }
 
     private fun deleteIncompleteFiles(session: TransferSession) {
-        session.files.values.filter { it.status == TransferStatus.INCOMPLETE }.mapNotNull { it.localPath }.forEach { path ->
-            val file = File(path)
-            if (file.exists() && !file.delete()) Log.w(TAG, "could not remove cancelled partial file: $path")
+        val paths = session.files.values.filter { it.status == TransferStatus.INCOMPLETE }.mapNotNull { it.localPath }
+        if (paths.isEmpty()) return
+        LocalSendCore.backgroundScope.launch(Dispatchers.IO) {
+            paths.forEach { path ->
+                val file = File(path)
+                if (file.exists() && !file.delete()) Log.w(TAG, "could not remove cancelled partial file: $path")
+            }
         }
     }
 

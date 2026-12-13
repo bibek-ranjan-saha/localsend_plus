@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -51,6 +52,7 @@ import com.crazylabs.localsendplus.data.sftp.SftpClient
 import com.crazylabs.localsendplus.data.sftp.SftpProfile
 import com.crazylabs.localsendplus.data.sftp.SftpProfileStore
 import com.crazylabs.localsendplus.data.sftp.parentRemote
+import com.crazylabs.localsendplus.ui.components.AppIconKind
 import com.crazylabs.localsendplus.ui.components.LocalControlsFocusable
 import com.crazylabs.localsendplus.ui.components.POPUP_EXIT_DURATION_MS
 import com.crazylabs.localsendplus.ui.components.PopupMotion
@@ -232,26 +234,27 @@ fun SftpScreen(
         CompositionLocalProvider(LocalControlsFocusable provides controlsAllowed) {
             PopupMotion(visible = popupVisible, modifier = Modifier.blockFocusWhen(!controlsAllowed)) {
                 Surface(modifier = Modifier.fillMaxWidth(0.92f).fillMaxHeight(0.9f), shape = RoundedCornerShape(22.dp), colors = SurfaceDefaults.colors(containerColor = colors.card)) {
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                val compactHeader = maxWidth < 580.dp
                 Column(Modifier.fillMaxSize()) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TvButton(label = "\u2039 " + stringResource(R.string.go_back), compact = true, filledFocus = true, modifier = Modifier.focusRequester(backFocus), onClick = ::leaveScreen)
+                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = if (compactHeader) 14.dp else 24.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val backLabel = stringResource(R.string.go_back)
+                        TvButton(label = if (compactHeader) backLabel else "\u2039 $backLabel", compact = true, filledFocus = true, icon = if (compactHeader) AppIconKind.BACK else null, iconOnly = compactHeader, modifier = Modifier.focusRequester(backFocus), onClick = ::leaveScreen)
                         Column(Modifier.weight(1f)) {
-                            Text(text = stringResource(if (uploadMode) R.string.sftp_upload_title else R.string.sftp_title), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(text = stringResource(if (uploadMode) R.string.sftp_upload_title else R.string.sftp_title), fontSize = if (compactHeader) 18.sp else 22.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (connected) Text(text = currentPath, fontSize = 12.sp, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (connected) {
                             TvButton(
-                                label = stringResource(R.string.sftp_change_server),
-                                compact = true,
-                                onClick = {
-                                    if (!busy) scope.launch { client.disconnect(); connected = false; entries = emptyList(); notice = null; error = null }
-                                },
+                                label = stringResource(R.string.sftp_change_server), compact = true,
+                                icon = if (compactHeader) AppIconKind.LINK else null, iconOnly = compactHeader,
+                                onClick = { if (!busy) scope.launch { client.disconnect(); connected = false; entries = emptyList(); notice = null; error = null } },
                             )
                         }
-                        TvButton(label = stringResource(R.string.close), compact = true, onClick = { if (busy) client.close(); dismiss() })
+                        TvButton(label = stringResource(R.string.close), compact = true, icon = if (compactHeader) AppIconKind.CLOSE else null, iconOnly = compactHeader, onClick = { if (busy) client.close(); dismiss() })
                     }
                     Box(Modifier.fillMaxWidth().height(1.dp).background(colors.divider.copy(alpha = 0.65f)))
-                    Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp)) {
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = if (compactHeader) 14.dp else 24.dp, vertical = 14.dp)) {
                         if (!connected) {
                             ConnectForm(host, { host = it }, port, { port = it.filter(Char::isDigit).take(5) }, username, { username = it }, password, { password = it }, remotePath, { remotePath = it }, busy, error, hostFocus, passwordFocus, connectFocus, ::connect)
                         } else {
@@ -261,6 +264,7 @@ fun SftpScreen(
                             )
                         }
                     }
+                }
                 }
             }
         }

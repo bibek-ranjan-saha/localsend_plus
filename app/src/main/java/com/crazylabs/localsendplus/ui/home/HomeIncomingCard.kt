@@ -40,15 +40,17 @@ internal fun IncomingCard(
     session: TransferSession,
     compact: Boolean,
     acceptFocus: FocusRequester,
+    rejectFocus: FocusRequester,
     onAccept: () -> Unit,
     onReject: () -> Unit,
 ) {
     val colors = AppTheme.colors
+    val lowSpace = session.insufficientStorage
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = SurfaceDefaults.colors(containerColor = colors.card),
-        border = Border(BorderStroke(2.dp, colors.accent)),
+        border = Border(BorderStroke(2.dp, if (lowSpace) colors.warning else colors.accent)),
     ) {
         Row(
             modifier = Modifier
@@ -58,7 +60,7 @@ internal fun IncomingCard(
             horizontalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = stringResource(R.string.incoming_transfer), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.accentSecondary)
+                Text(text = stringResource(R.string.incoming_transfer), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = if (lowSpace) colors.warning else colors.accentSecondary)
                 Spacer(Modifier.height(6.dp))
                 Text(text = session.peerAlias, fontSize = if (compact) 24.sp else 30.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(6.dp))
@@ -68,6 +70,19 @@ internal fun IncomingCard(
                     fontSize = 17.sp,
                     color = colors.textSecondary,
                 )
+                if (lowSpace) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(
+                            R.string.incoming_insufficient_storage,
+                            formatBytes(session.totalBytes),
+                            formatBytes(session.availableStorageBytes ?: 0L),
+                        ),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.warning,
+                    )
+                }
                 val names = session.files.values.take(3)
                 if (names.isNotEmpty()) {
                     Spacer(Modifier.height(10.dp))
@@ -77,8 +92,19 @@ internal fun IncomingCard(
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TvButton(label = stringResource(R.string.accept), modifier = Modifier.focusRequester(acceptFocus), primary = true, onClick = onAccept)
-                    TvButton(label = stringResource(R.string.reject), containerColor = colors.track, contentColor = colors.textPrimary, onClick = onReject)
+                    TvButton(
+                        label = stringResource(R.string.accept),
+                        modifier = Modifier.focusRequester(acceptFocus),
+                        primary = !lowSpace,
+                        onClick = onAccept,
+                    )
+                    TvButton(
+                        label = stringResource(R.string.reject),
+                        modifier = Modifier.focusRequester(rejectFocus),
+                        containerColor = if (lowSpace) colors.error else colors.track,
+                        contentColor = if (lowSpace) androidx.compose.ui.graphics.Color.White else colors.textPrimary,
+                        onClick = onReject,
+                    )
                 }
             }
             if (!compact) {

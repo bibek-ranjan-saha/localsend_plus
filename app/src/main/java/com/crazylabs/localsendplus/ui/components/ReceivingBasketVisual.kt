@@ -10,8 +10,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -27,11 +27,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.ui.theme.AppTheme
-
-private val fileOffsets = floatArrayOf(0f, 0.5f)
+import kotlin.math.PI
+import kotlin.math.cos
 
 /**
- * Calm, monochrome-led inbox tray animation showing files arriving cleanly.
+ * Clean circular receiving indicator (zero gradients) matching [ScanningVisual] geometry.
  */
 @Composable
 fun ReceivingBasketVisual(
@@ -39,111 +39,115 @@ fun ReceivingBasketVisual(
     size: Dp = 108.dp,
 ) {
     val colors = AppTheme.colors
+    val simpleUi = AppTheme.simpleUi
     val desc = stringResource(R.string.notif_incoming_title)
-    val progress: Float = if (AppTheme.simpleUi) {
-        0.55f
+    val progress: Float = if (simpleUi) {
+        0.5f
     } else {
-        val transition = rememberInfiniteTransition(label = "receive-tray")
+        val transition = rememberInfiniteTransition(label = "receive-badge")
         val p by transition.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 2200, easing = LinearEasing),
+                animation = tween(durationMillis = 1900, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart,
             ),
-            label = "tray-drop",
+            label = "receive-cycle",
         )
         p
     }
+
+    val accent = colors.accent
+    val ringColor = colors.cardBorder
+    val badgeFill = colors.surface
+    val arrowHead = remember { Path() }
+    val dockPath = remember { Path() }
 
     Canvas(
         modifier = modifier
             .size(size)
             .semantics { contentDescription = desc },
     ) {
-        drawInboxScene(
+        drawReceiverBadge(
             progress = progress,
-            accent = colors.accent,
-            border = colors.textSecondary.copy(alpha = 0.65f),
-            trayFill = colors.surface,
-            line = colors.textMuted,
+            animated = !simpleUi,
+            accent = accent,
+            ringColor = ringColor,
+            badgeFill = badgeFill,
+            arrowHead = arrowHead,
+            dockPath = dockPath,
         )
     }
 }
 
-private fun DrawScope.drawInboxScene(
+private fun DrawScope.drawReceiverBadge(
     progress: Float,
+    animated: Boolean,
     accent: Color,
-    border: Color,
-    trayFill: Color,
-    line: Color,
+    ringColor: Color,
+    badgeFill: Color,
+    arrowHead: Path,
+    dockPath: Path,
 ) {
-    val w = size.width
-    val h = size.height
-    val cx = w / 2f
-    val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+    val r = size.minDimension * 0.44f
+    val center = Offset(size.width / 2f, size.height / 2f)
+    val topLeft = Offset(center.x - r, center.y - r)
+    val dialSize = Size(r * 2f, r * 2f)
+    val outerStroke = 1.5.dp.toPx()
 
-    // Minimal descending document cards (single muted accent + neutral outline)
-    for (offset in fileOffsets) {
-        val phase = (progress + offset) % 1f
-        val fadeIn = (phase / 0.14f).coerceAtMost(1f)
-        val fadeOut = if (phase < 0.68f) 1f else ((1f - phase) / 0.32f).coerceIn(0f, 1f)
-        val alpha = fadeIn * fadeOut
-        if (alpha <= 0.01f) continue
+    // Base dial matching ScanningVisual proportions
+    drawCircle(color = badgeFill, radius = r, center = center)
+    drawCircle(color = ringColor, radius = r, center = center, style = Stroke(outerStroke))
 
-        val eased = 1f - (1f - phase) * (1f - phase)
-        val cardW = w * 0.22f
-        val cardH = cardW * 1.24f
-        val y = h * 0.14f + (h * 0.56f - h * 0.14f) * eased
-        val topLeft = Offset(cx - cardW / 2f, y - cardH / 2f)
+    // Active rotating rim arc
+    drawArc(
+        color = accent,
+        startAngle = progress * 360f - 90f,
+        sweepAngle = 88f,
+        useCenter = false,
+        topLeft = topLeft,
+        size = dialSize,
+        style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round),
+    )
 
-        drawRoundRect(
-            color = trayFill.copy(alpha = alpha),
-            topLeft = topLeft,
-            size = Size(cardW, cardH),
-            cornerRadius = CornerRadius(cardW * 0.16f),
-        )
-        drawRoundRect(
-            color = accent.copy(alpha = alpha * 0.85f),
-            topLeft = topLeft,
-            size = Size(cardW, cardH),
-            cornerRadius = CornerRadius(cardW * 0.16f),
-            style = stroke,
-        )
-        drawLine(
-            color = line.copy(alpha = alpha * 0.6f),
-            start = Offset(topLeft.x + cardW * 0.25f, topLeft.y + cardH * 0.42f),
-            end = Offset(topLeft.x + cardW * 0.75f, topLeft.y + cardH * 0.42f),
-            strokeWidth = 1.4.dp.toPx(),
-            cap = StrokeCap.Round,
-        )
-        drawLine(
-            color = line.copy(alpha = alpha * 0.4f),
-            start = Offset(topLeft.x + cardW * 0.25f, topLeft.y + cardH * 0.62f),
-            end = Offset(topLeft.x + cardW * 0.62f, topLeft.y + cardH * 0.62f),
-            strokeWidth = 1.4.dp.toPx(),
-            cap = StrokeCap.Round,
-        )
-    }
+    // Smoothly gliding downward transfer arrow settling toward rounded dock
+    val glide = if (animated) ((1f - cos(progress * 2.0 * PI)) / 2.0).toFloat() else 0.5f
+    val glyphStroke = 2.2.dp.toPx()
+    val arrowSpan = r * 0.34f
+    val arrowShift = (glide - 0.5f) * (r * 0.14f)
+    val arrowTopY = center.y - arrowSpan * 0.85f + arrowShift
+    val arrowTipY = center.y + arrowSpan * 0.35f + arrowShift
+    val wingW = r * 0.22f
+    val wingH = r * 0.19f
 
-    // Clean flat geometric inbox tray
-    val trayLeft = w * 0.20f
-    val trayRight = w * 0.80f
-    val trayTop = h * 0.58f
-    val trayBottom = h * 0.84f
-    val notchW = w * 0.16f
-    val notchDepth = h * 0.08f
-    val trayPath = Path().apply {
-        moveTo(trayLeft, trayTop)
-        lineTo(cx - notchW / 2f, trayTop)
-        lineTo(cx - notchW * 0.34f, trayTop + notchDepth)
-        lineTo(cx + notchW * 0.34f, trayTop + notchDepth)
-        lineTo(cx + notchW / 2f, trayTop)
-        lineTo(trayRight, trayTop)
-        lineTo(trayRight, trayBottom)
-        lineTo(trayLeft, trayBottom)
-        close()
-    }
-    drawPath(trayPath, color = trayFill)
-    drawPath(trayPath, color = border, style = stroke)
+    drawLine(
+        color = accent,
+        start = Offset(center.x, arrowTopY),
+        end = Offset(center.x, arrowTipY),
+        strokeWidth = glyphStroke,
+        cap = StrokeCap.Round,
+    )
+    arrowHead.reset()
+    arrowHead.moveTo(center.x - wingW, arrowTipY - wingH)
+    arrowHead.lineTo(center.x, arrowTipY)
+    arrowHead.lineTo(center.x + wingW, arrowTipY - wingH)
+    drawPath(arrowHead, color = accent, style = Stroke(width = glyphStroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+
+    // Smooth rounded dock tray beneath arrow
+    val trayHalfW = r * 0.36f
+    val trayTopY = center.y + r * 0.18f
+    val trayBottomY = center.y + r * 0.40f
+    val corner = r * 0.10f
+    dockPath.reset()
+    dockPath.moveTo(center.x - trayHalfW, trayTopY)
+    dockPath.lineTo(center.x - trayHalfW, trayBottomY - corner)
+    dockPath.quadraticTo(center.x - trayHalfW, trayBottomY, center.x - trayHalfW + corner, trayBottomY)
+    dockPath.lineTo(center.x + trayHalfW - corner, trayBottomY)
+    dockPath.quadraticTo(center.x + trayHalfW, trayBottomY, center.x + trayHalfW, trayBottomY - corner)
+    dockPath.lineTo(center.x + trayHalfW, trayTopY)
+    drawPath(
+        path = dockPath,
+        color = accent.copy(alpha = 0.85f + 0.15f * glide),
+        style = Stroke(width = glyphStroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
+    )
 }

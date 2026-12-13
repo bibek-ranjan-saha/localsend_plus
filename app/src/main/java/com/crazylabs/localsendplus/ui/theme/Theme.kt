@@ -17,7 +17,7 @@ import androidx.tv.material3.lightColorScheme
  * importing fixed constants, which is what makes light mode and custom accents
  * work everywhere without touching each component.
  */
-val LocalAppColors = staticCompositionLocalOf { darkColors(AccentOption.INDIGO) }
+val LocalAppColors = staticCompositionLocalOf { darkColors(AccentOption.TEAL) }
 
 /**
  * True when the user turned on "Simple UI": decorative motion is skipped
@@ -26,6 +26,11 @@ val LocalAppColors = staticCompositionLocalOf { darkColors(AccentOption.INDIGO) 
  * down gracefully on old hardware.
  */
 val LocalSimpleUi = staticCompositionLocalOf { false }
+
+/**
+ * True when the user enabled the shared morphing focus ring in Settings.
+ */
+val LocalMorphFocusRing = staticCompositionLocalOf { false }
 
 object AppTheme {
     val colors: AppColors
@@ -37,6 +42,11 @@ object AppTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalSimpleUi.current
+
+    val morphFocusRing: Boolean
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalMorphFocusRing.current
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -91,6 +101,7 @@ fun LocalSendPlusTheme(content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalAppColors provides colors,
         LocalSimpleUi provides config.simpleUi,
+        LocalMorphFocusRing provides config.morphFocusRing,
     ) {
         MaterialTheme(colorScheme = scheme, content = content)
     }

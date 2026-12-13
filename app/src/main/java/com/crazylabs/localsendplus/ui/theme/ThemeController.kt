@@ -23,7 +23,7 @@ enum class ThemeMode(val key: String) {
 /** Everything the user can change about how the app looks and speaks. */
 data class ThemeConfig(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val accent: AccentOption = AccentOption.INDIGO,
+    val accent: AccentOption = AccentOption.TEAL,
     /** BCP-47 tag, or null to follow the system language. */
     val languageTag: String? = null,
     /**
@@ -32,6 +32,11 @@ data class ThemeConfig(
      * otherwise spend every frame animating decorations nobody is watching.
      */
     val simpleUi: Boolean = false,
+    /**
+     * Enables the Prime-Video-style shared focus ring that morphs across
+     * controls. Disabled by default.
+     */
+    val morphFocusRing: Boolean = false,
 )
 
 /**
@@ -52,6 +57,7 @@ object ThemeController {
     private const val KEY_ACCENT = "accent_key"
     private const val KEY_LANGUAGE = "language_tag"
     private const val KEY_SIMPLE_UI = "simple_ui"
+    private const val KEY_MORPH_FOCUS_RING = "morph_focus_ring"
 
     private val _config = MutableStateFlow(ThemeConfig())
     val config: StateFlow<ThemeConfig> = _config.asStateFlow()
@@ -64,6 +70,7 @@ object ThemeController {
             accent = AccentOption.fromKey(prefs.getString(KEY_ACCENT, null)),
             languageTag = prefs.getString(KEY_LANGUAGE, null),
             simpleUi = prefs.getBoolean(KEY_SIMPLE_UI, false),
+            morphFocusRing = prefs.getBoolean(KEY_MORPH_FOCUS_RING, false),
         )
     }
 
@@ -94,6 +101,13 @@ object ThemeController {
         FirebaseEvents.track("preference_changed", "setting" to "simple_ui", "enabled" to enabled)
         prefs(context).edit().putBoolean(KEY_SIMPLE_UI, enabled).apply()
         _config.update { it.copy(simpleUi = enabled) }
+    }
+
+    /** Toggles the morphing focus ring overlay. Disabled by default. */
+    fun setMorphFocusRing(context: Context, enabled: Boolean) {
+        FirebaseEvents.track("preference_changed", "setting" to "morph_focus_ring", "enabled" to enabled)
+        prefs(context).edit().putBoolean(KEY_MORPH_FOCUS_RING, enabled).apply()
+        _config.update { it.copy(morphFocusRing = enabled) }
     }
 
     /**

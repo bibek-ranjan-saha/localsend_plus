@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
+import android.view.KeyEvent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -36,6 +37,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.nativeKeyCode
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -47,7 +52,9 @@ import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.core.LocalSendCore
+import com.crazylabs.localsendplus.ui.components.LocalControlsFocusable
 import com.crazylabs.localsendplus.ui.components.TvButton
+import com.crazylabs.localsendplus.ui.components.blockFocusWhen
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -98,7 +105,10 @@ internal fun AudioPlayer(
         }
     }
 
-    LaunchedEffect(prepared) { if (prepared) { delay(120); runCatching { playFocus.requestFocus() } } }
+    val controlsFocusable = LocalControlsFocusable.current
+    LaunchedEffect(prepared, controlsFocusable) {
+        if (prepared && controlsFocusable) { delay(120); runCatching { playFocus.requestFocus() } }
+    }
     LaunchedEffect(player, prepared, playing) {
         if (!prepared || !playing) return@LaunchedEffect
         while (isActive) { positionState.longValue = player?.currentPosition?.toLong() ?: positionState.longValue; delay(300) }
@@ -122,7 +132,23 @@ internal fun AudioPlayer(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF0C0E12))) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .blockFocusWhen(!controlsFocusable)
+            .background(Color(0xFF0C0E12))
+            .onPreviewKeyEvent { e ->
+                if (e.type != KeyEventType.KeyDown || !prepared || failed) return@onPreviewKeyEvent false
+                when (e.nativeKeyEvent.keyCode) {
+                    KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> { togglePlay(); true }
+                    KeyEvent.KEYCODE_MEDIA_PLAY -> { if (!playing) togglePlay(); true }
+                    KeyEvent.KEYCODE_MEDIA_PAUSE -> { if (playing) togglePlay(); true }
+                    KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { seekTo(positionState.longValue + 10_000); true }
+                    KeyEvent.KEYCODE_MEDIA_REWIND -> { seekTo(positionState.longValue - 10_000); true }
+                    else -> false
+                }
+            },
+    ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(top = 36.dp, bottom = 132.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -200,6 +226,7 @@ internal fun AudioPlayer(
                 onOpenExternal = onOpenExternal,
                 onTogglePlay = ::togglePlay,
                 onSeek = ::seekTo,
+                onSeekBy = { seekTo(positionState.longValue + it) },
                 onInteraction = {},
                 showHeader = false,
             )

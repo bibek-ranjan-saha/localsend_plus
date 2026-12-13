@@ -20,7 +20,7 @@ import kotlin.math.sin
 
 enum class AppIconKind {
     TV, PHONE, DESKTOP, FOLDER, FILE, IMAGE, VIDEO, MUSIC, SEND, RECEIVE, LINK,
-    STORAGE, TRASH, CLEAN,
+    STORAGE, TRASH, CLEAN, HOME, SETTINGS, BACK, SEARCH, SELECT, CLOSE,
 }
 
 @Composable
@@ -47,6 +47,12 @@ fun AppIcon(
             AppIconKind.STORAGE -> drawStorage(tint, stroke)
             AppIconKind.TRASH -> drawTrash(tint, stroke)
             AppIconKind.CLEAN -> drawClean(tint, stroke)
+            AppIconKind.HOME -> drawHome(tint, stroke)
+            AppIconKind.SETTINGS -> drawSettings(tint, stroke)
+            AppIconKind.BACK -> drawBack(tint, stroke)
+            AppIconKind.SEARCH -> drawSearch(tint, stroke)
+            AppIconKind.SELECT -> drawSelect(tint, stroke)
+            AppIconKind.CLOSE -> drawClose(tint, stroke)
         }
     }
 }
@@ -169,6 +175,50 @@ private fun DrawScope.drawClean(tint: Color, s: Stroke) {
     }, tint, style = s)
     drawLine(tint, Offset(0.78f * w, 0.14f * h), Offset(0.78f * w, 0.30f * h), s.width * 0.8f, StrokeCap.Round)
     drawLine(tint, Offset(0.70f * w, 0.22f * h), Offset(0.86f * w, 0.22f * h), s.width * 0.8f, StrokeCap.Round)
+}
+
+private fun DrawScope.drawHome(tint: Color, s: Stroke) {
+    val w = size.width; val h = size.height
+    drawPath(Path().apply {
+        moveTo(0.14f * w, 0.45f * h); lineTo(0.50f * w, 0.14f * h); lineTo(0.86f * w, 0.45f * h)
+    }, tint, style = s)
+    drawPath(Path().apply {
+        moveTo(0.24f * w, 0.38f * h); lineTo(0.24f * w, 0.84f * h); lineTo(0.76f * w, 0.84f * h); lineTo(0.76f * w, 0.38f * h)
+    }, tint, style = s)
+}
+
+private fun DrawScope.drawSettings(tint: Color, s: Stroke) {
+    val w = size.width; val h = size.height; val c = Offset(w * 0.5f, h * 0.5f)
+    drawCircle(tint, radius = w * 0.14f, center = c, style = s)
+    drawCircle(tint, radius = w * 0.30f, center = c, style = s)
+    for (i in 0 until 6) {
+        val a = Math.toRadians(i * 60.0)
+        val dx = cos(a).toFloat(); val dy = sin(a).toFloat()
+        drawLine(tint, Offset(c.x + dx * w * 0.31f, c.y + dy * h * 0.31f), Offset(c.x + dx * w * 0.44f, c.y + dy * h * 0.44f), s.width, StrokeCap.Round)
+    }
+}
+
+private fun DrawScope.drawBack(tint: Color, s: Stroke) {
+    val w = size.width; val h = size.height
+    drawPath(Path().apply { moveTo(0.62f * w, 0.22f * h); lineTo(0.32f * w, 0.50f * h); lineTo(0.62f * w, 0.78f * h) }, tint, style = s)
+}
+
+private fun DrawScope.drawSearch(tint: Color, s: Stroke) {
+    val w = size.width; val h = size.height
+    drawCircle(tint, radius = w * 0.27f, center = Offset(w * 0.43f, h * 0.43f), style = s)
+    drawLine(tint, Offset(0.63f * w, 0.63f * h), Offset(0.84f * w, 0.84f * h), s.width, StrokeCap.Round)
+}
+
+private fun DrawScope.drawSelect(tint: Color, s: Stroke) {
+    val w = size.width; val h = size.height
+    roundRect(0.16f * w, 0.16f * h, 0.84f * w, 0.84f * h, 0.14f * w, tint, s)
+    drawPath(Path().apply { moveTo(0.32f * w, 0.52f * h); lineTo(0.45f * w, 0.65f * h); lineTo(0.70f * w, 0.37f * h) }, tint, style = s)
+}
+
+private fun DrawScope.drawClose(tint: Color, s: Stroke) {
+    val w = size.width; val h = size.height
+    drawLine(tint, Offset(0.24f * w, 0.24f * h), Offset(0.76f * w, 0.76f * h), s.width, StrokeCap.Round)
+    drawLine(tint, Offset(0.76f * w, 0.24f * h), Offset(0.24f * w, 0.76f * h), s.width, StrokeCap.Round)
 }
 
 fun iconForDeviceType(deviceType: String): AppIconKind = when (deviceType.lowercase()) {

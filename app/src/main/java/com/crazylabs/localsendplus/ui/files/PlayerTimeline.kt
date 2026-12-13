@@ -254,6 +254,8 @@ internal class VideoThumbnailLoader(private val file: File) : Closeable {
     @Volatile
     private var closed = false
 
+    private fun releaseLocked() { runCatching { retriever?.release() }; retriever = null; cache.clear() }
+
     suspend fun thumbnail(timeMs: Long): Bitmap? = withContext(Dispatchers.IO) {
         if (closed) return@withContext null
         mutex.withLock {
@@ -262,30 +264,17 @@ internal class VideoThumbnailLoader(private val file: File) : Closeable {
             cache[bucket]?.let { return@withLock it }
             val frame = runCatching {
                 val src = retriever ?: MediaMetadataRetriever().apply { setDataSource(file.absolutePath) }.also { retriever = it }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                    src.getScaledFrameAtTime(timeMs * 1_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 320, 180)
-                } else {
-                    src.getFrameAtTime(timeMs * 1_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let { scaleDown(it, 320) }
-                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) src.getScaledFrameAtTime(timeMs * 1_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 320, 180)
+                else src.getFrameAtTime(timeMs * 1_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let { scaleDown(it, 320) }
             }.getOrNull()
-            if (closed) {
-                frame?.recycle()
-                runCatching { retriever?.release() }
-                retriever = null
-                return@withLock null
-            }
-            if (frame != null) {
-                if (cache.size >= 8) cache.remove(cache.keys.first())
-                cache[bucket] = frame
-            }
+            if (closed) { frame?.recycle(); releaseLocked(); return@withLock null }
+            if (frame != null) { if (cache.size >= 8) cache.remove(cache.keys.first()); cache[bucket] = frame }
             frame
         }
     }
 
-    override fun close() {
-        closed = true
-        runCatching { retriever?.release() }; retriever = null; cache.clear()
-    }
+    suspend fun closeAsync() = withContext(Dispatchers.IO) { closed = true; mutex.withLock { releaseLocked() } }
+    override fun close() { closed = true; if (mutex.tryLock()) try { releaseLocked() } finally { mutex.unlock() } }
 }
 
 internal fun scaleDown(src: Bitmap, maxW: Int): Bitmap {

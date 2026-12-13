@@ -11,7 +11,9 @@ import com.squareup.moshi.Moshi
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Tiny hand-rolled service locator.
@@ -29,6 +31,9 @@ object LocalSendCore {
      * use this instead of running short blocking clean-up on the main thread.
      */
     val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val networkScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
     private val initialized = AtomicBoolean(false)
 
@@ -63,17 +68,21 @@ object LocalSendCore {
         server = LocalSendHttpServer(moshi, receive)
     }
 
-    /** Begin listening for incoming transfers and announcing our presence. */
+    /** Begin listening for incoming transfers and announcing our presence off the main thread. */
     fun start() {
         if (!initialized.get()) return
-        server.start()
-        discovery.start()
+        networkScope.launch {
+            server.start()
+            discovery.start()
+        }
     }
 
-    /** Stop all networking. Cheap to call repeatedly. */
+    /** Stop all networking off the main thread, serialized after any prior start. */
     fun stop() {
         if (!initialized.get()) return
-        server.stop()
-        discovery.stop()
+        networkScope.launch {
+            server.stop()
+            discovery.stop()
+        }
     }
 }

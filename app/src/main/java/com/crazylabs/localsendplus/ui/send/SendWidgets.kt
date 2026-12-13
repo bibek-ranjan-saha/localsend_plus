@@ -11,6 +11,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -130,56 +131,58 @@ internal fun SelectionBar(
         colors = SurfaceDefaults.colors(containerColor = colors.card),
         border = Border(BorderStroke(1.dp, colors.cardBorder)),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (selected.isEmpty()) {
-                        stringResource(R.string.send_no_files_selected)
-                    } else {
-                        pluralStringResource(R.plurals.file_count_plural, selected.size, selected.size)
-                    },
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (selected.isEmpty()) colors.textSecondary else colors.textPrimary,
-                    maxLines = 1,
-                )
-                if (selected.isNotEmpty() && totalBytes > 0) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val narrow = maxWidth < 520.dp
+            val summary: @Composable (Modifier) -> Unit = { colMod ->
+                Column(modifier = colMod) {
                     Text(
-                        text = stringResource(R.string.total_size, formatBytes(totalBytes)),
-                        fontSize = 14.sp,
-                        color = colors.textSecondary,
+                        text = if (selected.isEmpty()) stringResource(R.string.send_no_files_selected)
+                        else pluralStringResource(R.plurals.file_count_plural, selected.size, selected.size),
+                        fontSize = if (narrow) 15.sp else 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (selected.isEmpty()) colors.textSecondary else colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    if (selected.isNotEmpty() && totalBytes > 0) {
+                        Text(
+                            text = stringResource(R.string.total_size, formatBytes(totalBytes)),
+                            fontSize = 13.sp,
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (visibleFileCount > 0) {
-                    TvButton(
-                        label = stringResource(R.string.send_select_all),
-                        compact = true,
-                        onClick = onSelectAll,
-                    )
+            val barActions: @Composable () -> Unit = {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (visibleFileCount > 0) {
+                        TvButton(label = stringResource(R.string.send_select_all), compact = true, onClick = onSelectAll)
+                    }
+                    if (selected.isNotEmpty()) {
+                        TvButton(label = stringResource(R.string.send_clear_selection), compact = true, onClick = onClearSelection)
+                        TvButton(label = pluralStringResource(R.plurals.send_action, selected.size, selected.size), compact = narrow, primary = true, onClick = onSend)
+                    }
                 }
-                if (selected.isNotEmpty()) {
-                    TvButton(
-                        label = stringResource(R.string.send_clear_selection),
-                        compact = true,
-                        onClick = onClearSelection,
-                    )
-                    TvButton(
-                        label = pluralStringResource(R.plurals.send_action, selected.size, selected.size),
-                        primary = true,
-                        onClick = onSend,
-                    )
+            }
+            if (narrow) {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    summary(Modifier.fillMaxWidth())
+                    barActions()
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    summary(Modifier.weight(1f))
+                    barActions()
                 }
             }
         }

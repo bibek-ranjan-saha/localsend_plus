@@ -10,7 +10,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -75,13 +73,12 @@ fun TvToggleRow(
         animationSpec = if (AppTheme.simpleUi) snap() else tween(MotionTokens.ControlColorDurationMs, easing = FastOutSlowInEasing),
         label = "rowTint",
     )
-    val scale = rememberFocusScale(focused && enabled)
     val activate = { clickSound(); if (enabled) onCheckedChange(!checked) }
     TvFocusFrame(
         focused = focused && enabled,
         cornerRadius = cornerRadius,
         ringColor = colors.focusRing,
-        modifier = modifier.graphicsLayer { scaleX = scale; scaleY = scale },
+        modifier = modifier,
     ) {
         Surface(
             onClick = activate,
@@ -147,23 +144,13 @@ fun AccentSwatch(
     val gate = LocalControlsFocusable.current
     var focused by remember { mutableStateOf(false) }
     val clickSound = rememberClickSound()
-    val scale = rememberFocusScale(focused)
-    val ring by animateColorAsState(
-        targetValue = when {
-            focused -> colors.focusRing
-            selected -> color
-            else -> Color.Transparent
-        },
-        animationSpec = if (AppTheme.simpleUi) snap() else tween(MotionTokens.ControlColorDurationMs, easing = FastOutSlowInEasing),
-        label = "swatchRing",
-    )
     val activate = { clickSound(); onClick() }
-    Box(
-        modifier = modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .border(width = 3.dp, color = ring, shape = CircleShape)
-            .padding(5.dp),
-        contentAlignment = Alignment.Center,
+    TvFocusFrame(
+        focused = focused,
+        cornerRadius = 20.dp,
+        ringColor = colors.focusRing,
+        ringGap = 5.dp,
+        modifier = modifier,
     ) {
         Surface(
             onClick = activate,

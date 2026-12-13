@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -212,21 +213,22 @@ class DiscoveryManager(
 
         val semaphore = Semaphore(SCAN_PARALLELISM)
         val found = java.util.concurrent.atomic.AtomicInteger(0)
-        val jobs = (1..254).map { host ->
-            scope.launch {
-                semaphore.withPermit {
-                    val ip = "$prefix.$host"
-                    if (ip == localIp) return@launch
-                    probeHost(ip)?.let { info ->
-                        if (info.fingerprint != deviceInfoProvider().fingerprint) {
-                            record(info, ip)
-                            found.incrementAndGet()
+        coroutineScope {
+            for (host in 1..254) {
+                launch {
+                    semaphore.withPermit {
+                        val ip = "$prefix.$host"
+                        if (ip == localIp) return@withPermit
+                        probeHost(ip)?.let { info ->
+                            if (info.fingerprint != deviceInfoProvider().fingerprint) {
+                                record(info, ip)
+                                found.incrementAndGet()
+                            }
                         }
                     }
                 }
             }
         }
-        jobs.forEach { it.join() }
         found.get()
     }
 

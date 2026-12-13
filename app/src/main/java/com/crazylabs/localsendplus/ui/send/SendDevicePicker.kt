@@ -31,6 +31,7 @@ import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.data.model.Peer
 import com.crazylabs.localsendplus.ui.components.AppIcon
+import com.crazylabs.localsendplus.ui.components.LocalCompactHeader
 import com.crazylabs.localsendplus.ui.components.ScanningVisual
 import com.crazylabs.localsendplus.ui.components.StaggeredAppear
 import com.crazylabs.localsendplus.ui.components.StatusPill
@@ -52,6 +53,7 @@ internal fun DevicePicker(
     modifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.colors
+    val compactHeader = LocalCompactHeader.current
     val firstPeerFocus = remember { FocusRequester() }
     val scanFocus = remember { FocusRequester() }
     val networkFocus = remember { FocusRequester() }
@@ -71,7 +73,7 @@ internal fun DevicePicker(
             Text(
                 text = stringResource(R.string.send_choose_device),
                 modifier = Modifier.weight(1f),
-                fontSize = 22.sp,
+                fontSize = if (compactHeader) 18.sp else 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = colors.textPrimary,
                 maxLines = 1,
@@ -80,6 +82,7 @@ internal fun DevicePicker(
             TvButton(
                 label = stringResource(if (scanning) R.string.scanning else R.string.send_scan),
                 modifier = Modifier.focusRequester(scanFocus),
+                compact = compactHeader,
                 onClick = onScan,
             )
         }

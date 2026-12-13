@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -38,6 +40,8 @@ import com.crazylabs.localsendplus.ui.theme.AppTheme
  *  - **smooth arrival**: the body fades and lifts into place, so switching
  *    screens never feels like a hard cut.
  */
+val LocalCompactHeader = staticCompositionLocalOf { false }
+
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun ScreenScaffold(
@@ -51,61 +55,62 @@ fun ScreenScaffold(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val compact = windowClassFor(maxWidth) == WindowClass.COMPACT
+        val compactHeader = maxWidth < 640.dp
         val insets = screenInsetsFor(maxWidth)
-        Column(modifier = Modifier.fillMaxSize()) {
-            // ── Sticky header ─────────────────────────────────────────────────
-            // The top margin keeps the Back button inside the TV's title-safe
-            // area, so overscan on older sets never cuts it off.
-            Box(modifier = Modifier.fillMaxWidth().background(colors.background)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            start = insets.horizontal,
-                            end = insets.horizontal,
-                            top = insets.vertical,
-                            bottom = if (compact) 6.dp else 10.dp,
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    TvButton(
-                        label = "\u2039 " + stringResource(R.string.go_back),
-                        // A card-coloured fill makes Back visible as a button
-                        // before it is focused; focus fills it with the accent.
-                        containerColor = colors.card,
-                        contentColor = colors.textPrimary,
-                        filledFocus = true,
-                        onClick = onBack,
-                    )
-                    Text(
-                        text = title,
-                        modifier = Modifier.weight(1f),
-                        fontSize = if (compact) 20.sp else 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    actions()
+        CompositionLocalProvider(LocalCompactHeader provides compactHeader) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.fillMaxWidth().background(colors.background)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                start = insets.horizontal,
+                                end = insets.horizontal,
+                                top = insets.vertical,
+                                bottom = if (compact) 6.dp else 10.dp,
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(if (compactHeader) 8.dp else 12.dp),
+                    ) {
+                        val backLabel = stringResource(R.string.go_back)
+                        TvButton(
+                            label = if (compactHeader) backLabel else "\u2039 $backLabel",
+                            containerColor = colors.card,
+                            contentColor = colors.textPrimary,
+                            compact = compactHeader,
+                            filledFocus = true,
+                            icon = if (compactHeader) AppIconKind.BACK else null,
+                            iconOnly = compactHeader,
+                            onClick = onBack,
+                        )
+                        Text(
+                            text = title,
+                            modifier = Modifier.weight(1f),
+                            fontSize = if (compactHeader) 18.sp else 22.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        actions()
+                    }
                 }
-            }
 
-            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.divider.copy(alpha = 0.65f)))
+                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.divider.copy(alpha = 0.65f)))
 
-            // ── Body ──────────────────────────────────────────────────────────
-            AnimatedAppear(modifier = Modifier.weight(1f)) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(
-                            start = insets.horizontal,
-                            end = insets.horizontal,
-                            top = if (compact) 8.dp else 16.dp,
-                            bottom = insets.vertical,
-                        ),
-                ) {
-                    content()
+                AnimatedAppear(modifier = Modifier.weight(1f)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(
+                                start = insets.horizontal,
+                                end = insets.horizontal,
+                                top = if (compact) 8.dp else 16.dp,
+                                bottom = insets.vertical,
+                            ),
+                    ) {
+                        content()
+                    }
                 }
             }
         }

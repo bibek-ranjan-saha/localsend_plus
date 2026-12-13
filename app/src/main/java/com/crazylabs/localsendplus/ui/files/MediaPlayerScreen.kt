@@ -112,7 +112,7 @@ private fun LocalVideoPlayer(
         fileSize = withContext(Dispatchers.IO) { file.length() }
     }
     DisposableEffect(file) {
-        onDispose { LocalSendCore.backgroundScope.launch(Dispatchers.IO) { thumbnails.close() } }
+        onDispose { LocalSendCore.backgroundScope.launch(Dispatchers.IO) { thumbnails.closeAsync() } }
     }
 
     ExoPlayerHost(

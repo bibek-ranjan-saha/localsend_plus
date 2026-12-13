@@ -19,7 +19,8 @@ import java.net.Socket
 import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
+import java.util.concurrent.Semaphore
+import java.util.concurrent.SynchronousQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -48,6 +49,7 @@ class LocalSendHttpServer(
         private const val CHUNK_SIZE = 256 * 1024
         private const val SOCKET_BUFFER_SIZE = 512 * 1024
         private const val MAX_SESSIONS = 16
+        private const val MAX_PENDING_APPROVALS = 4
         private const val MAX_FILES_PER_SESSION = 500
         private const val SESSION_TTL_MS = 10 * 60_000L
         private const val MAX_UNDECLARED_UPLOAD_BYTES = 100L * 1024 * 1024
@@ -55,10 +57,14 @@ class LocalSendHttpServer(
 
     private val isRunning = AtomicBoolean(false)
     private var serverSocket: ServerSocket? = null
-    private val pool = (Executors.newFixedThreadPool(4) { r -> Thread(r, "ls-http").apply { isDaemon = true } } as ThreadPoolExecutor).apply {
-        setKeepAliveTime(30L, TimeUnit.SECONDS)
-        allowCoreThreadTimeOut(true)
-    }
+    private val pool = ThreadPoolExecutor(
+        4,
+        24,
+        30L,
+        TimeUnit.SECONDS,
+        SynchronousQueue(),
+    ) { r -> Thread(r, "ls-http").apply { isDaemon = true } }
+    private val approvalSlots = Semaphore(MAX_PENDING_APPROVALS)
 
     private val sessions = ConcurrentHashMap<String, MutableMap<String, String>>()
     private val sessionFiles = ConcurrentHashMap<String, Map<String, FileMetadata>>()
@@ -83,7 +89,9 @@ class LocalSendHttpServer(
                     try {
                         pool.execute { try { handleConnection(client) } finally { activeClients.remove(client) } }
                     } catch (error: Exception) {
-                        activeClients.remove(client); runCatching { client.close() }
+                        activeClients.remove(client)
+                        runCatching { respondJson(client.getOutputStream(), 503, """{"message":"Server busy"}""") }
+                        runCatching { client.close() }
                         if (isRunning.get()) Log.e(TAG, "could not schedule client", error)
                     }
                 }
@@ -99,7 +107,8 @@ class LocalSendHttpServer(
         cancelledSessions.addAll(activeUploads.keys)
         activeClients.forEach { runCatching { it.close() } }; activeClients.clear()
         sessions.keys.toList().forEach { handler.onSessionCancelled(it) }
-        sessions.clear(); sessionFiles.clear()
+        sessions.clear(); sessionFiles.clear(); sessionCreatedAt.clear()
+        activeUploads.clear(); cancelledSessions.clear()
     }
 
     private fun handleConnection(client: Socket) {
@@ -122,11 +131,13 @@ class LocalSendHttpServer(
                     handleUpload(input, out, head, client)
                 head.method == "POST" && head.path == "/api/localsend/v2/cancel" -> {
                     val sessionId = head.query["sessionId"].orEmpty()
-                    cancelledSessions.add(sessionId)
-                    activeUploads[sessionId]?.toList()?.forEach { runCatching { it.close() } }
-                    if (activeUploads[sessionId].isNullOrEmpty()) cancelledSessions.remove(sessionId)
-                    sessions.remove(sessionId); sessionFiles.remove(sessionId); sessionCreatedAt.remove(sessionId)
-                    handler.onSessionCancelled(sessionId)
+                    if (sessionId.isNotBlank() && (sessions.containsKey(sessionId) || activeUploads.containsKey(sessionId))) {
+                        cancelledSessions.add(sessionId)
+                        activeUploads[sessionId]?.toList()?.forEach { runCatching { it.close() } }
+                        if (activeUploads[sessionId].isNullOrEmpty()) cancelledSessions.remove(sessionId)
+                        sessions.remove(sessionId); sessionFiles.remove(sessionId); sessionCreatedAt.remove(sessionId)
+                        handler.onSessionCancelled(sessionId)
+                    }
                     respondJson(out, 200, "{}")
                 }
                 else -> respondJson(out, 404, """{"message":"Not Found"}""")
@@ -146,28 +157,33 @@ class LocalSendHttpServer(
             expired
         }
         if (sessions.size >= MAX_SESSIONS) return respondJson(out, 429, """{"message":"Too many active sessions"}""")
-        val request = runCatching { moshi.adapter(PrepareUploadRequest::class.java).fromJson(body) }
-            .onFailure { Log.w(TAG, "malformed prepare-upload", it) }.getOrNull()
-            ?: return respondJson(out, 400, """{"message":"Invalid JSON"}""")
-        if (request.files.isEmpty() || request.files.size > MAX_FILES_PER_SESSION) {
-            return respondJson(out, 400, """{"message":"Invalid file count"}""")
-        }
+        if (!approvalSlots.tryAcquire()) return respondJson(out, 429, """{"message":"Too many pending requests"}""")
+        try {
+            val request = runCatching { moshi.adapter(PrepareUploadRequest::class.java).fromJson(body) }
+                .onFailure { Log.w(TAG, "malformed prepare-upload", it) }.getOrNull()
+                ?: return respondJson(out, 400, """{"message":"Invalid JSON"}""")
+            if (request.files.isEmpty() || request.files.size > MAX_FILES_PER_SESSION) {
+                return respondJson(out, 400, """{"message":"Invalid file count"}""")
+            }
 
-        val sessionId = UUID.randomUUID().toString()
-        val tokens = ConcurrentHashMap<String, String>()
-        request.files.keys.forEach { tokens[it] = UUID.randomUUID().toString() }
-        sessions[sessionId] = tokens; sessionFiles[sessionId] = request.files; sessionCreatedAt[sessionId] = System.currentTimeMillis()
+            val sessionId = UUID.randomUUID().toString()
+            val tokens = ConcurrentHashMap<String, String>()
+            request.files.keys.forEach { tokens[it] = UUID.randomUUID().toString() }
+            sessions[sessionId] = tokens; sessionFiles[sessionId] = request.files; sessionCreatedAt[sessionId] = System.currentTimeMillis()
 
-        val accepted = try {
-            handler.onPrepareUpload(sessionId, request.info, request.files, remoteIp = remoteIp)
-        } catch (e: Exception) {
-            Log.e(TAG, "onPrepareUpload failed", e); false
+            val accepted = try {
+                handler.onPrepareUpload(sessionId, request.info, request.files, remoteIp = remoteIp)
+            } catch (e: Exception) {
+                Log.e(TAG, "onPrepareUpload failed", e); false
+            }
+            if (!accepted) {
+                sessions.remove(sessionId); sessionFiles.remove(sessionId); sessionCreatedAt.remove(sessionId)
+                return respondJson(out, 403, """{"message":"Rejected"}""")
+            }
+            respondJson(out, 200, moshi.adapter(PrepareUploadResponse::class.java).toJson(PrepareUploadResponse(sessionId, tokens)))
+        } finally {
+            approvalSlots.release()
         }
-        if (!accepted) {
-            sessions.remove(sessionId); sessionFiles.remove(sessionId); sessionCreatedAt.remove(sessionId)
-            return respondJson(out, 403, """{"message":"Rejected"}""")
-        }
-        respondJson(out, 200, moshi.adapter(PrepareUploadResponse::class.java).toJson(PrepareUploadResponse(sessionId, tokens)))
     }
 
     private fun handleUpload(input: InputStream, out: OutputStream, head: Head, client: Socket) {
@@ -247,8 +263,12 @@ class LocalSendHttpServer(
                     val savedPath = moveToUniqueDestination(tmp, dir, safeName)?.absolutePath ?: tmp.absolutePath
                     handler.onUploadIncomplete(sessionId, fileId, received, total, savedPath)
                 } else {
-                    val recoverable = listOfNotNull(tmp.takeIf { it.exists() }, finalFile?.takeIf { it.exists() }).firstOrNull()
-                    if (recoverable == null) { tmp.delete(); finalFile?.delete() }
+                    val recoverable = listOfNotNull(
+                        tmp.takeIf { it.exists() && it.length() > 0L },
+                        finalFile?.takeIf { it.exists() && it.length() > 0L },
+                    ).firstOrNull()
+                    if (recoverable != tmp) tmp.delete()
+                    if (recoverable == null) finalFile?.delete()
                     handler.onUploadFailed(sessionId, fileId, e.message ?: "Upload could not be saved", recoverable?.absolutePath)
                 }
             }

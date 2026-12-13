@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -41,6 +39,7 @@ import com.crazylabs.localsendplus.data.model.formatBytes
 import com.crazylabs.localsendplus.ui.components.AppIcon
 import com.crazylabs.localsendplus.ui.components.AppIconKind
 import com.crazylabs.localsendplus.ui.components.TvCard
+import com.crazylabs.localsendplus.ui.components.isTelevisionDevice
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -51,10 +50,11 @@ internal fun ReceivedHeroCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.colors
+    val isTv = isTelevisionDevice()
     val subtitle = when {
         summary.latestFileName != null -> stringResource(R.string.file_manager_received_latest, summary.itemCount, summary.latestFileName)
         summary.itemCount > 0 -> stringResource(R.string.file_manager_received_count, summary.itemCount)
-        else -> stringResource(R.string.file_manager_received_subtitle_empty)
+        else -> stringResource(if (isTv) R.string.file_manager_received_subtitle_empty else R.string.file_manager_received_subtitle_empty_device)
     }
 
     TvCard(onClick = onClick, modifier = modifier) {
@@ -83,20 +83,6 @@ internal fun ReceivedHeroCard(
                     color = colors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .background(colors.accent.copy(alpha = 0.18f), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.file_manager_open_action) + " \u203a",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.accentSecondary,
-                    maxLines = 1,
                 )
             }
         }

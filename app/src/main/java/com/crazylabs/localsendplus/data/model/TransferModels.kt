@@ -45,8 +45,11 @@ data class TransferSession(
     val stage: TransferStage = TransferStage.TRANSFERRING,
     val stageProgress: Float = 0f,
     val speedBytesPerSecond: Long = 0L,
+    val availableStorageBytes: Long? = null,
 ) {
     val totalBytes: Long get() = files.values.sumOf { it.totalBytes }
+    val insufficientStorage: Boolean
+        get() = availableStorageBytes != null && totalBytes > availableStorageBytes
     val transferredBytes: Long get() = files.values.sumOf { it.receivedBytes }
     val progressPercent: Int
         get() = if (totalBytes > 0) ((transferredBytes * 100) / totalBytes).toInt() else 0

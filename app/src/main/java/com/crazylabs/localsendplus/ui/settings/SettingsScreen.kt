@@ -233,7 +233,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                     AboutKind.LICENSES ->
                         stringResource(R.string.about_licenses_body) + "\n\n" +
                             stringResource(R.string.open_source_notice)
-                    AboutKind.FAQ -> stringResource(R.string.about_faq_body)
+                    AboutKind.FAQ -> stringResource(if (isTelevision) R.string.about_faq_body else R.string.about_faq_body_device)
                 },
                 onDismiss = { aboutKind = null },
             )

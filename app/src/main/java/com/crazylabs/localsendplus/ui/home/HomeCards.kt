@@ -66,7 +66,6 @@ import com.crazylabs.localsendplus.ui.components.TvFocusFrame
 import com.crazylabs.localsendplus.ui.components.TvProgressBar
 import com.crazylabs.localsendplus.ui.components.readableOn
 import com.crazylabs.localsendplus.ui.components.rememberClickSound
-import com.crazylabs.localsendplus.ui.components.rememberFocusScale
 import com.crazylabs.localsendplus.ui.components.rememberIdleWave
 import com.crazylabs.localsendplus.ui.components.touchClickable
 import com.crazylabs.localsendplus.ui.components.transferBarProgress
@@ -84,6 +83,7 @@ internal fun TopRow(
     peerCount: Int,
     sendFocus: FocusRequester,
     acceptFocus: FocusRequester,
+    rejectFocus: FocusRequester,
     onSend: () -> Unit,
     onToggleReceive: () -> Unit,
     onAccept: () -> Unit,
@@ -103,7 +103,7 @@ internal fun TopRow(
         label = "homeTopRow",
     ) { request ->
         if (request != null) {
-            IncomingCard(session = request, compact = compact, acceptFocus = acceptFocus, onAccept = onAccept, onReject = onReject)
+            IncomingCard(session = request, compact = compact, acceptFocus = acceptFocus, rejectFocus = rejectFocus, onAccept = onAccept, onReject = onReject)
         } else if (compact) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SendCard(focusRequester = sendFocus, onClick = onSend, modifier = Modifier.fillMaxWidth())
@@ -122,14 +122,13 @@ internal fun TopRow(
 internal fun SendCard(focusRequester: FocusRequester, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
     var focused by remember { mutableStateOf(false) }
-    val scale = rememberFocusScale(focused)
     val wave = rememberIdleWave(focused)
     val clickSound = rememberClickSound()
     val content = readableOn(colors.accent)
     val shape = RoundedCornerShape(18.dp)
     val sendLabel = stringResource(R.string.send_title)
 
-    TvFocusFrame(focused = focused, cornerRadius = 18.dp, ringColor = colors.focusRing, modifier = modifier.graphicsLayer { scaleX = scale; scaleY = scale }) {
+    TvFocusFrame(focused = focused, cornerRadius = 18.dp, ringColor = colors.focusRing, modifier = modifier) {
         val activate = { clickSound(); onClick() }
         Surface(
             onClick = activate,

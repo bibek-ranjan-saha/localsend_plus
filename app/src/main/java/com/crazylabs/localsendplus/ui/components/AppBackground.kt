@@ -32,7 +32,7 @@ fun AppBackground(
             .fillMaxSize()
             .background(AppTheme.colors.background),
     ) {
-        Box(
+        FocusRingHost(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing),

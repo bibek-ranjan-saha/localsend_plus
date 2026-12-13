@@ -155,7 +155,7 @@ class SendManager(
                 Log.e(TAG, "send failed unexpectedly", error)
             } finally {
                 cancelled.remove(localId); remoteSession.remove(localId); remotePeerPorts.remove(localId)
-                progressSamples.keys.removeIf { it.startsWith("$localId:") }
+                progressSamples.remove(localId)
             }
         }
         return localId
@@ -202,11 +202,24 @@ class SendManager(
 
     private fun setFileProgress(id: String, fileId: String, sent: Long, total: Long) {
         val now = System.currentTimeMillis()
-        val prev = progressSamples.put("$id:$fileId", sent to now)
-        val speed = prev?.let { (b, t) -> val dt = now - t; if (dt > 0L && sent >= b) ((sent - b) * 1_000L) / dt else 0L } ?: 0L
         update(id) { s ->
             val file = s.files[fileId] ?: return@update s
-            s.copy(files = s.files + (fileId to file.copy(receivedBytes = sent, totalBytes = total)), speedBytesPerSecond = speed)
+            val updatedFiles = s.files + (fileId to file.copy(receivedBytes = sent, totalBytes = total))
+            val aggregateTransferred = updatedFiles.values.sumOf { it.receivedBytes }
+            val prev = progressSamples[id]
+            val speed = when {
+                prev == null -> {
+                    progressSamples[id] = aggregateTransferred to now
+                    s.speedBytesPerSecond
+                }
+                now - prev.second >= 350L -> {
+                    val dt = now - prev.second
+                    progressSamples[id] = aggregateTransferred to now
+                    if (aggregateTransferred >= prev.first) ((aggregateTransferred - prev.first) * 1_000L) / dt else s.speedBytesPerSecond
+                }
+                else -> s.speedBytesPerSecond
+            }
+            s.copy(files = updatedFiles, speedBytesPerSecond = speed)
         }
     }
 

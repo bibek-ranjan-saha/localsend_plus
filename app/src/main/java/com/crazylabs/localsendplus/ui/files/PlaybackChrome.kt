@@ -232,7 +232,7 @@ private fun PlayerIconButton(
         focused -> colors.accent
         else -> Color.White.copy(alpha = 0.16f)
     }
-    TvFocusFrame(focused = focused, cornerRadius = size / 2, ringColor = colors.focusRing, modifier = modifier) {
+    TvFocusFrame(focused = focused, cornerRadius = size / 2, ringColor = colors.focusRing, modifier = modifier, scaleOnFocus = false) {
         Surface(
             onClick = onClick,
             modifier = Modifier

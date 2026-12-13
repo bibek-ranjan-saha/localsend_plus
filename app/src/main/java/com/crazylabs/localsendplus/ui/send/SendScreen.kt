@@ -3,6 +3,7 @@ package com.crazylabs.localsendplus.ui.send
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -22,6 +23,7 @@ import com.crazylabs.localsendplus.core.FirebaseEvents
 import com.crazylabs.localsendplus.core.LocalSendCore
 import com.crazylabs.localsendplus.data.model.Peer
 import com.crazylabs.localsendplus.data.model.TransferSession
+import com.crazylabs.localsendplus.ui.components.LocalControlsFocusable
 import com.crazylabs.localsendplus.ui.components.ScreenScaffold
 import com.crazylabs.localsendplus.ui.components.blockFocusWhen
 import com.crazylabs.localsendplus.ui.files.DialogOverlay
@@ -92,52 +94,54 @@ fun SendScreen(
         }
     }
 
-    ScreenScaffold(
-        title = stringResource(R.string.send_title),
-        modifier = Modifier.blockFocusWhen(sendError != null),
-        onBack = { if (step == SendStep.FILES) step = SendStep.DEVICE else onBack() },
-        actions = { StepIndicator(currentStep = when (step) { SendStep.DEVICE -> 1; SendStep.FILES -> 2; SendStep.SENDING -> 3 }) },
-    ) {
-        when (step) {
-            SendStep.DEVICE -> DevicePicker(
-                modifier = Modifier.fillMaxSize(),
-                peers = peers,
-                scanning = scanning,
-                scanFailed = scanFailed,
-                hasNetwork = hasNetwork,
-                onScan = { scope.launch { FirebaseEvents.track("feature_used", "feature_name" to "device_scan"); scanDevices() } },
-                onOpenNetworkSettings = { NetworkMonitor.openWirelessSettings(context) },
-                onPick = { peer -> target = peer; step = SendStep.FILES },
-            )
-            SendStep.FILES -> FilePicker(
-                modifier = Modifier.fillMaxSize(),
-                targetName = target?.info?.alias,
-                onChangeDevice = { step = SendStep.DEVICE },
-                selected = selected,
-                onToggle = { file -> val p = file.absolutePath; selected = if (p in selected) selected - p else selected + p },
-                onSelectAll = { files -> selected = selected + files.map { it.absolutePath } },
-                onClearSelection = { selected = emptySet() },
-                onSend = {
-                    val peer = target ?: return@FilePicker
-                    val files = selected.map { File(it) }
-                    if (files.isNotEmpty()) {
-                        scope.launch {
-                            val error = withContext(Dispatchers.IO) {
-                                LocalSendCore.send.checkFilesReadable(files) ?: LocalSendCore.send.checkSenderStorage(files)
+    CompositionLocalProvider(LocalControlsFocusable provides (sendError == null)) {
+        ScreenScaffold(
+            title = stringResource(R.string.send_title),
+            modifier = Modifier.blockFocusWhen(sendError != null),
+            onBack = { if (step == SendStep.FILES) step = SendStep.DEVICE else onBack() },
+            actions = { StepIndicator(currentStep = when (step) { SendStep.DEVICE -> 1; SendStep.FILES -> 2; SendStep.SENDING -> 3 }) },
+        ) {
+            when (step) {
+                SendStep.DEVICE -> DevicePicker(
+                    modifier = Modifier.fillMaxSize(),
+                    peers = peers,
+                    scanning = scanning,
+                    scanFailed = scanFailed,
+                    hasNetwork = hasNetwork,
+                    onScan = { scope.launch { FirebaseEvents.track("feature_used", "feature_name" to "device_scan"); scanDevices() } },
+                    onOpenNetworkSettings = { NetworkMonitor.openWirelessSettings(context) },
+                    onPick = { peer -> target = peer; step = SendStep.FILES },
+                )
+                SendStep.FILES -> FilePicker(
+                    modifier = Modifier.fillMaxSize(),
+                    targetName = target?.info?.alias,
+                    onChangeDevice = { step = SendStep.DEVICE },
+                    selected = selected,
+                    onToggle = { file -> val p = file.absolutePath; selected = if (p in selected) selected - p else selected + p },
+                    onSelectAll = { files -> selected = selected + files.map { it.absolutePath } },
+                    onClearSelection = { selected = emptySet() },
+                    onSend = {
+                        val peer = target ?: return@FilePicker
+                        val files = selected.map { File(it) }
+                        if (files.isNotEmpty()) {
+                            scope.launch {
+                                val error = withContext(Dispatchers.IO) {
+                                    LocalSendCore.send.checkFilesReadable(files) ?: LocalSendCore.send.checkSenderStorage(files)
+                                }
+                                if (error != null) sendError = error
+                                else { localSessionId = LocalSendCore.send.send(peer, files); step = SendStep.SENDING }
                             }
-                            if (error != null) sendError = error
-                            else { localSessionId = LocalSendCore.send.send(peer, files); step = SendStep.SENDING }
                         }
-                    }
-                },
-            )
-            SendStep.SENDING -> TransferProgress(
-                modifier = Modifier.fillMaxSize(),
-                session = activeSession,
-                waitingText = stringResource(R.string.send_waiting_peer),
-                onCancel = { localSessionId?.let { LocalSendCore.send.cancel(it) }; onBack() },
-                onDone = onBack,
-            )
+                    },
+                )
+                SendStep.SENDING -> TransferProgress(
+                    modifier = Modifier.fillMaxSize(),
+                    session = activeSession,
+                    waitingText = stringResource(R.string.send_waiting_peer),
+                    onCancel = { localSessionId?.let { LocalSendCore.send.cancel(it) }; onBack() },
+                    onDone = onBack,
+                )
+            }
         }
     }
 

@@ -11,8 +11,11 @@ import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.core.FirebaseDiagnostics
 import com.crazylabs.localsendplus.data.files.FileTrash
 import com.crazylabs.localsendplus.data.files.TrashedFile
+import com.crazylabs.localsendplus.ui.components.isTelevisionContext
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 internal data class DashboardSnapshot(
     val storageStats: StorageStats?,
@@ -23,35 +26,46 @@ internal data class DashboardSnapshot(
     val categoryCounts: CategoryCounts,
 )
 
-internal fun openFileWithTv(context: Context, file: File): String? = try {
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-    val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "*/*"
+internal suspend fun openFileWithTvAsync(context: Context, file: File): String? = try {
+    val (uri, mime) = withContext(Dispatchers.IO) {
+        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file) to
+            (MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "*/*")
+    }
     val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
     context.startActivity(Intent.createChooser(intent, context.getString(R.string.open_with_title)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     null
 } catch (_: ActivityNotFoundException) {
-    context.getString(R.string.open_failed)
+    context.getString(if (isTelevisionContext(context)) R.string.open_failed else R.string.open_failed_device)
 } catch (e: Exception) {
     e.message ?: context.getString(R.string.error_unknown)
 }
 
-internal fun shareFiles(context: Context, files: List<File>) {
-    if (files.isEmpty()) return
-    val uris = files.map { FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", it) }
-    val intent = if (uris.size == 1) {
-        Intent(Intent.ACTION_SEND).apply {
-            type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(files.first().extension.lowercase()) ?: "*/*"
-            putExtra(Intent.EXTRA_STREAM, uris.first())
+internal suspend fun shareFilesAsync(context: Context, files: List<File>): String? {
+    if (files.isEmpty()) return null
+    return try {
+        val uris = withContext(Dispatchers.IO) {
+            files.map { FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", it) }
         }
-    } else {
-        Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-            type = "*/*"
-            putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+        val intent = if (uris.size == 1) {
+            Intent(Intent.ACTION_SEND).apply {
+                type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(files.first().extension.lowercase()) ?: "*/*"
+                putExtra(Intent.EXTRA_STREAM, uris.first())
+            }
+        } else {
+            Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                type = "*/*"
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+            }
         }
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        context.startActivity(Intent.createChooser(intent, context.getString(R.string.share_file)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        null
+    } catch (_: ActivityNotFoundException) {
+        context.getString(if (isTelevisionContext(context)) R.string.open_failed else R.string.open_failed_device)
+    } catch (e: Exception) {
+        e.message ?: context.getString(R.string.error_unknown)
     }
-    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    context.startActivity(Intent.createChooser(intent, context.getString(R.string.share_file)))
 }
 
 internal fun videoSiblings(file: File): List<File> {
@@ -124,9 +138,46 @@ internal fun deleteFilesForever(context: Context, files: List<File>): Boolean {
 
 internal fun pasteFileEntries(sources: List<File>, targetDir: File, move: Boolean): Boolean = sources.all { src ->
     try {
-        val dst = File(targetDir, src.name)
-        if (move) src.renameTo(dst).also { if (!it) error("Move failed") } else { src.copyRecursively(dst, overwrite = true); true }
+        val targetCanonical = targetDir.canonicalFile
+        val srcCanonical = src.canonicalFile
+        if (!srcCanonical.exists()) return@all false
+        val targetPath = targetCanonical.path.trimEnd(File.separatorChar) + File.separator
+        val srcPath = srcCanonical.path.trimEnd(File.separatorChar) + File.separator
+        // Prevent copying or moving a directory into itself or a nested subdirectory.
+        if (srcCanonical.isDirectory && (targetCanonical == srcCanonical || targetPath.startsWith(srcPath))) {
+            return@all false
+        }
+        val initialDst = File(targetCanonical, srcCanonical.name)
+        if (move && srcCanonical == initialDst.canonicalFile) return@all true
+
+        val dst = uniqueCopyTarget(targetCanonical, srcCanonical.name)
+        if (move) {
+            if (!srcCanonical.renameTo(dst)) {
+                val copied = srcCanonical.copyRecursively(dst, overwrite = false)
+                if (!copied || !srcCanonical.deleteRecursively()) {
+                    dst.deleteRecursively()
+                    error("Move failed")
+                }
+            }
+            true
+        } else {
+            srcCanonical.copyRecursively(dst, overwrite = false)
+        }
     } catch (e: Exception) {
         FirebaseDiagnostics.recordException(e); false
     }
+}
+
+private fun uniqueCopyTarget(dir: File, name: String): File {
+    var candidate = File(dir, name)
+    if (!candidate.exists()) return candidate
+    val dot = name.lastIndexOf('.')
+    val stem = if (dot > 0) name.substring(0, dot) else name
+    val ext = if (dot > 0) name.substring(dot) else ""
+    var i = 1
+    while (candidate.exists()) {
+        candidate = File(dir, "$stem ($i)$ext")
+        i++
+    }
+    return candidate
 }

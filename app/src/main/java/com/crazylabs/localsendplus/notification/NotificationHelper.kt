@@ -196,6 +196,7 @@ object NotificationHelper {
     fun showFailureNotification(context: Context, fileName: String, reason: String) {
         val notifId = NOTIF_ID_RESULT_BASE + 2
         val text = when {
+            reason == "insufficient_storage" -> context.getString(R.string.notif_insufficient_storage_text, fileName)
             reason.startsWith("checksum_mismatch") -> context.getString(R.string.notif_checksum_failed_text, fileName)
             reason == "shared_copy_failed" -> context.getString(R.string.notif_shared_copy_failed_text, fileName)
             else -> context.getString(R.string.notif_save_failed_text, fileName)

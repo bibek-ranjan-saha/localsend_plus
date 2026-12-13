@@ -10,6 +10,8 @@ import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.data.files.FileTrash
 import com.crazylabs.localsendplus.data.files.TrashedFile
 import com.crazylabs.localsendplus.data.model.formatBytes
+import com.crazylabs.localsendplus.ui.components.AppIconKind
+import com.crazylabs.localsendplus.ui.components.LocalCompactHeader
 import com.crazylabs.localsendplus.ui.components.LocalControlsFocusable
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.theme.AppTheme
@@ -31,25 +33,59 @@ internal fun FileManagerHeaderActions(
     onOpenOverview: () -> Unit,
 ) {
     val colors = AppTheme.colors
+    val compact = LocalCompactHeader.current
     when (viewMode) {
         FileManagerView.HUB -> {
-            TvButton(stringResource(R.string.file_manager_search_action), compact = true, onClick = onStartHubSearch)
+            TvButton(
+                label = stringResource(R.string.file_manager_search_action),
+                compact = true,
+                icon = if (compact) AppIconKind.SEARCH else null,
+                iconOnly = compact,
+                onClick = onStartHubSearch,
+            )
             val binLabel = if (recycleBinCount > 0) "${stringResource(R.string.action_recycle_bin)} ($recycleBinCount)"
             else stringResource(R.string.action_recycle_bin)
-            TvButton(binLabel, compact = true, onClick = onOpenRecycleBin)
+            TvButton(
+                label = binLabel,
+                compact = true,
+                icon = if (compact) AppIconKind.TRASH else null,
+                iconOnly = compact,
+                badge = if (compact && recycleBinCount > 0) recycleBinCount.toString() else null,
+                onClick = onOpenRecycleBin,
+            )
         }
         FileManagerView.BROWSER -> if (selectMode) {
-            TvButton(stringResource(R.string.action_cancel_selection), compact = true, onClick = onExitSelection)
+            TvButton(
+                label = stringResource(R.string.action_cancel_selection),
+                compact = true,
+                icon = if (compact) AppIconKind.CLOSE else null,
+                iconOnly = compact,
+                onClick = onExitSelection,
+            )
         } else {
             TvButton(
-                stringResource(R.string.file_manager_search_action),
+                label = stringResource(R.string.file_manager_search_action),
                 compact = true,
                 containerColor = if (showSearchBar) colors.accent.copy(alpha = 0.22f) else Color.Unspecified,
+                icon = if (compact) AppIconKind.SEARCH else null,
+                iconOnly = compact,
                 onClick = onToggleBrowserSearch,
             )
-            TvButton(stringResource(R.string.action_select), compact = true, onClick = onEnterSelection)
+            TvButton(
+                label = stringResource(R.string.action_select),
+                compact = true,
+                icon = if (compact) AppIconKind.SELECT else null,
+                iconOnly = compact,
+                onClick = onEnterSelection,
+            )
         }
-        FileManagerView.RECYCLE_BIN -> TvButton(stringResource(R.string.file_manager_overview), compact = true, onClick = onOpenOverview)
+        FileManagerView.RECYCLE_BIN -> TvButton(
+            label = stringResource(R.string.file_manager_overview),
+            compact = true,
+            icon = if (compact) AppIconKind.HOME else null,
+            iconOnly = compact,
+            onClick = onOpenOverview,
+        )
     }
 }
 
@@ -85,6 +121,7 @@ internal fun FileManagerOverlays(
     previewVideos: List<File>,
     previewIndex: Int,
     onClosePreview: () -> Unit,
+    onSharePreview: (File) -> Unit,
     onOpenExternal: (File) -> Unit,
     onOpenPreviewSibling: (File) -> Unit,
     onRequestDeletePreview: (File) -> Unit,
@@ -103,7 +140,7 @@ internal fun FileManagerOverlays(
                 MediaPlayerScreen(
                     file = file,
                     onClose = onClosePreview,
-                    onShare = { shareFiles(context, listOf(file)) },
+                    onShare = { onSharePreview(file) },
                     onOpenExternal = { onOpenExternal(file) },
                     onPrevious = previewVideos.getOrNull(previewIndex - 1)?.let { prev -> { onOpenPreviewSibling(prev) } },
                     onNext = previewVideos.getOrNull(previewIndex + 1)?.let { next -> { onOpenPreviewSibling(next) } },

@@ -22,3 +22,10 @@ internal fun checkSenderStoragePreflight(files: List<File>): String? {
         null
     }
 }
+
+internal fun availableStorageBytes(directory: File): Long? = runCatching {
+    var probe: File? = directory
+    while (probe != null && !probe.exists()) probe = probe.parentFile
+    val target = probe ?: return@runCatching null
+    StatFs(target.absolutePath).availableBytes
+}.getOrNull()

@@ -160,24 +160,25 @@ fun FileManagerScreen(
     val anyDialog = message != null || showCleanupConfirm || showEmptyBinConfirm || showPermissionPrompt || pendingTrashDelete != null || pendingDeleteFiles.isNotEmpty() || infoFile != null
     val receivedFocus = remember { FocusRequester() }; val permissionFocus = remember { FocusRequester() }; val searchFieldFocus = remember { FocusRequester() }
     LaunchedEffect(viewMode, hasBasic) { if (viewMode == FileManagerView.HUB && !anyDialog && !showSftp && previewFile == null) { delay(90); runCatching { (if (!hasBasic) permissionFocus else receivedFocus).requestFocus() } } }
-    LaunchedEffect(startInReceived) { if (startInReceived) { withContext(Dispatchers.IO) { saveDir.mkdirs() }; state.open(saveDir); state.refresh(); viewMode = FileManagerView.BROWSER; filter = FileFilter.ALL; sortMode = FileSortMode.NEWEST } }
+    LaunchedEffect(startInReceived) { if (startInReceived) { val ok = withContext(Dispatchers.IO) { saveDir.mkdirs(); saveDir.isDirectory }; state.open(saveDir, verifiedDirectory = ok); state.refresh(); viewMode = FileManagerView.BROWSER; filter = FileFilter.ALL; sortMode = FileSortMode.NEWEST } }
 
     fun exitSelection() { selectMode = false; selected = emptySet() }
     fun openOverview() { exitSelection(); query = ""; showSearchBar = false; filter = FileFilter.ALL; enteredDirectlyInReceived = false; viewMode = FileManagerView.HUB; dashboardRefreshVersion++ }
     fun openRecycleBin() { exitSelection(); viewMode = FileManagerView.RECYCLE_BIN; scope.launch { recycleBinEntries = withContext(Dispatchers.IO) { FileTrash.list(context) } } }
-    fun openReceivedFolder() { scope.launch { withContext(Dispatchers.IO) { saveDir.mkdirs() }; exitSelection(); filter = FileFilter.ALL; query = ""; showSearchBar = false; sortMode = FileSortMode.NEWEST; state.open(saveDir); state.refresh(); viewMode = FileManagerView.BROWSER } }
+    fun openReceivedFolder() { scope.launch { val ok = withContext(Dispatchers.IO) { saveDir.mkdirs(); saveDir.isDirectory }; exitSelection(); filter = FileFilter.ALL; query = ""; showSearchBar = false; sortMode = FileSortMode.NEWEST; state.open(saveDir, verifiedDirectory = ok); state.refresh(); viewMode = FileManagerView.BROWSER } }
     fun openCategory(f: FileFilter) { exitSelection(); query = ""; showSearchBar = false; filter = f; sortMode = FileSortMode.NEWEST; state.returnToCurrentRoot(); viewMode = FileManagerView.BROWSER }
     fun openFolderRoot(target: File?) { exitSelection(); filter = FileFilter.ALL; query = ""; showSearchBar = false; sortMode = FileSortMode.NAME; if (target == null) state.reset() else state.openLocation(target); viewMode = FileManagerView.BROWSER }
     LaunchedEffect(openReceivedSignal) {
         if (openReceivedSignal > 0) {
             previewFile = null; infoFile = null; showSftp = false; showCleanupConfirm = false; showEmptyBinConfirm = false; message = null; pendingTrashDelete = null; pendingDeleteFiles = emptyList()
             query = ""; showSearchBar = false; filter = FileFilter.ALL; searchFromRoot = false; sortMode = FileSortMode.NEWEST; exitSelection()
-            withContext(Dispatchers.IO) { saveDir.mkdirs() }; state.open(saveDir); state.refresh(); viewMode = FileManagerView.BROWSER; onReceivedSignalHandled()
+            val ok = withContext(Dispatchers.IO) { saveDir.mkdirs(); saveDir.isDirectory }; state.open(saveDir, verifiedDirectory = ok); state.refresh(); viewMode = FileManagerView.BROWSER; onReceivedSignalHandled()
         }
     }
 
     fun markFileUsed(file: File) = LocalSendCore.backgroundScope.launch(Dispatchers.IO) { RecentFilesStore.recordUsed(context, file); val refreshed = RecentFilesStore.loadRecentlyUsed(context, saveDir, hasBasic, 10); withContext(Dispatchers.Main) { recentFiles = refreshed } }
-    fun openFileExternally(file: File) { markFileUsed(file); openFileWithTv(context, file)?.let { message = it } }
+    fun shareFilesList(files: List<File>) { scope.launch { shareFilesAsync(context, files)?.let { message = it } } }
+    fun openFileExternally(file: File) { markFileUsed(file); scope.launch { openFileWithTvAsync(context, file)?.let { message = it } } }
     fun requestOpenFile(file: File) { FirebaseEvents.track("feature_used", "feature_name" to "file_open"); if (isSupportedMediaFile(file)) { markFileUsed(file); previewFile = file } else openFileExternally(file) }
     fun performDelete(files: List<File>, permanent: Boolean) {
         pendingDeleteFiles = emptyList(); exitSelection()
@@ -251,7 +252,7 @@ fun FileManagerScreen(
                             FileManagerView.RECYCLE_BIN -> Surface(Modifier.fillMaxSize(), shape = RoundedCornerShape(14.dp), colors = SurfaceDefaults.colors(containerColor = colors.card.copy(alpha = 0.8f))) {
                                 RecycleBinView(recycleBinEntries, onRestore = { entry -> scope.launch { val ok = withContext(Dispatchers.IO) { FileTrash.restore(context, entry) }; recycleBinEntries = withContext(Dispatchers.IO) { FileTrash.list(context) }; if (ok) { MediaScannerConnection.scanFile(context, arrayOf(entry.originalPath), null, null); state.refresh(); dashboardRefreshVersion++ }; message = context.getString(if (ok) R.string.file_restored else R.string.error_storage) } }, onDeletePermanently = { pendingTrashDelete = it }, onEmptyAll = { showEmptyBinConfirm = true })
                             }
-                            FileManagerView.BROWSER -> FileManagerBrowserView(state, saveDir, root, usbLocations, crumbLabels, filter, sortMode, showSearchBar, query, searchFromRoot, searchResultCount, selectMode, selected, clipboard, pasteInProgress, anyDialog, isMediaCategory, categoryEntries, categoryLoading, searchFieldFocus, ::openOverview, ::openReceivedFolder, ::openCategory, { openFolderRoot(null) }, { openFolderRoot(it.root) }, { v -> query = v; if (v.isBlank() && filter != FileFilter.ALL) state.returnToCurrentRoot() }, { searchFromRoot = !searchFromRoot }, { sortMode = when (sortMode) { FileSortMode.NEWEST -> FileSortMode.NAME; FileSortMode.NAME -> FileSortMode.SIZE; FileSortMode.SIZE -> FileSortMode.NEWEST } }, ::pasteClipboard, { searchResultCount = it }, { f -> val p = f.absolutePath; selected = if (p in selected) selected - p else selected + p }, ::requestOpenFile, { f -> selectMode = true; selected = setOf(f.absolutePath) }, { infoFile = File(selected.first()) }, { clipboard = selected.map(::File); clipboardMove = false; exitSelection(); message = context.getString(R.string.files_copied) }, { clipboard = selected.map(::File); clipboardMove = true; exitSelection(); message = context.getString(R.string.files_ready_to_move) }, { shareFiles(context, selected.map(::File)); exitSelection() }, { sftpUploads = selected.map(::File); showSftp = true }, { pendingDeleteFiles = selected.map(::File) })
+                            FileManagerView.BROWSER -> FileManagerBrowserView(state, saveDir, root, usbLocations, crumbLabels, filter, sortMode, showSearchBar, query, searchFromRoot, searchResultCount, selectMode, selected, clipboard, pasteInProgress, anyDialog, isMediaCategory, categoryEntries, categoryLoading, searchFieldFocus, ::openOverview, ::openReceivedFolder, ::openCategory, { openFolderRoot(null) }, { openFolderRoot(it.root) }, { v -> query = v; if (v.isBlank() && filter != FileFilter.ALL) state.returnToCurrentRoot() }, { searchFromRoot = !searchFromRoot }, { sortMode = when (sortMode) { FileSortMode.NEWEST -> FileSortMode.NAME; FileSortMode.NAME -> FileSortMode.SIZE; FileSortMode.SIZE -> FileSortMode.NEWEST } }, ::pasteClipboard, { searchResultCount = it }, { f -> val p = f.absolutePath; selected = if (p in selected) selected - p else selected + p }, ::requestOpenFile, { f -> selectMode = true; selected = setOf(f.absolutePath) }, { infoFile = File(selected.first()) }, { clipboard = selected.map(::File); clipboardMove = false; exitSelection(); message = context.getString(R.string.files_copied) }, { clipboard = selected.map(::File); clipboardMove = true; exitSelection(); message = context.getString(R.string.files_ready_to_move) }, { shareFilesList(selected.map(::File)); exitSelection() }, { sftpUploads = selected.map(::File); showSftp = true }, { pendingDeleteFiles = selected.map(::File) })
                         }
                     }
                 }
@@ -278,7 +279,9 @@ fun FileManagerScreen(
             onCloseSftp = { showSftp = false; sftpUploads = emptyList(); state.refresh(); dashboardRefreshVersion++ },
             onSftpFileOpened = { f -> markFileUsed(f); state.refresh(); dashboardRefreshVersion++; if (isSupportedMediaFile(f)) previewFile = f },
             infoFile = infoFile, onDismissInfo = { infoFile = null }, previewFile = previewFile, previewVideos = previewVideos, previewIndex = previewIndex,
-            onClosePreview = { previewFile = null }, onOpenExternal = { f -> previewFile = null; openFileExternally(f) },
+            onClosePreview = { previewFile = null },
+            onSharePreview = { f -> shareFilesList(listOf(f)) },
+            onOpenExternal = { f -> previewFile = null; openFileExternally(f) },
             onOpenPreviewSibling = { sibling -> markFileUsed(sibling); previewFile = sibling },
             onRequestDeletePreview = { f -> pendingDeleteFiles = listOf(f) },
         )

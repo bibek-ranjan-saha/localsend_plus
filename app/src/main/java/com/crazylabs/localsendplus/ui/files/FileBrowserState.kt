@@ -34,8 +34,8 @@ class FileBrowserState(val root: File) {
     val canGoUp: Boolean get() = stack.size > 1
     val breadcrumbs: List<File> get() = stack
 
-    fun open(dir: File) {
-        if (!dir.isDirectory) return
+    fun open(dir: File, verifiedDirectory: Boolean = false) {
+        if (!verifiedDirectory && !dir.isDirectory) return
         val anchor = stack.indices.lastOrNull { i ->
             stack[i].absolutePath == dir.absolutePath || isAncestorOf(stack[i], dir)
         }

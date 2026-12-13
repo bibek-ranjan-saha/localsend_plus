@@ -36,7 +36,6 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -58,7 +57,6 @@ import com.crazylabs.localsendplus.ui.components.ModalOverlayDialog
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.components.TvFocusFrame
 import com.crazylabs.localsendplus.ui.components.rememberClickSound
-import com.crazylabs.localsendplus.ui.components.rememberFocusScale
 import com.crazylabs.localsendplus.ui.components.touchClickable
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 
@@ -88,15 +86,11 @@ internal fun NavRow(
         animationSpec = if (AppTheme.simpleUi) snap() else tween(150),
         label = "navRowTint",
     )
-    val scale = rememberFocusScale(focused)
     TvFocusFrame(
         focused = focused,
         cornerRadius = cornerRadius,
         ringColor = colors.focusRing,
-        modifier = modifier.graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-        },
+        modifier = modifier,
     ) {
         val activate = {
             clickSound()
@@ -238,6 +232,7 @@ internal fun AboutParagraph(text: String) {
         focused = focused,
         cornerRadius = cornerRadius,
         ringColor = colors.focusRing,
+        scaleOnFocus = false,
     ) {
         Column(
             modifier = Modifier

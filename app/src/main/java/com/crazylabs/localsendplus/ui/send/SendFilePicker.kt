@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.core.LocalSendCore
+import com.crazylabs.localsendplus.ui.components.AppIconKind
+import com.crazylabs.localsendplus.ui.components.LocalCompactHeader
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.files.FileBrowser
 import com.crazylabs.localsendplus.ui.files.StorageAccess
@@ -86,7 +88,14 @@ internal fun FilePicker(
                         Text(text = stringResource(R.string.send_to, it), fontSize = 15.sp, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                TvButton(label = stringResource(R.string.send_change), compact = true, containerColor = colors.card, onClick = onChangeDevice)
+                TvButton(
+                    label = stringResource(R.string.send_change),
+                    compact = true,
+                    containerColor = colors.card,
+                    icon = if (LocalCompactHeader.current) AppIconKind.LINK else null,
+                    iconOnly = LocalCompactHeader.current,
+                    onClick = onChangeDevice,
+                )
             }
             Text(text = stringResource(R.string.send_pick_hint), fontSize = 13.sp, color = colors.textMuted)
             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

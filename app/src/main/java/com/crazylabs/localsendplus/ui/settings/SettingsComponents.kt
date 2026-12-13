@@ -70,7 +70,7 @@ internal fun SettingsGroup(
 ) {
     val colors = AppTheme.colors
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 2.dp),
         shape = RoundedCornerShape(14.dp),
         colors = SurfaceDefaults.colors(containerColor = colors.card),
     ) {
@@ -103,7 +103,7 @@ internal fun SettingsGroup(
 internal fun InfoRow(label: String, value: String?, description: String) {
     val colors = AppTheme.colors
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 2.dp),
         shape = RoundedCornerShape(14.dp),
         colors = SurfaceDefaults.colors(containerColor = colors.card),
     ) {

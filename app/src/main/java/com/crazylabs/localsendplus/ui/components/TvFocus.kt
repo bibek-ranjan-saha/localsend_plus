@@ -12,15 +12,24 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -35,8 +44,10 @@ internal const val FocusScale = MotionTokens.FocusScale
 
 val LocalControlsFocusable = compositionLocalOf { true }
 
+private val UnscaledFocusState: State<Float> = mutableFloatStateOf(1f)
+
 @Composable
-internal fun rememberFocusScale(focused: Boolean): Float =
+private fun rememberFocusScaleState(focused: Boolean): State<Float> =
     animateFloatAsState(
         targetValue = if (focused && showFocusIndication()) FocusScale else 1f,
         animationSpec = if (AppTheme.simpleUi) snap() else spring(
@@ -44,7 +55,7 @@ internal fun rememberFocusScale(focused: Boolean): Float =
             stiffness = MotionTokens.FocusStiffness,
         ),
         label = "focusScale",
-    ).value
+    )
 
 @Composable
 fun rememberClickSound(): () -> Unit {
@@ -61,6 +72,10 @@ internal fun contrastLabel(background: Color): Color = when {
     else -> Color.White
 }
 
+private class BoundsRef {
+    var value: Rect = Rect.Zero
+}
+
 @Composable
 fun TvFocusFrame(
     focused: Boolean,
@@ -69,16 +84,57 @@ fun TvFocusFrame(
     modifier: Modifier = Modifier,
     ringGap: Dp = RingContentInset,
     ringEnabled: Boolean = true,
+    scaleOnFocus: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val animatedRing by animateColorAsState(
-        targetValue = if (focused && ringEnabled && showFocusIndication()) ringColor else Color.Transparent,
+    val controller = LocalFocusRingController.current
+    val active = focused && ringEnabled && showFocusIndication()
+    val id = remember { Any() }
+    val radiusPx = with(LocalDensity.current) { (cornerRadius + ringGap).toPx() }
+    val boundsRef = remember { BoundsRef() }
+    val scaleState = if (scaleOnFocus) rememberFocusScaleState(focused) else UnscaledFocusState
+
+    SideEffect {
+        if (controller != null) {
+            if (active && boundsRef.value.width > 0f && boundsRef.value.height > 0f) {
+                controller.report(id, boundsRef.value, radiusPx, ringColor, scaleState)
+            } else if (!active) {
+                controller.clear(id)
+            }
+        }
+    }
+    DisposableEffect(controller) {
+        onDispose { controller?.clear(id) }
+    }
+
+    val fallbackRing by animateColorAsState(
+        targetValue = if (controller == null && active) ringColor else Color.Transparent,
         animationSpec = if (AppTheme.simpleUi) snap() else tween(MotionTokens.ControlColorDurationMs, easing = FastOutSlowInEasing),
         label = "focusRing",
     )
     Box(
         modifier = modifier
-            .border(width = RingWidth, color = animatedRing, shape = RoundedCornerShape(cornerRadius + ringGap))
+            .onGloballyPositioned { coords ->
+                if (!coords.isAttached) return@onGloballyPositioned
+                val b = coords.boundsInRoot()
+                if (b != boundsRef.value) {
+                    boundsRef.value = b
+                    if (active) controller?.report(id, b, radiusPx, ringColor, scaleState)
+                }
+            }
+            .then(
+                if (scaleOnFocus) {
+                    Modifier.graphicsLayer {
+                        val s = scaleState.value
+                        scaleX = s
+                        scaleY = s
+                    }
+                } else Modifier,
+            )
+            .then(
+                if (controller == null) Modifier.border(width = RingWidth, color = fallbackRing, shape = RoundedCornerShape(cornerRadius + ringGap))
+                else Modifier,
+            )
             .padding(ringGap),
     ) {
         content()

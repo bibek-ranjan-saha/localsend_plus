@@ -1,5 +1,7 @@
 package com.crazylabs.localsendplus.ui.components
 
+import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -23,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.crazylabs.localsendplus.ui.theme.AppTheme
@@ -39,6 +42,15 @@ fun windowClassFor(width: Dp): WindowClass = when {
     width < 600.dp -> WindowClass.COMPACT
     width < 900.dp -> WindowClass.MEDIUM
     else -> WindowClass.EXPANDED
+}
+
+fun isTelevisionContext(context: Context): Boolean =
+    (context.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
+
+@Composable
+fun isTelevisionDevice(): Boolean {
+    val context = LocalContext.current
+    return remember(context) { isTelevisionContext(context) }
 }
 
 /** Outer margins for a screen. */

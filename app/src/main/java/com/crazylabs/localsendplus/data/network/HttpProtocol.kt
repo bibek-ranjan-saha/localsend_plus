@@ -154,7 +154,9 @@ internal fun respondJson(out: OutputStream, status: Int, json: String) {
         403 -> "Forbidden"
         404 -> "Not Found"
         422 -> "Unprocessable Entity"
+        429 -> "Too Many Requests"
         500 -> "Internal Server Error"
+        503 -> "Service Unavailable"
         else -> "Error"
     }
     val header = "HTTP/1.1 $status $reason\r\n" +

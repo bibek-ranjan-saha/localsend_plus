@@ -67,6 +67,7 @@ class SftpClient(context: Context) : Closeable {
             jsch.setKnownHosts(knownHosts.absolutePath)
             val newSession = jsch.getSession(profile.username.trim(), host, profile.port)
             newSession.setPassword(password)
+            newSession.timeout = IO_TIMEOUT_MS
             // Trust a host on first use, then remember it. A changed host key
             // still fails, which is the behaviour that actually protects users.
             newSession.setConfig("StrictHostKeyChecking", "ask")
@@ -205,6 +206,7 @@ class SftpClient(context: Context) : Closeable {
 
     private companion object {
         const val CONNECT_TIMEOUT_MS = 15_000
+        const val IO_TIMEOUT_MS = 30_000
     }
 }
 

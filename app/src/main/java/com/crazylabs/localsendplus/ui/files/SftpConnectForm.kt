@@ -40,6 +40,7 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.ui.components.TvButton
+import com.crazylabs.localsendplus.ui.components.isTelevisionDevice
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -73,7 +74,7 @@ internal fun ConnectForm(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(text = stringResource(R.string.sftp_connect_title), fontSize = 21.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
-            Text(text = stringResource(R.string.sftp_connect_subtitle), fontSize = 13.sp, color = colors.textMuted)
+            Text(text = stringResource(if (isTelevisionDevice()) R.string.sftp_connect_subtitle else R.string.sftp_connect_subtitle_device), fontSize = 13.sp, color = colors.textMuted)
 
             SftpField(stringResource(R.string.sftp_host), host, onHostChange, placeholder = "192.168.1.10", focusRequester = hostFocus)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

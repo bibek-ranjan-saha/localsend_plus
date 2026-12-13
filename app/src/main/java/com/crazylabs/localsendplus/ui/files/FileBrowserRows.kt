@@ -36,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -60,7 +59,6 @@ import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.components.TvCard
 import com.crazylabs.localsendplus.ui.components.TvFocusFrame
 import com.crazylabs.localsendplus.ui.components.rememberClickSound
-import com.crazylabs.localsendplus.ui.components.rememberFocusScale
 import com.crazylabs.localsendplus.ui.components.touchClickable
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 
@@ -133,10 +131,9 @@ internal fun BackRow(parentName: String, onClick: () -> Unit, modifier: Modifier
     val container by animateColorAsState(if (focused) colors.accent else colors.surface, spec, label = "backContainer")
     val contentColor by animateColorAsState(if (focused) colors.onAccent else colors.textPrimary, spec, label = "backContent")
     val borderColor by animateColorAsState(if (focused) colors.accent else colors.cardBorder.copy(alpha = 0.55f), spec, label = "backBorder")
-    val scale = rememberFocusScale(focused)
 
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
-        TvFocusFrame(focused = focused, cornerRadius = 10.dp, ringColor = colors.focusRing, modifier = Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) {
+        TvFocusFrame(focused = focused, cornerRadius = 10.dp, ringColor = colors.focusRing) {
             val activate = { clickSound(); onClick() }
             Surface(
                 onClick = activate,

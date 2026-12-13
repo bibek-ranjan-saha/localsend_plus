@@ -168,7 +168,7 @@ fun FileBrowser(
                             showCheckbox = allowMultiSelect,
                             onClick = {
                                 when {
-                                    entry.isDirectory -> state.open(file)
+                                    entry.isDirectory -> state.open(file, verifiedDirectory = true)
                                     allowMultiSelect -> onToggleSelect(file)
                                     else -> onOpenFile(file)
                                 }

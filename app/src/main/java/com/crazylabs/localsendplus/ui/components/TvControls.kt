@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -70,14 +71,13 @@ fun TvCard(
         animationSpec = if (AppTheme.simpleUi) snap() else tween(MotionTokens.ControlColorDurationMs, easing = FastOutSlowInEasing),
         label = "cardTint",
     )
-    val scale = rememberFocusScale(focused)
     val activate = { clickSound(); onClick() }
     TvFocusFrame(
         focused = focused,
         cornerRadius = cornerRadius,
         ringColor = colors.focusRing,
         ringGap = 0.dp,
-        modifier = modifier.graphicsLayer { scaleX = scale; scaleY = scale },
+        modifier = modifier,
     ) {
         Surface(
             onClick = activate,
@@ -105,6 +105,9 @@ fun TvButton(
     focusable: Boolean = true,
     primary: Boolean = false,
     filledFocus: Boolean = true,
+    icon: AppIconKind? = null,
+    iconOnly: Boolean = false,
+    badge: String? = null,
     onClick: () -> Unit,
 ) {
     val colors = AppTheme.colors
@@ -140,14 +143,13 @@ fun TvButton(
         spec,
         label = "buttonBorder",
     )
-    val scale = rememberFocusScale(focused)
     val activate = { clickSound(); onClick() }
 
     TvFocusFrame(
         focused = focused,
         cornerRadius = cornerRadius,
         ringColor = colors.focusRing,
-        modifier = modifier.graphicsLayer { scaleX = scale; scaleY = scale },
+        modifier = modifier,
     ) {
         Surface(
             onClick = activate,
@@ -162,19 +164,44 @@ fun TvButton(
             border = ClickableSurfaceDefaults.border(border = Border(BorderStroke(1.dp, borderColor))),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.985f),
         ) {
-            Box(
-                modifier = Modifier.padding(horizontal = if (compact) 12.dp else 18.dp, vertical = if (compact) 7.dp else 11.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = label,
-                    fontSize = if (compact) 14.sp else 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = animatedFg,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            if (icon != null && iconOnly) {
+                val minSide = if (compact) 34.dp else 40.dp
+                Row(
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = minSide, minHeight = minSide)
+                        .padding(horizontal = if (badge != null) 9.dp else 8.dp, vertical = if (compact) 7.dp else 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                ) {
+                    AppIcon(kind = icon, tint = animatedFg, size = if (compact) 17.dp else 19.dp)
+                    if (!badge.isNullOrBlank()) {
+                        Text(
+                            text = badge,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = animatedFg,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.padding(horizontal = if (compact) 12.dp else 18.dp, vertical = if (compact) 7.dp else 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                ) {
+                    if (icon != null) AppIcon(kind = icon, tint = animatedFg, size = if (compact) 15.dp else 17.dp)
+                    Text(
+                        text = label,
+                        fontSize = if (compact) 14.sp else 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = animatedFg,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
