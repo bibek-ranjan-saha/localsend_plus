@@ -60,6 +60,7 @@ internal fun SettingsOptionsList(
     onOpenLanguage: () -> Unit,
     onEditName: () -> Unit,
     onOpenAbout: (AboutKind) -> Unit,
+    onOpenFinderStorage: () -> Unit = {},
 ) {
     val colors = AppTheme.colors
     val theme by ThemeController.config.collectAsState()
@@ -211,6 +212,15 @@ internal fun SettingsOptionsList(
         if (!isTelevision && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             item { SettingsSectionHeader(stringResource(R.string.settings_quick_tile)) }
             item { InfoRow(stringResource(R.string.settings_quick_tile), null, stringResource(R.string.settings_quick_tile_desc)) }
+        }
+        if (!isTelevision) {
+            item { SettingsSectionHeader("Mac Finder Storage") }
+            item {
+                NavRow(
+                    "Mac Finder Wireless Access",
+                    "Expose shared storage over TLS to Unified Finder Storage on macOS",
+                ) { onOpenFinderStorage() }
+            }
         }
         if (Build.VERSION.SDK_INT >= 36) {
             item { SettingsSectionHeader(stringResource(R.string.settings_ai_section)) }

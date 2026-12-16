@@ -18,14 +18,21 @@ app (`Transfer-Encoding: chunked`, no `Content-Length`). The legacy
 
 From the repository root:
 
-```powershell
-python tools\localsend_test_sender.py
+**macOS / Linux:**
+
+```bash
+python3 tools/localsend_test_sender.py
 ```
 
-Or double-click `tools\run-test-sender.bat`.
+**Windows (PowerShell):**
 
-Requirements: Python 3.9+ with tkinter (included with the standard Windows
-Python installer) and `adb` only if you are testing the emulator.
+```powershell
+python tools/localsend_test_sender.py
+```
+
+Or double-click `tools\run-test-sender.bat` on Windows. Use `--web` to force the local browser UI (`tools/localsend_web_ui.py`), which is also used automatically on macOS when Tk is older than 8.6 or `tkinter` is unavailable.
+
+Requirements: Python 3.9+ (with `tkinter` for the desktop GUI, or any browser for `--web`) and `adb` only if you are testing the emulator.
 
 ## Test the emulator
 
@@ -34,7 +41,7 @@ Python installer) and `adb` only if you are testing the emulator.
 3. Click **Use emulator (adb forward)**.
    This runs `adb forward tcp:53317 tcp:53317` and opens the installed app.
 4. Click **Check receiver**. You should see the TV's alias.
-5. Click **Create sample file**, or choose any file.
+5. Set **Sample MB** (presets `2`–`2048` MB or any custom size up to `10240` MB) and click **Create sample file**, or choose any existing file.
 6. For watching the receiving animation, set **Throttle KB/s** to something
    like `512`. Leave it at `0` for full speed.
 7. Click **Send file**.
@@ -63,10 +70,19 @@ changed in the app code.
 
 ## Headless use
 
-For scripted checks:
+For scripted checks (macOS / Linux):
+
+```bash
+python3 tools/localsend_test_sender.py --headless \
+  --host 127.0.0.1 --port 53317 \
+  --file /path/to/file.bin \
+  --mode chunked --throttle 0
+```
+
+On Windows PowerShell:
 
 ```powershell
-python tools\localsend_test_sender.py --headless `
+python tools/localsend_test_sender.py --headless `
   --host 127.0.0.1 --port 53317 `
   --file C:\path\to\file.bin `
   --mode chunked --throttle 0

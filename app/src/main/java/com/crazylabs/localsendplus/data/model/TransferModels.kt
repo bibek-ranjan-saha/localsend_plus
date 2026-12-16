@@ -46,6 +46,7 @@ data class TransferSession(
     val stageProgress: Float = 0f,
     val speedBytesPerSecond: Long = 0L,
     val availableStorageBytes: Long? = null,
+    val checksumSkipped: Boolean = false,
 ) {
     val totalBytes: Long get() = files.values.sumOf { it.totalBytes }
     val insufficientStorage: Boolean
@@ -56,6 +57,14 @@ data class TransferSession(
     val estimatedSecondsRemaining: Long
         get() = if (speedBytesPerSecond > 0) (totalBytes - transferredBytes).coerceAtLeast(0) / speedBytesPerSecond else -1L
     val fileCount: Int get() = files.size
+    val hasPendingChecksum: Boolean
+        get() = direction == TransferDirection.RECEIVING &&
+            !checksumSkipped &&
+            (stage == TransferStage.TRANSFERRING || stage == TransferStage.VERIFYING) &&
+            files.values.any {
+                it.checksumPresent &&
+                    (it.status == TransferStatus.PENDING || it.status == TransferStatus.IN_PROGRESS)
+            }
 }
 
 fun formatBytes(bytes: Long): String = when {

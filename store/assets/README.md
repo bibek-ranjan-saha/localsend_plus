@@ -11,6 +11,8 @@ All Play Store artwork for LocalSend Plus, generated from real app captures.
 | TV banner | `tv-banner-1280x720.png` | 1280×720 | Required for the Android TV form factor |
 | TV screenshots (minimum 5, clean UI) | `play-console/01-home.png` … `05-media-player.png` | 1920×1080 | **Start here** — no captions/borders, safest for validation |
 | TV screenshots (marketing set) | `screenshots/01-home.png` … `08-adaptive.png` | 1920×1080 | Optional richer set with taglines; 2 minimum, 8 maximum |
+| Phone screenshots (minimum 5, clean UI) | `play-console-mobile/01-home.png` … `05-media-player.png` | 1080×1920 | Pure portrait phone UI without marketing borders/captions |
+| Phone screenshots (marketing set) | `screenshots-mobile/01-home.png` … `08-send-picker.png` | 1080×1920 | Portrait phone showcase set; 2 minimum, 8 maximum |
 
 Play accepts PNG or JPEG for screenshots and the banner. Each file must be under
 8 MB. The generated files are tuned to stay well below that.
@@ -23,14 +25,14 @@ upload `tv-banner-1280x720.png`, not the preview.
 
 | File | Message | Real screen shown |
 |---|---|---|
-| `01-home.png` | Send files across devices | Home, receiving on, received files |
-| `02-receive.png` | Checks space before you accept | Safe incoming transfer & toggles |
-| `03-progress.png` | Watch every file arrive live | Circular dial, speed & ETA |
-| `04-file-manager.png` | Organize files & recover deletes | Storage donut chart, categories & Recycle Bin |
-| `05-media-player.png` | Video, audio & photos built in | -10s/+10s seek, Vol boost & thumbnail spinner |
-| `06-sftp.png` | Stream & transfer over SFTP | SFTP browser & direct 4K streaming |
-| `07-customize.png` | Teal theme, morphing ring & more | 8 accents, Simple UI & Morph Ring toggle |
-| `08-adaptive.png` | Adapts cleanly to every screen | Compact mobile & tablet responsive UI + space guard |
+| `01-home.png` | Send files across devices | Works seamlessly with LocalSend on home Wi-Fi |
+| `02-receive.png` | Checks space before you accept | Storage warning & auto-accept options |
+| `03-progress.png` | Watch every file arrive live | Live transfer progress, speed & ETA |
+| `04-file-manager.png` | Organize files & recover deletes | Storage overview, categories & Recycle Bin |
+| `05-media-player.png` | Video, audio & photos built in | -10s/+10s skip, Vol boost & seek preview |
+| `06-sftp.png` | Watch videos from home servers | SFTP server browser & direct playback |
+| `07-customize.png` | Teal theme, simple controls | 8 accents, 44 languages & Simple UI |
+| `08-adaptive.png` | Adapts cleanly to every screen | Phone, tablet & TV UI compatible with LocalSend |
 
 The first two are the ones shown in search results, so keep them in this order.
 
@@ -38,14 +40,14 @@ The first two are the ones shown in search results, so keep them in this order.
 
 | File | Alt text (≤140 characters) |
 |---|---|
-| `01-home.png` | LocalSend Plus Teal theme home screen with Send Files, receiving status and recent received files. |
-| `02-receive.png` | Incoming transfer prompt on Android TV with storage space check, auto-accept and Accept or Reject controls. |
-| `03-progress.png` | Live transfer progress card with minimalist circular dial, speed and expected remaining time. |
-| `04-file-manager.png` | File manager dashboard with device storage ring chart, category filters, recent previews and Recycle Bin. |
-| `05-media-player.png` | Built-in video player with seek bar, thumbnail loading spinner, -10s and +10s seek, Volume Boost and Delete. |
-| `06-sftp.png` | Encrypted SFTP server browser streaming remote videos, audio and photos directly over LAN. |
-| `07-customize.png` | Settings screen featuring Teal accent colour, Simple UI, optional Morphing focus ring and independent toggles. |
-| `08-adaptive.png` | Responsive phone and tablet layouts with compact icon navigation and incoming low-storage space warning. |
+| `01-home.png` | LocalSend Plus home screen compatible with classic LocalSend on phones, tablets, PCs and TVs. |
+| `02-receive.png` | Incoming transfer prompt with automatic storage space warning and Accept or Reject buttons. |
+| `03-progress.png` | Live transfer progress showing live speed, percentage and expected time remaining. |
+| `04-file-manager.png` | File manager dashboard with storage overview, category filters, recent previews and Recycle Bin. |
+| `05-media-player.png` | Built-in video player with seek preview, -10s and +10s skip, Volume Boost and Delete controls. |
+| `06-sftp.png` | Home server browser playing movies, music and photos directly over your Wi-Fi network. |
+| `07-customize.png` | Settings screen with Teal accent colour, Simple UI, smooth focus highlight and transfer options. |
+| `08-adaptive.png` | Responsive phone and tablet layouts with icon navigation and low-storage warning. |
 
 ## Source captures
 
@@ -55,7 +57,7 @@ UI changes:
 
 1. Boot a 1080p Android TV emulator (or use a 1920×1080 TV capture).
 2. Capture the screens listed above with `adb exec-out screencap -p > raw/01-home-dark.png`.
-3. Run `python3 store/assets/build_play_screenshots.py` (renders v1.3.0 screenshots via headless Google Chrome) or `python3 store/assets/generate_assets.py` (for icons and banners).
+3. Run `python3 store/assets/build_play_screenshots.py` (TV) and `python3 store/assets/build_mobile_screenshots.py` (Phone) via headless Google Chrome, or `python3 store/assets/generate_assets.py` (icons and banners).
 
 The feature graphic composites the real 512×512 app icon from
 `brand/app-icon-512.png` as a rounded, shadowed tile — it does not redraw the

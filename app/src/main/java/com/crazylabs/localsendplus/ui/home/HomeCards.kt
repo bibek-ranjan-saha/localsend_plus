@@ -15,6 +15,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -54,6 +56,7 @@ import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.data.model.TransferDirection
 import com.crazylabs.localsendplus.data.model.TransferSession
+import com.crazylabs.localsendplus.data.model.TransferStage
 import com.crazylabs.localsendplus.ui.components.AppIcon
 import com.crazylabs.localsendplus.ui.components.AppIconKind
 import com.crazylabs.localsendplus.ui.components.LiveDot
@@ -88,6 +91,8 @@ internal fun TopRow(
     onToggleReceive: () -> Unit,
     onAccept: () -> Unit,
     onReject: () -> Unit,
+    onCancelTransfer: (TransferSession) -> Unit,
+    onSkipChecksum: (TransferSession) -> Unit,
 ) {
     val simpleUi = AppTheme.simpleUi
     AnimatedContent(
@@ -107,12 +112,12 @@ internal fun TopRow(
         } else if (compact) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SendCard(focusRequester = sendFocus, onClick = onSend, modifier = Modifier.fillMaxWidth())
-                StatusCard(status = status, activeSessions = activeSessions, deviceName = deviceName, peerCount = peerCount, compact = true, onToggleReceive = onToggleReceive, modifier = Modifier.fillMaxWidth())
+                StatusCard(status = status, activeSessions = activeSessions, deviceName = deviceName, peerCount = peerCount, compact = true, onToggleReceive = onToggleReceive, onCancelTransfer = onCancelTransfer, onSkipChecksum = onSkipChecksum, modifier = Modifier.fillMaxWidth())
             }
         } else {
             Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 SendCard(focusRequester = sendFocus, onClick = onSend, modifier = Modifier.weight(1f).fillMaxHeight())
-                StatusCard(status = status, activeSessions = activeSessions, deviceName = deviceName, peerCount = peerCount, compact = false, onToggleReceive = onToggleReceive, modifier = Modifier.weight(1f).fillMaxHeight())
+                StatusCard(status = status, activeSessions = activeSessions, deviceName = deviceName, peerCount = peerCount, compact = false, onToggleReceive = onToggleReceive, onCancelTransfer = onCancelTransfer, onSkipChecksum = onSkipChecksum, modifier = Modifier.weight(1f).fillMaxHeight())
             }
         }
     }
@@ -161,6 +166,8 @@ internal fun StatusCard(
     peerCount: Int,
     compact: Boolean,
     onToggleReceive: () -> Unit,
+    onCancelTransfer: (TransferSession) -> Unit,
+    onSkipChecksum: (TransferSession) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.colors
@@ -173,7 +180,9 @@ internal fun StatusCard(
     ) {
         Column(modifier = Modifier.fillMaxWidth().fillMaxHeight().heightIn(min = HeroMinHeight).padding(horizontal = 22.dp, vertical = 16.dp), verticalArrangement = Arrangement.Center) {
             when (status) {
-                is StatusState.Busy -> activeSessions.firstOrNull { it.sessionId == status.sessionId }?.let { BusyContent(it, status.extraCount, compact) }
+                is StatusState.Busy -> activeSessions.firstOrNull { it.sessionId == status.sessionId }?.let {
+                    BusyContent(it, status.extraCount, compact, onCancelTransfer, onSkipChecksum)
+                }
                 StatusState.NoNetwork -> {
                     StatusLine(text = stringResource(R.string.no_network), on = false)
                     Spacer(Modifier.height(6.dp))
@@ -220,8 +229,15 @@ private fun BodyText(text: String) {
     Text(text = text, fontSize = 15.sp, color = AppTheme.colors.textSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BusyContent(session: TransferSession, extraCount: Int, compact: Boolean) {
+private fun BusyContent(
+    session: TransferSession,
+    extraCount: Int,
+    compact: Boolean,
+    onCancel: (TransferSession) -> Unit,
+    onSkipChecksum: (TransferSession) -> Unit,
+) {
     val colors = AppTheme.colors
     val receiving = session.direction == TransferDirection.RECEIVING
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -240,6 +256,46 @@ private fun BusyContent(session: TransferSession, extraCount: Int, compact: Bool
             Spacer(Modifier.height(8.dp))
             TransferProgressLine(session, compact = true)
             TransferLiveMetrics(session, compact = true)
+            if (session.hasPendingChecksum && session.stage == TransferStage.TRANSFERRING) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.transfer_checksum_checking),
+                    fontSize = 11.sp,
+                    color = colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else if (receiving && session.checksumSkipped && session.stage == TransferStage.TRANSFERRING) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.transfer_checksum_skipped),
+                    fontSize = 11.sp,
+                    color = colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TvButton(
+                    label = stringResource(R.string.cancel_transfer),
+                    compact = true,
+                    containerColor = colors.error,
+                    onClick = { onCancel(session) },
+                )
+                if (session.hasPendingChecksum) {
+                    TvButton(
+                        label = stringResource(R.string.skip_checksum_action),
+                        compact = true,
+                        containerColor = colors.track,
+                        contentColor = colors.textPrimary,
+                        onClick = { onSkipChecksum(session) },
+                    )
+                }
+            }
         }
     }
 }

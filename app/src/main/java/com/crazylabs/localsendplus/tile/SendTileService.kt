@@ -35,7 +35,7 @@ class SendTileService : TileService() {
         super.onClick()
         val intent = Intent(applicationContext, MainActivity::class.java).apply {
             putExtra("navigate_to", "send")
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             // API 34+ wants a PendingIntent; the Intent overload is deprecated.

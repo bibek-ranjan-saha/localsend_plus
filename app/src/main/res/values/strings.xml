@@ -167,6 +167,9 @@
     <string name="eta_label">ETA: %1$s</string>
     <string name="files_done_label">%1$d / %2$d files</string>
     <string name="cancel_transfer">Cancel</string>
+    <string name="skip_checksum_action">Skip checksum</string>
+    <string name="transfer_checksum_checking">Verifying SHA-256 checksum during transfer</string>
+    <string name="transfer_checksum_skipped">Checksum verification skipped</string>
     <string name="done">Done</string>
     <string name="verified">Verified</string>
 

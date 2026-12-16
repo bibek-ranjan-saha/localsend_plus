@@ -101,8 +101,9 @@ internal fun MainContentHost(
     fun back(): Boolean = if (backStack.size <= 1) false else { backStack.removeAt(backStack.lastIndex); true }
 
     var showExitConfirmation by rememberSaveable { mutableStateOf(false) }
+    var isExiting by remember { mutableStateOf(false) }
     val exitScope = rememberCoroutineScope()
-    BackHandler(enabled = true) { if (backStack.size > 1) back() else showExitConfirmation = true }
+    BackHandler(enabled = !isExiting) { if (backStack.size > 1) back() else showExitConfirmation = true }
 
     LaunchedEffect(fileNavSignal.value) { if (fileNavSignal.value > 0) open(AppScreen.FILES) }
     LaunchedEffect(sendNavSignal.value) { if (sendNavSignal.value > 0) { sendTargetId = null; open(AppScreen.SEND) } }
@@ -130,8 +131,8 @@ internal fun MainContentHost(
         }
         completionReady = true
     }
-    LaunchedEffect(receiveSessions, sendSessions, resultPrompt, completionReady) {
-        if (!completionReady || resultPrompt != null) return@LaunchedEffect
+    LaunchedEffect(receiveSessions, sendSessions, resultPrompt, completionReady, isExiting) {
+        if (isExiting || !completionReady || resultPrompt != null) return@LaunchedEffect
         val finished = (receiveSessions + sendSessions).filter {
             it.status in setOf(TransferStatus.COMPLETED, TransferStatus.FAILED, TransferStatus.INCOMPLETE) && it.sessionId !in promptedSessions
         }
@@ -191,7 +192,7 @@ internal fun MainContentHost(
 
     TransferResultPopup(
         result = resultPrompt,
-        visible = showResultPrompt && !showExitConfirmation,
+        visible = showResultPrompt && !showExitConfirmation && !isExiting,
         onDismiss = { showResultPrompt = false },
         onViewReceivedFiles = {
             exitScope.launch {
@@ -203,11 +204,16 @@ internal fun MainContentHost(
     )
 
     ExitConfirmDialog(
-        visible = showExitConfirmation,
+        visible = showExitConfirmation && !isExiting,
         activeTransferCount = activeTransferCount,
-        simpleUi = simpleUi,
         onCancel = { showExitConfirmation = false },
-        onConfirm = { showExitConfirmation = false; onExitApp() },
+        onConfirm = {
+            isExiting = true
+            showExitConfirmation = false
+            showResultPrompt = false
+            resultPrompt = null
+            onExitApp()
+        },
     )
 }
 
@@ -216,11 +222,9 @@ internal fun MainContentHost(
 private fun ExitConfirmDialog(
     visible: Boolean,
     activeTransferCount: Int,
-    simpleUi: Boolean,
     onCancel: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     val cancelFocus = remember { FocusRequester() }
     AnimatedPopupDialog(visible = visible, onDismissRequest = onCancel, initialFocus = cancelFocus) {
         Surface(
@@ -238,15 +242,7 @@ private fun ExitConfirmDialog(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(vertical = 4.dp)) {
                     TvButton(label = stringResource(R.string.exit_cancel), modifier = Modifier.focusRequester(cancelFocus), onClick = onCancel)
-                    TvButton(
-                        label = stringResource(R.string.exit_confirm),
-                        onClick = {
-                            scope.launch {
-                                delay(if (simpleUi) 0L else POPUP_EXIT_DURATION_MS.toLong())
-                                onConfirm()
-                            }
-                        },
-                    )
+                    TvButton(label = stringResource(R.string.exit_confirm), onClick = onConfirm)
                 }
             }
         }

@@ -50,7 +50,15 @@ pre{margin:0;background:#0b0e14;border:1px solid var(--line);border-radius:8px;p
   <div class="row"><label>File Path <input id="file" value="__FILE__" placeholder="/path/to/video.mp4"></label></div>
   <div class="row">
     <button onclick="pickFile()">Choose file…</button>
-    <button onclick="createSample()">Create 16 MB sample file</button>
+    <label style="max-width:130px">Sample MB
+      <input id="sample_mb" type="number" min="1" max="10240" value="__SAMPLE_MB__" list="sampleSizes">
+    </label>
+    <datalist id="sampleSizes">
+      <option value="2"></option><option value="16"></option><option value="64"></option>
+      <option value="128"></option><option value="256"></option><option value="512"></option>
+      <option value="1024"></option><option value="2048"></option>
+    </datalist>
+    <button id="sampleBtn" onclick="createSample()">Create sample file</button>
     <span class="muted" id="fileInfo">No file selected</span>
   </div>
 </div>
@@ -65,15 +73,15 @@ pre{margin:0;background:#0b0e14;border:1px solid var(--line);border-radius:8px;p
 </div>
 <div class="card"><pre id="log"></pre></div>
 </div><script>
-const TOKEN="__TOKEN__",g=id=>document.getElementById(id);
+const TOKEN="__TOKEN__",g=id=>document.getElementById(id);let creating=false;
 async function api(p,b={}){const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":TOKEN},body:JSON.stringify(b)});return r.json()}
 function params(){return{host:g("host").value.trim(),port:parseInt(g("port").value||"53317",10),alias:g("alias").value.trim(),file:g("file").value.trim(),mode:g("mode").value,chunk_kb:parseInt(g("chunk_kb").value||"64",10),throttle:parseInt(g("throttle").value||"0",10)}}
 async function adbForward(){const r=await api("/api/adb",params());if(r.host)g("host").value=r.host;refresh()}
 async function checkReceiver(){await api("/api/check",params());refresh()}
-async function createSample(){const r=await api("/api/sample",{});if(r.file){g("file").value=r.file;g("fileInfo").textContent=r.info||r.file}refresh()}
+async function createSample(){creating=true;g("sampleBtn").disabled=true;try{const size_mb=parseInt(g("sample_mb").value||"16",10);const r=await api("/api/sample",{size_mb});if(r.file){g("file").value=r.file;g("fileInfo").textContent=r.info||r.file}}finally{creating=false;refresh()}}
 async function pickFile(){const r=await api("/api/pick",{});if(r.file){g("file").value=r.file;g("fileInfo").textContent=r.info||r.file}refresh()}
 async function sendFile(){await api("/api/send",params());refresh()}
-async function refresh(){const s=await(await fetch("/api/state")).json();g("status").textContent=s.status;g("receiver").textContent=s.receiver;if(s.file_info)g("fileInfo").textContent=s.file_info;g("prog").value=s.progress;g("sendBtn").disabled=s.busy;const l=g("log");l.textContent=s.logs.join("\\n");l.scrollTop=l.scrollHeight}
+async function refresh(){const s=await(await fetch("/api/state")).json();g("status").textContent=s.status;g("receiver").textContent=s.receiver;if(s.file_info)g("fileInfo").textContent=s.file_info;g("prog").value=s.progress;g("sendBtn").disabled=s.busy;g("sampleBtn").disabled=s.busy||creating;const l=g("log");l.textContent=s.logs.join("\\n");l.scrollTop=l.scrollHeight}
 setInterval(refresh,400);refresh();
 </script></body></html>"""
 
@@ -105,8 +113,8 @@ def run_web_ui(args: Any, sender_mod: Any) -> int:
     page_bytes = (
         HTML_PAGE.replace("__TOKEN__", token).replace("__HOST__", esc(args.host))
         .replace("__PORT__", str(args.port)).replace("__ALIAS__", esc(args.alias))
-        .replace("__FILE__", esc(args.file or "")).replace("__CHUNK_KB__", str(args.chunk_kb))
-        .replace("__THROTTLE__", str(args.throttle)).encode("utf-8")
+        .replace("__FILE__", esc(args.file or "")).replace("__SAMPLE_MB__", str(getattr(args, "sample_mb", None) or 16))
+        .replace("__CHUNK_KB__", str(args.chunk_kb)).replace("__THROTTLE__", str(args.throttle)).encode("utf-8")
     )
 
     class Handler(BaseHTTPRequestHandler):
@@ -170,14 +178,21 @@ def run_web_ui(args: Any, sender_mod: Any) -> int:
                 return self._send_json({"ok": True})
 
             if self.path == "/api/sample":
-                path = os.path.join(tempfile.gettempdir(), "localsend_sample_16mb.bin")
-                with open(path, "wb") as f:
-                    f.write(os.urandom(1024 * 1024) * 16)
-                info = f"localsend_sample_16mb.bin ({sender_mod.human_size(os.path.getsize(path))})"
-                add_log(f"Created sample file: {path}")
-                with lock:
-                    state["file_info"], state["status"] = info, "Sample file ready."
-                return self._send_json({"file": path, "info": info})
+                try:
+                    size_mb = sender_mod.parse_sample_size_mb(body.get("size_mb", 16))
+                    with lock:
+                        state["status"] = f"Creating {size_mb} MB sample file..."
+                    path = str(sender_mod.create_sample_file(size_mb))
+                    info = f"{os.path.basename(path)} ({sender_mod.human_size(os.path.getsize(path))})"
+                    add_log(f"Created {size_mb} MB sample file: {path}")
+                    with lock:
+                        state["file_info"], state["status"] = info, "Sample file ready."
+                    return self._send_json({"file": path, "info": info})
+                except Exception as exc:
+                    add_log(f"ERROR: {exc}")
+                    with lock:
+                        state["status"] = f"Error: {exc}"
+                    return self._send_json({"error": str(exc)}, 400)
 
             if self.path == "/api/pick":
                 path = ""

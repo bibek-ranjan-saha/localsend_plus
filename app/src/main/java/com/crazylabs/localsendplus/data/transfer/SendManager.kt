@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 
 class SendManager(
     private val settings: SettingsStore,
@@ -45,7 +46,8 @@ class SendManager(
     private val sessions = ConcurrentHashMap<String, TransferSession>()
     private val cancelled = ConcurrentHashMap<String, AtomicBoolean>()
     private val remoteSession = ConcurrentHashMap<String, String>()
-    private val remotePeerPorts = ConcurrentHashMap<String, Int>()
+    private val remoteTargets = ConcurrentHashMap<String, Triple<Int, String, Boolean>>()
+    private val activeCalls = ConcurrentHashMap<String, MutableSet<Call>>()
     private val progressSamples = ConcurrentHashMap<String, Pair<Long, Long>>()
     private val _sessionFlow = MutableStateFlow<List<TransferSession>>(emptyList())
     val sessionFlow: StateFlow<List<TransferSession>> = _sessionFlow.asStateFlow()
@@ -55,7 +57,7 @@ class SendManager(
         val localId = UUID.randomUUID().toString()
         val cancelFlag = AtomicBoolean(false)
         cancelled[localId] = cancelFlag
-        remotePeerPorts[localId] = peer.info.port
+        remoteTargets[localId] = Triple(peer.info.port, peer.info.protocol, peer.info.version.startsWith("1."))
 
         val initialFiles = files.mapIndexed { index, file ->
             val id = index.toString()
@@ -84,14 +86,33 @@ class SendManager(
                         throw IllegalStateException("Source file is unavailable or changed: ${file.name}")
                     }
                 }
-                val response = client.prepareUpload(peer.ip, peer.info.port, PrepareUploadRequest(settings.deviceInfo(), metadata))
-                if (response == null) {
+                val outcome = client.prepareUploadWithFallback(
+                    peer.ip, peer.info.port, PrepareUploadRequest(settings.deviceInfo(), metadata),
+                    peer.info.protocol, peer.info.version,
+                    shouldCancel = { cancelFlag.get() },
+                    onCallCreated = { call ->
+                        activeCalls.computeIfAbsent(localId) { ConcurrentHashMap.newKeySet() }.add(call)
+                        if (cancelFlag.get()) runCatching { call.cancel() }
+                    },
+                )
+                if (cancelFlag.get()) {
+                    outcome?.response?.sessionId?.let { remoteId ->
+                        client.cancel(peer.ip, peer.info.port, remoteId, outcome.protocol, outcome.isV1)
+                    }
+                    update(localId) { it.copy(status = TransferStatus.CANCELLED) }
+                    markAllFiles(localId, TransferStatus.CANCELLED, "Canceled")
+                    FirebaseEvents.track("send_finished", "status" to "cancelled", "file_count" to files.size)
+                    return@launch
+                }
+                val response = outcome?.response
+                if (outcome == null || response == null) {
                     FirebaseEvents.track("send_finished", "status" to "failed", "file_count" to files.size)
                     update(localId) { it.copy(status = TransferStatus.FAILED) }
                     markAllFiles(localId, TransferStatus.FAILED)
                     return@launch
                 }
 
+                remoteTargets[localId] = Triple(peer.info.port, outcome.protocol, outcome.isV1)
                 remoteSession[localId] = response.sessionId
                 update(localId) { it.copy(status = TransferStatus.IN_PROGRESS, stage = TransferStage.TRANSFERRING, stageProgress = 0f) }
 
@@ -115,16 +136,25 @@ class SendManager(
                                     failed.set(true); return@withPermit
                                 }
                                 setFile(localId, fileId, TransferStatus.IN_PROGRESS)
-                                val result = client.uploadFile(peer.ip, peer.info.port, response.sessionId, fileId, token, file, mimeOf(file)) { sent, total ->
+                                val result = client.uploadFile(
+                                    peer.ip, peer.info.port, response.sessionId, fileId, token, file, mimeOf(file),
+                                    outcome.protocol, outcome.isV1,
+                                    shouldCancel = { cancelFlag.get() },
+                                    onCallCreated = { call ->
+                                        activeCalls.computeIfAbsent(localId) { ConcurrentHashMap.newKeySet() }.add(call)
+                                        if (cancelFlag.get()) runCatching { call.cancel() }
+                                    },
+                                ) { sent, total ->
                                     setFileProgress(localId, fileId, sent, total)
                                     if (concurrency == 1 && total > 0 && sent >= total) update(localId) { it.copy(stage = TransferStage.WAITING_FOR_RECEIVER) }
                                 }
-                                if (cancelFlag.get()) {
+                                if (cancelFlag.get() || result == UploadResult.CANCELLED) {
                                     setFile(localId, fileId, TransferStatus.CANCELLED, "Canceled")
                                 } else {
                                     val ok = result == UploadResult.SUCCESS
                                     val err = when (result) {
                                         UploadResult.SUCCESS -> null
+                                        UploadResult.CANCELLED -> "Canceled"
                                         UploadResult.SOURCE_CHANGED -> "Source file was removed or changed during transfer"
                                         UploadResult.REMOTE_FAILURE -> "The receiver could not save or verify this file"
                                     }
@@ -138,7 +168,7 @@ class SendManager(
                 val allOk = !failed.get() && !cancelFlag.get()
 
                 if ((!allOk || cancelFlag.get()) && remoteSession[localId] != null) {
-                    client.cancel(peer.ip, peer.info.port, remoteSession.getValue(localId))
+                    client.cancel(peer.ip, peer.info.port, remoteSession.getValue(localId), outcome.protocol, outcome.isV1)
                 }
                 val finalStatus = when {
                     cancelFlag.get() -> TransferStatus.CANCELLED
@@ -148,14 +178,19 @@ class SendManager(
                 update(localId) { it.copy(status = finalStatus, stage = TransferStage.TRANSFERRING) }
                 FirebaseEvents.track("send_finished", "status" to finalStatus.name.lowercase(), "file_count" to files.size)
             } catch (error: Exception) {
-                FirebaseDiagnostics.recordException(error)
-                update(localId) { it.copy(status = TransferStatus.FAILED) }
-                markAllFiles(localId, TransferStatus.FAILED, error.message ?: "Transfer failed")
-                FirebaseEvents.track("send_finished", "status" to "failed", "file_count" to files.size)
-                Log.e(TAG, "send failed unexpectedly", error)
+                if (cancelFlag.get()) {
+                    update(localId) { it.copy(status = TransferStatus.CANCELLED) }
+                    markAllFiles(localId, TransferStatus.CANCELLED, "Canceled")
+                } else {
+                    FirebaseDiagnostics.recordException(error)
+                    update(localId) { it.copy(status = TransferStatus.FAILED) }
+                    markAllFiles(localId, TransferStatus.FAILED, error.message ?: "Transfer failed")
+                    FirebaseEvents.track("send_finished", "status" to "failed", "file_count" to files.size)
+                    Log.e(TAG, "send failed unexpectedly", error)
+                }
             } finally {
-                cancelled.remove(localId); remoteSession.remove(localId); remotePeerPorts.remove(localId)
-                progressSamples.remove(localId)
+                cancelled.remove(localId); remoteSession.remove(localId); remoteTargets.remove(localId)
+                activeCalls.remove(localId); progressSamples.remove(localId)
             }
         }
         return localId
@@ -163,10 +198,12 @@ class SendManager(
 
     fun cancel(localId: String) {
         cancelled[localId]?.set(true)
+        activeCalls[localId]?.toList()?.forEach { runCatching { it.cancel() } }
         val remoteId = remoteSession[localId]
         val session = sessions[localId]
         if (remoteId != null && session != null) {
-            scope.launch { client.cancel(session.peerIp, remotePeerPorts[localId] ?: DeviceInfo.DEFAULT_PORT, remoteId) }
+            val (port, proto, isV1) = remoteTargets[localId] ?: Triple(DeviceInfo.DEFAULT_PORT, "http", false)
+            scope.launch { client.cancel(session.peerIp, port, remoteId, proto, isV1) }
         }
         update(localId) { s ->
             s.copy(

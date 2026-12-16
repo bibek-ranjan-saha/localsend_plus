@@ -44,6 +44,7 @@ import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.core.FirebaseEvents
 import com.crazylabs.localsendplus.core.LocalSendCore
+import com.crazylabs.localsendplus.data.model.TransferDirection
 import com.crazylabs.localsendplus.data.model.TransferStatus
 import com.crazylabs.localsendplus.service.LocalSendService
 import com.crazylabs.localsendplus.ui.components.AppIconKind
@@ -189,6 +190,13 @@ fun HomeScreen(
                             onToggleReceive = onToggleReceive,
                             onAccept = { incoming?.let { LocalSendCore.receive.approve(it.sessionId) } },
                             onReject = { incoming?.let { LocalSendCore.receive.reject(it.sessionId) } },
+                            onCancelTransfer = { session ->
+                                if (session.direction == TransferDirection.RECEIVING) LocalSendCore.receive.cancel(session.sessionId)
+                                else LocalSendCore.send.cancel(session.sessionId)
+                            },
+                            onSkipChecksum = { session ->
+                                if (session.direction == TransferDirection.RECEIVING) LocalSendCore.receive.skipChecksum(session.sessionId)
+                            },
                         )
                     }
                 }

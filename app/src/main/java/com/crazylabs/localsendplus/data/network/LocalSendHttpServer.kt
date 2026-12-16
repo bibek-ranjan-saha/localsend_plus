@@ -8,6 +8,7 @@ import com.crazylabs.localsendplus.data.model.PrepareUploadRequest
 import com.crazylabs.localsendplus.data.model.PrepareUploadResponse
 import com.crazylabs.localsendplus.data.model.TransferStage
 import com.squareup.moshi.Moshi
+import com.squareup.moshi.Types
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
@@ -29,7 +30,10 @@ interface LocalSendServerHandler {
     fun deviceInfo(): DeviceInfo
     fun saveDirectory(): File
     fun skipChecksumVerification(): Boolean
+    fun shouldSkipChecksum(sessionId: String): Boolean = skipChecksumVerification()
+    fun isSessionCancelled(sessionId: String): Boolean = false
     fun onPrepareUpload(sessionId: String, sender: DeviceInfo, files: Map<String, FileMetadata>, remoteIp: String): Boolean
+    fun onPeerRegistered(peer: DeviceInfo, remoteIp: String) = Unit
     fun onUploadProgress(sessionId: String, fileId: String, received: Long, total: Long, speedBps: Long)
     fun onUploadStage(sessionId: String, stage: TransferStage)
     fun onUploadVerificationProgress(sessionId: String, checkedBytes: Long, totalBytes: Long)
@@ -57,13 +61,9 @@ class LocalSendHttpServer(
 
     private val isRunning = AtomicBoolean(false)
     private var serverSocket: ServerSocket? = null
-    private val pool = ThreadPoolExecutor(
-        4,
-        24,
-        30L,
-        TimeUnit.SECONDS,
-        SynchronousQueue(),
-    ) { r -> Thread(r, "ls-http").apply { isDaemon = true } }
+    private val deviceAdapter = moshi.adapter(DeviceInfo::class.java)
+    private val mapAdapter = moshi.adapter<Map<String, String>>(Types.newParameterizedType(Map::class.java, String::class.java, String::class.java))
+    private val pool = ThreadPoolExecutor(4, 24, 30L, TimeUnit.SECONDS, SynchronousQueue()) { r -> Thread(r, "ls-http").apply { isDaemon = true } }
     private val approvalSlots = Semaphore(MAX_PENDING_APPROVALS)
 
     private val sessions = ConcurrentHashMap<String, MutableMap<String, String>>()
@@ -71,6 +71,7 @@ class LocalSendHttpServer(
     private val sessionCreatedAt = ConcurrentHashMap<String, Long>()
     private val activeClients = ConcurrentHashMap.newKeySet<Socket>()
     private val cancelledSessions = ConcurrentHashMap.newKeySet<String>()
+    private val skipChecksumSessions = ConcurrentHashMap.newKeySet<String>()
     private val activeUploads = ConcurrentHashMap<String, MutableSet<Socket>>()
     private val destinationLock = Any()
 
@@ -108,7 +109,24 @@ class LocalSendHttpServer(
         activeClients.forEach { runCatching { it.close() } }; activeClients.clear()
         sessions.keys.toList().forEach { handler.onSessionCancelled(it) }
         sessions.clear(); sessionFiles.clear(); sessionCreatedAt.clear()
-        activeUploads.clear(); cancelledSessions.clear()
+        activeUploads.clear(); cancelledSessions.clear(); skipChecksumSessions.clear()
+    }
+
+    /** Gracefully stops all active uploads for [sessionId] and marks it so temp files are deleted. */
+    fun cancelSession(sessionId: String) {
+        if (sessionId.isBlank()) return
+        cancelledSessions.add(sessionId)
+        activeUploads[sessionId]?.toList()?.forEach { runCatching { it.close() } }
+        if (activeUploads[sessionId].isNullOrEmpty()) cancelledSessions.remove(sessionId)
+        sessions.remove(sessionId)
+        sessionFiles.remove(sessionId)
+        sessionCreatedAt.remove(sessionId)
+        skipChecksumSessions.remove(sessionId)
+    }
+
+    /** Skips checksum calculation/verification for an active receive session. */
+    fun skipSessionChecksum(sessionId: String) {
+        if (sessionId.isNotBlank()) skipChecksumSessions.add(sessionId)
     }
 
     private fun handleConnection(client: Socket) {
@@ -120,22 +138,23 @@ class LocalSendHttpServer(
             val out = client.getOutputStream()
             val head = readHead(input) ?: return respondJson(out, 400, """{"message":"Bad Request"}""")
 
+            val infoJson by lazy { deviceAdapter.toJson(handler.deviceInfo()) }
+            val isV1 = head.path.startsWith("/api/localsend/v1/")
+            val route = head.path.removePrefix("/api/localsend/v2").removePrefix("/api/localsend/v1")
+            val ip = client.inetAddress?.hostAddress.orEmpty()
             when {
-                head.method == "GET" && head.path == "/api/localsend/v2/info" ->
-                    respondJson(out, 200, moshi.adapter(DeviceInfo::class.java).toJson(handler.deviceInfo()))
-                head.method == "POST" && head.path == "/api/localsend/v2/register" ->
-                    respondJson(out, 200, moshi.adapter(DeviceInfo::class.java).toJson(handler.deviceInfo()))
-                head.method == "POST" && head.path == "/api/localsend/v2/prepare-upload" ->
-                    handlePrepareUpload(out, readBodyString(input, head.contentLength), client.inetAddress?.hostAddress.orEmpty())
-                head.method == "POST" && head.path == "/api/localsend/v2/upload" ->
-                    handleUpload(input, out, head, client)
-                head.method == "POST" && head.path == "/api/localsend/v2/cancel" -> {
+                head.method == "GET" && route == "/info" -> respondJson(out, 200, infoJson)
+                head.method == "POST" && route == "/register" -> {
+                    runCatching { deviceAdapter.fromJson(readBodyString(input, head.contentLength)) }.getOrNull()?.let { handler.onPeerRegistered(it, ip) }
+                    respondJson(out, 200, infoJson)
+                }
+                head.method == "POST" && (route == "/prepare-upload" || (isV1 && route == "/send-request")) ->
+                    handlePrepareUpload(out, readBodyString(input, head.contentLength), ip, isV1)
+                head.method == "POST" && (route == "/upload" || (isV1 && route == "/send")) -> handleUpload(input, out, head, client)
+                head.method == "POST" && route == "/cancel" -> {
                     val sessionId = head.query["sessionId"].orEmpty()
                     if (sessionId.isNotBlank() && (sessions.containsKey(sessionId) || activeUploads.containsKey(sessionId))) {
-                        cancelledSessions.add(sessionId)
-                        activeUploads[sessionId]?.toList()?.forEach { runCatching { it.close() } }
-                        if (activeUploads[sessionId].isNullOrEmpty()) cancelledSessions.remove(sessionId)
-                        sessions.remove(sessionId); sessionFiles.remove(sessionId); sessionCreatedAt.remove(sessionId)
+                        cancelSession(sessionId)
                         handler.onSessionCancelled(sessionId)
                     }
                     respondJson(out, 200, "{}")
@@ -149,7 +168,7 @@ class LocalSendHttpServer(
         }
     }
 
-    private fun handlePrepareUpload(out: OutputStream, body: String, remoteIp: String) {
+    private fun handlePrepareUpload(out: OutputStream, body: String, remoteIp: String, isV1: Boolean = false) {
         val cutoff = System.currentTimeMillis() - SESSION_TTL_MS
         sessionCreatedAt.entries.removeIf { (id, createdAt) ->
             val expired = createdAt < cutoff && activeUploads[id].isNullOrEmpty()
@@ -180,16 +199,19 @@ class LocalSendHttpServer(
                 sessions.remove(sessionId); sessionFiles.remove(sessionId); sessionCreatedAt.remove(sessionId)
                 return respondJson(out, 403, """{"message":"Rejected"}""")
             }
-            respondJson(out, 200, moshi.adapter(PrepareUploadResponse::class.java).toJson(PrepareUploadResponse(sessionId, tokens)))
+            val json = if (isV1) mapAdapter.toJson(tokens) else moshi.adapter(PrepareUploadResponse::class.java).toJson(PrepareUploadResponse(sessionId, tokens))
+            respondJson(out, 200, json)
         } finally {
             approvalSlots.release()
         }
     }
 
     private fun handleUpload(input: InputStream, out: OutputStream, head: Head, client: Socket) {
-        val sessionId = head.query["sessionId"].orEmpty()
         val fileId = head.query["fileId"].orEmpty()
         val token = head.query["token"].orEmpty()
+        val sessionId = head.query["sessionId"].orEmpty().ifBlank {
+            sessions.entries.firstOrNull { (_, map) -> constantTimeEquals(map[fileId], token) }?.key.orEmpty()
+        }
         val tokens = sessions[sessionId]
         if (tokens == null || !constantTimeEquals(tokens[fileId], token)) return respondJson(out, 403, """{"message":"Invalid session or token"}""")
         val metadata = sessionFiles[sessionId]?.get(fileId) ?: return respondJson(out, 400, """{"message":"Unknown file"}""")
@@ -208,18 +230,26 @@ class LocalSendHttpServer(
         var received = 0L; var lastTime = System.currentTimeMillis(); var lastBytes = 0L; var speed = 0L
         var uploadCommitted = false
 
-        val skipChecksum = handler.skipChecksumVerification()
-        val digest = if (!skipChecksum && !metadata.sha256.isNullOrEmpty()) MessageDigest.getInstance("SHA-256") else null
+        fun isCancelled(): Boolean = sessionId in cancelledSessions || handler.isSessionCancelled(sessionId)
+        fun isChecksumSkipped(): Boolean =
+            handler.skipChecksumVerification() ||
+                sessionId in skipChecksumSessions ||
+                handler.shouldSkipChecksum(sessionId)
+
+        var digest: MessageDigest? =
+            if (!isChecksumSkipped() && !metadata.sha256.isNullOrEmpty()) MessageDigest.getInstance("SHA-256") else null
         try {
             BufferedOutputStream(FileOutputStream(tmp), CHUNK_SIZE).use { fos ->
                 val buffer = ByteArray(CHUNK_SIZE)
                 while (received < total) {
-                    if (sessionId in cancelledSessions) break
+                    if (isCancelled()) break
                     val toRead = minOf(buffer.size.toLong(), total - received).toInt()
                     val read = bodyInput.read(buffer, 0, toRead)
                     if (read == -1) break
                     fos.write(buffer, 0, read)
-                    digest?.update(buffer, 0, read)
+                    if (digest != null) {
+                        if (isChecksumSkipped()) digest = null else digest?.update(buffer, 0, read)
+                    }
                     received += read
                     val now = System.currentTimeMillis()
                     if (now - lastTime >= 400) {
@@ -230,7 +260,7 @@ class LocalSendHttpServer(
                 }
                 fos.flush()
             }
-            if (sessionId in cancelledSessions) { tmp.delete(); return }
+            if (isCancelled()) { deleteFileQuietly(tmp); return }
             handler.onUploadProgress(sessionId, fileId, received, total, speed)
 
             if (total > 0 && received < total) {
@@ -239,22 +269,27 @@ class LocalSendHttpServer(
                 return respondJson(out, 500, """{"message":"Transfer incomplete"}""")
             }
 
+            if (isCancelled()) { deleteFileQuietly(tmp); return }
             handler.onUploadStage(sessionId, TransferStage.FINALIZING)
             val destination = moveToUniqueDestination(tmp, dir, safeName) ?: error("Could not finalize uploaded file")
             finalFile = destination
-            val verified = if (digest == null) true else {
+            if (isCancelled()) { deleteFileQuietly(destination); return }
+
+            val activeDigest = if (isChecksumSkipped()) null else digest
+            val verified = if (activeDigest == null) true else {
                 val expected = metadata.sha256.orEmpty().lowercase()
-                val actual = digest.digest().joinToString("") { "%02x".format(it) }
+                val actual = activeDigest.digest().joinToString("") { "%02x".format(it) }
                 constantTimeEquals(actual, expected)
             }
 
-            if (sessionId in cancelledSessions) { destination.delete(); return }
+            if (isCancelled()) { deleteFileQuietly(destination); return }
             handler.onUploadComplete(sessionId, fileId, destination.absolutePath, verified)
             uploadCommitted = verified
             if (verified) respondJson(out, 200, "{}") else respondJson(out, 422, """{"message":"Checksum verification failed"}""")
         } catch (e: Exception) {
-            if (sessionId in cancelledSessions) {
-                tmp.delete(); finalFile?.delete()
+            if (isCancelled()) {
+                deleteFileQuietly(tmp)
+                deleteFileQuietly(finalFile)
             } else if (uploadCommitted) {
                 Log.w(TAG, "upload response failed after commit for $fileId", e)
             } else {
@@ -267,21 +302,32 @@ class LocalSendHttpServer(
                         tmp.takeIf { it.exists() && it.length() > 0L },
                         finalFile?.takeIf { it.exists() && it.length() > 0L },
                     ).firstOrNull()
-                    if (recoverable != tmp) tmp.delete()
-                    if (recoverable == null) finalFile?.delete()
+                    if (recoverable != tmp) deleteFileQuietly(tmp)
+                    if (recoverable == null) deleteFileQuietly(finalFile)
                     handler.onUploadFailed(sessionId, fileId, e.message ?: "Upload could not be saved", recoverable?.absolutePath)
                 }
             }
-            runCatching { respondJson(out, 500, """{"message":"Upload failed"}""") }
+            if (!isCancelled()) runCatching { respondJson(out, 500, """{"message":"Upload failed"}""") }
         } finally {
             activeUploads[sessionId]?.let { uploads ->
                 uploads.remove(client)
-                if (uploads.isEmpty()) { activeUploads.remove(sessionId, uploads); cancelledSessions.remove(sessionId) }
+                if (uploads.isEmpty()) {
+                    activeUploads.remove(sessionId, uploads)
+                    cancelledSessions.remove(sessionId)
+                    skipChecksumSessions.remove(sessionId)
+                }
             }
             tokens.remove(fileId)
             if (sessions[sessionId]?.isEmpty() == true) {
-                sessions.remove(sessionId); sessionFiles.remove(sessionId); sessionCreatedAt.remove(sessionId); cancelledSessions.remove(sessionId)
+                sessions.remove(sessionId); sessionFiles.remove(sessionId); sessionCreatedAt.remove(sessionId)
+                cancelledSessions.remove(sessionId); skipChecksumSessions.remove(sessionId)
             }
+        }
+    }
+
+    private fun deleteFileQuietly(file: File?) {
+        if (file != null && file.exists() && !file.delete()) {
+            Log.w(TAG, "could not delete temp file: ${file.absolutePath}")
         }
     }
 

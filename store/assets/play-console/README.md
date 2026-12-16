@@ -8,9 +8,9 @@ screenshot validation and the Android TV guidelines.
 |---|---|---|
 | 1 | `01-home.png` | Home, receiving on, received files (Teal theme) |
 | 2 | `02-incoming-transfer.png` | Incoming transfer with Accept / Reject |
-| 3 | `03-live-progress.png` | Live transfer progress with circular dial, speed and ETA |
-| 4 | `04-file-manager.png` | File manager with storage chart, categories & Recycle Bin |
-| 5 | `05-media-player.png` | Built-in video player (-10s/+10s seek, spinner, Vol boost) |
+| 3 | `03-live-progress.png` | Live transfer progress, speed and ETA |
+| 4 | `04-file-manager.png` | File manager with storage overview, categories & Recycle Bin |
+| 5 | `05-media-player.png` | Built-in video player (-10s/+10s skip, seek preview, Vol boost) |
 
 All five are 1920×1080 (16:9), under 500 KB.
 

@@ -72,8 +72,15 @@ fun SettingsScreen(onBack: () -> Unit) {
     var aiIntegration by remember { mutableStateOf(prefs.getBoolean("ai_integration", false)) }
     var showLanguagePicker by remember { mutableStateOf(false) }
     var showNameEditor by remember { mutableStateOf(false) }
+    var showFinderStorage by remember { mutableStateOf(false) }
+    var finderStorageEnabled by remember {
+        mutableStateOf(
+            runCatching { com.crazylabs.localsendplus.core.LocalSendCore.settings.finderStorageEnabled }
+                .getOrDefault(prefs.getBoolean("finder_storage_enabled", false))
+        )
+    }
     var aboutKind by remember { mutableStateOf<AboutKind?>(null) }
-    val overlayOpen = showLanguagePicker || showNameEditor || aboutKind != null
+    val overlayOpen = showLanguagePicker || showNameEditor || showFinderStorage || aboutKind != null
 
     // Focus the first control on arrival so the remote is useful immediately.
     val firstFocus = remember { FocusRequester() }
@@ -192,6 +199,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 onOpenLanguage = { showLanguagePicker = true },
                 onEditName = { showNameEditor = true },
                 onOpenAbout = { aboutKind = it },
+                onOpenFinderStorage = { showFinderStorage = true },
             )
         }
         }
@@ -215,6 +223,18 @@ fun SettingsScreen(onBack: () -> Unit) {
                     showNameEditor = false
                 },
                 onDismiss = { showNameEditor = false },
+            )
+        }
+
+        if (showFinderStorage && !isTelevision) {
+            com.crazylabs.localsendplus.finderstorage.FinderStorageSettingsOverlay(
+                context = context,
+                enabled = finderStorageEnabled,
+                onToggleEnabled = { enabled ->
+                    finderStorageEnabled = enabled
+                    com.crazylabs.localsendplus.core.LocalSendCore.setFinderStorageEnabled(enabled)
+                },
+                onClose = { showFinderStorage = false },
             )
         }
 

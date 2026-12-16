@@ -122,6 +122,11 @@ class DiscoveryManager(
 
     fun destroy() = scope.cancel()
 
+    /** Registers a peer discovered via incoming POST /register over HTTP. */
+    fun recordFromHttp(info: DeviceInfo, ip: String) {
+        if (info.fingerprint != deviceInfoProvider().fingerprint) record(info, ip)
+    }
+
     // ── Multicast ─────────────────────────────────────────────────────────────
 
     private suspend fun listenLoop() {
@@ -232,35 +237,8 @@ class DiscoveryManager(
         found.get()
     }
 
-    private fun probeHost(ip: String): DeviceInfo? {
-        var conn: java.net.HttpURLConnection? = null
-        return try {
-            val c = (java.net.URL("http://$ip:$PORT/api/localsend/v2/info").openConnection()
-                as java.net.HttpURLConnection).apply {
-                connectTimeout = SCAN_TIMEOUT_MS
-                readTimeout = SCAN_TIMEOUT_MS
-                requestMethod = "GET"
-            }
-            conn = c
-            if (c.responseCode != 200) return null
-            val body = c.inputStream.use { ins ->
-                val buf = ByteArray(MAX_INFO_BYTES + 1)
-                var total = 0
-                while (total < buf.size) {
-                    val r = ins.read(buf, total, buf.size - total)
-                    if (r == -1) break
-                    total += r
-                }
-                if (total > MAX_INFO_BYTES) return null
-                String(buf, 0, total, Charsets.UTF_8)
-            }
-            deviceAdapter.fromJson(body)
-        } catch (_: Exception) {
-            null
-        } finally {
-            try { conn?.disconnect() } catch (_: Exception) {}
-        }
-    }
+    private fun probeHost(ip: String): DeviceInfo? =
+        LanTlsSupport.probeDeviceInfo(ip, PORT, SCAN_TIMEOUT_MS, MAX_INFO_BYTES, deviceAdapter)
 
     private fun localIpv4(): String? {
         try {

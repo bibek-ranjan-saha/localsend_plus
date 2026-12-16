@@ -127,8 +127,10 @@ class MainActivity : AppCompatActivity() {
                             sendNavSignal = sendNavSignal,
                             onExitApp = {
                                 LocalSendCore.send.cancelAll()
+                                LocalSendCore.receive.cancelAll()
                                 LocalSendService.stop(this@MainActivity)
-                                finish()
+                                LocalSendCore.stop()
+                                finishAndRemoveTask()
                             },
                         )
                     }
@@ -146,6 +148,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (isFinishing || isDestroyed) return
         val prefs = getSharedPreferences("localsend_prefs", MODE_PRIVATE)
         if (prefs.getBoolean("first_launch_done", false) && prefs.getBoolean("receive_enabled", true) && !LocalSendService.isRunning.get()) {
             LocalSendService.start(this)

@@ -16,6 +16,7 @@ import com.crazylabs.localsendplus.data.model.TransferSession
 import com.crazylabs.localsendplus.data.model.TransferStage
 import com.crazylabs.localsendplus.data.model.TransferStatus
 import com.crazylabs.localsendplus.data.model.formatBytes
+import com.crazylabs.localsendplus.data.network.LocalSendHttpServer
 import com.crazylabs.localsendplus.data.network.LocalSendServerHandler
 import com.crazylabs.localsendplus.notification.NotificationHelper
 import java.io.File
@@ -32,6 +33,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 class ReceiveManager(
     private val context: Context,
     private val settings: SettingsStore,
+    private val onPeerRegisteredCallback: (DeviceInfo, String) -> Unit = { _, _ -> },
 ) : LocalSendServerHandler {
 
     companion object {
@@ -41,12 +43,23 @@ class ReceiveManager(
 
     private val sessions = ConcurrentHashMap<String, TransferSession>()
     private val pendingApproval = ConcurrentHashMap<String, CompletableDeferred<Boolean>>()
+    private val cancelledSessionIds = ConcurrentHashMap.newKeySet<String>()
+    private val skipChecksumSessionIds = ConcurrentHashMap.newKeySet<String>()
+    @Volatile private var serverControl: LocalSendHttpServer? = null
     private val _sessionFlow = MutableStateFlow<List<TransferSession>>(emptyList())
     val sessionFlow: StateFlow<List<TransferSession>> = _sessionFlow.asStateFlow()
 
+    internal fun attachServer(server: LocalSendHttpServer) {
+        serverControl = server
+    }
+
     override fun deviceInfo(): DeviceInfo = settings.deviceInfo()
     override fun skipChecksumVerification(): Boolean = settings.skipChecksumVerification
+    override fun shouldSkipChecksum(sessionId: String): Boolean =
+        settings.skipChecksumVerification || sessionId in skipChecksumSessionIds
+    override fun isSessionCancelled(sessionId: String): Boolean = sessionId in cancelledSessionIds
     override fun saveDirectory(): File = settings.saveDirectory.apply { mkdirs() }
+    override fun onPeerRegistered(peer: DeviceInfo, remoteIp: String) = onPeerRegisteredCallback(peer, remoteIp)
 
     override fun onPrepareUpload(sessionId: String, sender: DeviceInfo, files: Map<String, FileMetadata>, remoteIp: String): Boolean {
         FirebaseEvents.track("receive_requested", "file_count" to files.size)
@@ -63,6 +76,7 @@ class ReceiveManager(
             files = fileStates,
             status = TransferStatus.PENDING,
             availableStorageBytes = availableBytes,
+            checksumSkipped = settings.skipChecksumVerification,
         )
         sessions[sessionId] = session
         publish()
@@ -103,7 +117,7 @@ class ReceiveManager(
             pendingApproval.remove(sessionId)
             NotificationHelper.cancel(context, notifId)
         }
-        if (!approved) {
+        if (!approved || isSessionCancelled(sessionId)) {
             FirebaseEvents.track("receive_decision", "decision" to "not_approved")
             rollback(sessionId); return false
         }
@@ -113,19 +127,26 @@ class ReceiveManager(
     }
 
     override fun onUploadProgress(sessionId: String, fileId: String, received: Long, total: Long, speedBps: Long) {
+        if (isSessionCancelled(sessionId)) return
         updateFile(sessionId, fileId) { it.copy(receivedBytes = received, status = TransferStatus.IN_PROGRESS) }
         val session = sessions[sessionId] ?: return
-        sessions[sessionId] = session.copy(speedBytesPerSecond = speedBps.coerceAtLeast(0L))
+        val updated = session.copy(speedBytesPerSecond = speedBps.coerceAtLeast(0L))
+        sessions[sessionId] = updated
         publish()
-        if (session.fileCount == 1) {
-            NotificationHelper.showProgressNotification(
-                context, session.peerAlias, if (total > 0) ((received * 100) / total).toInt() else 0,
-                formatBytes(received), formatBytes(total), sessionId, NotificationHelper.NOTIF_ID_PROGRESS_BASE,
-            )
-        }
+        val aggregateTransferred = updated.transferredBytes
+        val aggregateTotal = updated.totalBytes
+        NotificationHelper.showProgressNotification(
+            context, updated.peerAlias,
+            if (aggregateTotal > 0) ((aggregateTransferred * 100) / aggregateTotal).toInt().coerceIn(0, 100) else 0,
+            formatBytes(aggregateTransferred), formatBytes(aggregateTotal), sessionId, NotificationHelper.NOTIF_ID_PROGRESS_BASE,
+        )
     }
 
     override fun onUploadComplete(sessionId: String, fileId: String, localPath: String, verified: Boolean) {
+        if (isSessionCancelled(sessionId)) {
+            deleteFileAsync(localPath)
+            return
+        }
         val fileBeforeSave = sessions[sessionId]?.files?.get(fileId) ?: return
         if (!verified) {
             val rejectedFile = File(localPath)
@@ -137,20 +158,28 @@ class ReceiveManager(
             finishIfSettled(sessionId)
             return
         }
-        if (!sessions.containsKey(sessionId)) return
+        if (isSessionCancelled(sessionId) || !sessions.containsKey(sessionId)) {
+            deleteFileAsync(localPath)
+            return
+        }
         var sharedCopySaved = true
         val inAppPrivate = localPath.contains("/Android/data/", ignoreCase = true) || localPath.startsWith(context.filesDir.absolutePath)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && inAppPrivate) {
             updateStage(sessionId, TransferStage.PUBLISHING, 0f)
             sharedCopySaved = publishToSharedMediaStore(
                 context, File(localPath), fileBeforeSave.fileType, fileBeforeSave.fileName,
-                shouldCancel = { !sessions.containsKey(sessionId) },
+                shouldCancel = { isSessionCancelled(sessionId) || !sessions.containsKey(sessionId) },
             ) { copied, total -> updateStage(sessionId, TransferStage.PUBLISHING, if (total > 0L) copied.toFloat() / total else 1f) }
         } else {
             MediaScannerConnection.scanFile(context, arrayOf(localPath), null, null)
         }
+        if (isSessionCancelled(sessionId)) {
+            deleteFileAsync(localPath)
+            return
+        }
+        val wasVerified = fileBeforeSave.checksumPresent && !shouldSkipChecksum(sessionId)
         updateFile(sessionId, fileId) {
-            it.copy(receivedBytes = it.totalBytes, status = TransferStatus.COMPLETED, localPath = localPath, checksumVerified = fileBeforeSave.checksumPresent, error = if (sharedCopySaved) null else "shared_copy_failed")
+            it.copy(receivedBytes = it.totalBytes, status = TransferStatus.COMPLETED, localPath = localPath, checksumVerified = wasVerified, error = if (sharedCopySaved) null else "shared_copy_failed")
         }
         if (!sharedCopySaved) NotificationHelper.showFailureNotification(context, fileBeforeSave.fileName, "shared_copy_failed")
         finishIfSettled(sessionId)
@@ -161,6 +190,10 @@ class ReceiveManager(
         updateStage(sessionId, TransferStage.VERIFYING, if (totalBytes > 0) (checkedBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else 1f)
 
     override fun onUploadIncomplete(sessionId: String, fileId: String, received: Long, total: Long, localPath: String?) {
+        if (isSessionCancelled(sessionId)) {
+            if (localPath != null) deleteFileAsync(localPath)
+            return
+        }
         updateFile(sessionId, fileId) { it.copy(receivedBytes = received, status = TransferStatus.INCOMPLETE, localPath = localPath) }
         val session = sessions[sessionId] ?: return
         if (settings.notifyIncomplete) {
@@ -170,14 +203,24 @@ class ReceiveManager(
     }
 
     override fun onUploadFailed(sessionId: String, fileId: String, error: String, recoverablePath: String?) {
+        if (isSessionCancelled(sessionId)) {
+            if (recoverablePath != null) deleteFileAsync(recoverablePath)
+            return
+        }
         updateFile(sessionId, fileId) { it.copy(status = TransferStatus.FAILED, localPath = recoverablePath, error = error) }
         sessions[sessionId]?.files?.get(fileId)?.fileName?.let { NotificationHelper.showFailureNotification(context, it, error) }
         finishIfSettled(sessionId)
     }
 
     override fun onSessionCancelled(sessionId: String) {
-        sessions[sessionId]?.let { deleteIncompleteFiles(it); finishSession(it, TransferStatus.CANCELLED) }
-        sessions.remove(sessionId)
+        cancelledSessionIds.add(sessionId)
+        skipChecksumSessionIds.remove(sessionId)
+        pendingApproval[sessionId]?.complete(false)
+        sessions[sessionId]?.let {
+            deleteIncompleteFiles(it)
+            finishSession(markSessionCancelled(it), TransferStatus.CANCELLED)
+        }
+        NotificationHelper.cancel(context, NotificationHelper.NOTIF_ID_INCOMING_BASE)
         NotificationHelper.cancel(context, NotificationHelper.NOTIF_ID_RESULT_BASE + 1)
         if (sessions.values.none { it.status == TransferStatus.IN_PROGRESS || it.status == TransferStatus.PENDING }) {
             NotificationHelper.cancel(context, NotificationHelper.NOTIF_ID_PROGRESS_BASE)
@@ -188,16 +231,44 @@ class ReceiveManager(
     fun approve(sessionId: String) { FirebaseEvents.track("receive_decision", "decision" to "accepted"); pendingApproval[sessionId]?.complete(true) }
     fun reject(sessionId: String) { FirebaseEvents.track("receive_decision", "decision" to "rejected"); pendingApproval[sessionId]?.complete(false) }
 
+    fun skipChecksum(sessionId: String) {
+        if (sessionId.isBlank()) return
+        FirebaseEvents.track("checksum_skipped")
+        skipChecksumSessionIds.add(sessionId)
+        serverControl?.skipSessionChecksum(sessionId)
+        val session = sessions[sessionId] ?: return
+        sessions[sessionId] = session.copy(
+            checksumSkipped = true,
+            stage = if (session.stage == TransferStage.VERIFYING) TransferStage.FINALIZING else session.stage,
+        )
+        publish()
+    }
+
     fun cancel(sessionId: String) {
+        if (sessionId.isBlank()) return
         FirebaseEvents.track("receive_cancelled")
-        sessions[sessionId]?.let { deleteIncompleteFiles(it); finishSession(it, TransferStatus.CANCELLED) }
-        sessions.remove(sessionId)
+        cancelledSessionIds.add(sessionId)
+        skipChecksumSessionIds.remove(sessionId)
+        pendingApproval[sessionId]?.complete(false)
+        serverControl?.cancelSession(sessionId)
+        sessions[sessionId]?.let {
+            deleteIncompleteFiles(it)
+            finishSession(markSessionCancelled(it), TransferStatus.CANCELLED)
+        }
+        NotificationHelper.cancel(context, NotificationHelper.NOTIF_ID_INCOMING_BASE)
         NotificationHelper.cancel(context, NotificationHelper.NOTIF_ID_PROGRESS_BASE)
         NotificationHelper.cancel(context, NotificationHelper.NOTIF_ID_RESULT_BASE + 1)
         publish()
     }
 
     fun activeCount(): Int = sessions.values.count { it.status == TransferStatus.PENDING || it.status == TransferStatus.IN_PROGRESS }
+
+    fun cancelAll() {
+        sessions.values
+            .filter { it.status == TransferStatus.PENDING || it.status == TransferStatus.IN_PROGRESS }
+            .map { it.sessionId }
+            .forEach(::cancel)
+    }
 
     private inline fun updateFile(sessionId: String, fileId: String, transform: (FileTransferState) -> FileTransferState) {
         val session = sessions[sessionId] ?: return
@@ -241,8 +312,21 @@ class ReceiveManager(
         publish()
     }
 
+    private fun markSessionCancelled(session: TransferSession): TransferSession = session.copy(
+        status = TransferStatus.CANCELLED,
+        files = session.files.mapValues { (_, f) ->
+            if (f.status == TransferStatus.PENDING || f.status == TransferStatus.IN_PROGRESS) {
+                f.copy(status = TransferStatus.CANCELLED)
+            } else {
+                f
+            }
+        },
+    )
+
     private fun deleteIncompleteFiles(session: TransferSession) {
-        val paths = session.files.values.filter { it.status == TransferStatus.INCOMPLETE }.mapNotNull { it.localPath }
+        val paths = session.files.values
+            .filter { it.status != TransferStatus.COMPLETED }
+            .mapNotNull { it.localPath }
         if (paths.isEmpty()) return
         LocalSendCore.backgroundScope.launch(Dispatchers.IO) {
             paths.forEach { path ->
@@ -252,8 +336,15 @@ class ReceiveManager(
         }
     }
 
+    private fun deleteFileAsync(path: String) {
+        LocalSendCore.backgroundScope.launch(Dispatchers.IO) {
+            val file = File(path)
+            if (file.exists() && !file.delete()) Log.w(TAG, "could not remove cancelled file: $path")
+        }
+    }
+
     private fun rollback(sessionId: String) {
-        sessions.remove(sessionId); pendingApproval.remove(sessionId)
+        sessions.remove(sessionId); pendingApproval.remove(sessionId); skipChecksumSessionIds.remove(sessionId)
         NotificationHelper.cancel(context, NotificationHelper.NOTIF_ID_INCOMING_BASE)
         publish()
     }
@@ -261,7 +352,14 @@ class ReceiveManager(
     private fun publish() {
         val keep = sessions.values.filter { it.status != TransferStatus.IN_PROGRESS && it.status != TransferStatus.PENDING }
             .sortedByDescending { it.startedAt }.take(20).mapTo(HashSet()) { it.sessionId }
-        sessions.entries.removeIf { (id, s) -> s.status != TransferStatus.IN_PROGRESS && s.status != TransferStatus.PENDING && id !in keep }
+        sessions.entries.removeIf { (id, s) ->
+            val remove = s.status != TransferStatus.IN_PROGRESS && s.status != TransferStatus.PENDING && id !in keep
+            if (remove) {
+                cancelledSessionIds.remove(id)
+                skipChecksumSessionIds.remove(id)
+            }
+            remove
+        }
         _sessionFlow.value = sessions.values.sortedByDescending { it.startedAt }
     }
 }

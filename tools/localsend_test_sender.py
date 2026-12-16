@@ -120,6 +120,34 @@ def sha256_file(path: str, progress: Optional[Callable[[int, int], None]] = None
     return digest.hexdigest()
 
 
+SAMPLE_SIZE_PRESETS_MB = ("2", "16", "64", "128", "256", "512", "1024", "2048")
+MAX_SAMPLE_MB = 10240
+
+
+def parse_sample_size_mb(raw: Any) -> int:
+    try:
+        value = int(str(raw).strip())
+    except (TypeError, ValueError) as error:
+        raise SenderError(f"Sample size must be a whole number in MB (1–{MAX_SAMPLE_MB}).") from error
+    if not 1 <= value <= MAX_SAMPLE_MB:
+        raise SenderError(f"Sample size must be between 1 and {MAX_SAMPLE_MB} MB.")
+    return value
+
+
+def create_sample_file(size_mb: int) -> Path:
+    size_mb = parse_sample_size_mb(size_mb)
+    folder = Path(tempfile.gettempdir()) / "localsend_test_sender"
+    folder.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    path = folder / f"localsend-sample-{size_mb}mb-{stamp}.bin"
+    block = bytearray(os.urandom(1024 * 1024))
+    with open(path, "wb") as stream:
+        for index in range(size_mb):
+            block[0:8] = index.to_bytes(8, "little")
+            stream.write(block)
+    return path
+
+
 def _parse_json_response(status: int, body: bytes, context: str) -> dict:
     text = body.decode("utf-8", "replace")
     if status != 200:
@@ -538,6 +566,7 @@ class TestSenderApp:
         self.port_var = tk.StringVar(value=str(args.port))
         self.alias_var = tk.StringVar(value=args.alias)
         self.file_var = tk.StringVar(value=args.file or "")
+        self.sample_size_var = tk.StringVar(value=str(args.sample_mb or 16))
         self.file_info_var = tk.StringVar(value="No file selected")
         self.receiver_var = tk.StringVar(value="Not checked yet")
         self.mode_var = tk.StringVar(value="Chunked (official mobile)")
@@ -547,6 +576,7 @@ class TestSenderApp:
         self.status_label: Optional[tk.Label] = None
         self.progress: Optional[ttk.Progressbar] = None
         self.send_button: Optional[ttk.Button] = None
+        self.sample_button: Optional[ttk.Button] = None
         self.check_button: Optional[ttk.Button] = None
         self.log_text: Optional[ScrolledText] = None
 
@@ -620,12 +650,20 @@ class TestSenderApp:
         file_frame.columnconfigure(0, weight=1)
         ttk.Entry(file_frame, textvariable=self.file_var).grid(row=0, column=0, sticky="ew")
         ttk.Button(file_frame, text="Browse…", command=self.on_browse).grid(row=0, column=1, padx=(8, 0))
-        ttk.Button(file_frame, text="Create sample file", command=self.on_sample).grid(row=0, column=2, padx=(8, 0))
+        ttk.Label(file_frame, text="Sample MB").grid(row=0, column=2, padx=(10, 4))
+        ttk.Combobox(
+            file_frame,
+            textvariable=self.sample_size_var,
+            values=SAMPLE_SIZE_PRESETS_MB,
+            width=6,
+        ).grid(row=0, column=3, padx=(0, 6))
+        self.sample_button = ttk.Button(file_frame, text="Create sample file", command=self.on_sample)
+        self.sample_button.grid(row=0, column=4)
         ttk.Label(
             file_frame,
             textvariable=self.file_info_var,
             foreground="#555555",
-        ).grid(row=1, column=0, columnspan=3, sticky="w", pady=(7, 0))
+        ).grid(row=1, column=0, columnspan=5, sticky="w", pady=(7, 0))
 
         options = ttk.LabelFrame(outer, text="3. Sender options", padding=10)
         options.grid(row=4, column=0, sticky="ew", pady=(12, 0))
@@ -722,6 +760,8 @@ class TestSenderApp:
         state = "disabled" if busy else "normal"
         if self.send_button:
             self.send_button.configure(state=state)
+        if self.sample_button:
+            self.sample_button.configure(state=state)
         if self.check_button:
             self.check_button.configure(state=state)
 
@@ -764,23 +804,31 @@ class TestSenderApp:
             self._set_file(path)
 
     def on_sample(self) -> None:
-        folder = Path(tempfile.gettempdir()) / "localsend_test_sender"
-        folder.mkdir(parents=True, exist_ok=True)
-        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-        path = folder / f"localsend-sample-{stamp}.bin"
-        try:
-            with open(path, "wb") as stream:
-                remaining = 2 * 1024 * 1024
-                while remaining > 0:
-                    block = os.urandom(min(256 * 1024, remaining))
-                    stream.write(block)
-                    remaining -= len(block)
-        except OSError as error:
-            messagebox.showerror("Could not create sample", str(error))
+        if self.busy:
             return
-        self._set_file(str(path))
-        self._append_log(f"Created sample file: {path}")
-        self._set_status("Sample file ready.", "#1b7f3a")
+        try:
+            size_mb = parse_sample_size_mb(self.sample_size_var.get())
+        except SenderError as error:
+            messagebox.showerror("Invalid sample size", str(error))
+            return
+
+        self._set_busy(True)
+        self._set_status(f"Creating {size_mb} MB sample file…", "#333333")
+
+        def work() -> None:
+            try:
+                path = create_sample_file(size_mb)
+                self._post(lambda p=str(path): self._set_file(p))
+                self._post(lambda p=path: self._append_log(f"Created {size_mb} MB sample file: {p}"))
+                self._post(lambda: self._set_status("Sample file ready.", "#1b7f3a"))
+            except OSError as error:
+                msg = str(error)
+                self._post(lambda m=msg: messagebox.showerror("Could not create sample", m))
+                self._post(lambda: self._set_status("Could not create sample file.", "#b3261e"))
+            finally:
+                self._post(lambda: self._set_busy(False))
+
+        threading.Thread(target=work, daemon=True).start()
 
     def on_setup_emulator(self) -> None:
         try:
@@ -958,6 +1006,7 @@ def create_arg_parser() -> argparse.ArgumentParser:
         help="Upload wire format",
     )
     parser.add_argument("--headless", action="store_true", help="Send once and exit (no GUI)")
+    parser.add_argument("--sample-mb", type=int, default=None, help="Sample file size in MB (1-10240)")
     parser.add_argument("--web", action="store_true", help="Open local browser UI instead of tkinter")
     return parser
 
@@ -967,12 +1016,16 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.headless:
-        if not args.file:
-            parser.error("--headless requires --file")
+        file_path = args.file
+        if not file_path:
+            if args.sample_mb is None:
+                parser.error("--headless requires --file or --sample-mb")
+            file_path = str(create_sample_file(args.sample_mb))
+            print(f"Created sample file: {file_path}")
         options = SendOptions(
             host=args.host,
             port=args.port,
-            file_path=os.path.abspath(args.file),
+            file_path=os.path.abspath(file_path),
             alias=args.alias,
             upload_mode=args.mode,
             chunk_size_kb=max(1, args.chunk_kb),

@@ -138,7 +138,10 @@ fun SendScreen(
                     modifier = Modifier.fillMaxSize(),
                     session = activeSession,
                     waitingText = stringResource(R.string.send_waiting_peer),
-                    onCancel = { localSessionId?.let { LocalSendCore.send.cancel(it) }; onBack() },
+                    onCancel = {
+                        val id = localSessionId
+                        if (id == null) onBack() else LocalSendCore.send.cancel(id)
+                    },
                     onDone = onBack,
                 )
             }

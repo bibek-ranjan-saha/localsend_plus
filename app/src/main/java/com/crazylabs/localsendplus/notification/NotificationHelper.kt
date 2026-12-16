@@ -63,7 +63,7 @@ object NotificationHelper {
     fun buildServiceNotification(context: Context): Notification {
         val openIntent = PendingIntent.getActivity(
             context, 0,
-            Intent(context, MainActivity::class.java),
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         return NotificationCompat.Builder(context, CHANNEL_SERVICE)
@@ -154,7 +154,9 @@ object NotificationHelper {
     ) {
         val openIntent = PendingIntent.getActivity(
             context, notifId,
-            Intent(context, MainActivity::class.java).putExtra("open_files", true),
+            Intent(context, MainActivity::class.java)
+                .putExtra("open_files", true)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val notif = NotificationCompat.Builder(context, CHANNEL_TRANSFERS)
@@ -178,7 +180,9 @@ object NotificationHelper {
     ) {
         val openIntent = PendingIntent.getActivity(
             context, notifId,
-            Intent(context, MainActivity::class.java).putExtra("open_files", true),
+            Intent(context, MainActivity::class.java)
+                .putExtra("open_files", true)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val notif = NotificationCompat.Builder(context, CHANNEL_TRANSFERS)

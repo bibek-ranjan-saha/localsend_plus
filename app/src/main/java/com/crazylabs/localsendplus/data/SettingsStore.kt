@@ -125,6 +125,11 @@ class SettingsStore(private val appContext: Context) {
         get() = prefs.getBoolean(KEY_FIRST_LAUNCH, false)
         set(value) = prefs.edit().putBoolean(KEY_FIRST_LAUNCH, value).apply()
 
+    /** Mobile-only: exposes shared storage via TLS + mDNS to Unified Finder Storage on macOS. */
+    var finderStorageEnabled: Boolean
+        get() = prefs.getBoolean(KEY_FINDER_STORAGE_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_FINDER_STORAGE_ENABLED, value).apply()
+
     private fun defaultDeviceName(): String {
         val model = Build.MODEL
         return if (model.isNullOrBlank()) "Android TV" else model
@@ -144,5 +149,6 @@ class SettingsStore(private val appContext: Context) {
         private const val KEY_SAVE_PATH = "save_path"
         private const val KEY_FIRST_LAUNCH = "first_launch_done"
         private const val KEY_SKIP_CHECKSUM = "skip_checksum_verification"
+        private const val KEY_FINDER_STORAGE_ENABLED = "finder_storage_enabled"
     }
 }

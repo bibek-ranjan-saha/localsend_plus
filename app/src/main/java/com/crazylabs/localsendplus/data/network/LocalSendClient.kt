@@ -5,8 +5,10 @@ import com.crazylabs.localsendplus.data.model.DeviceInfo
 import com.crazylabs.localsendplus.data.model.PrepareUploadRequest
 import com.crazylabs.localsendplus.data.model.PrepareUploadResponse
 import com.squareup.moshi.Moshi
+import com.squareup.moshi.Types
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
@@ -22,16 +24,22 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-enum class UploadResult { SUCCESS, SOURCE_CHANGED, REMOTE_FAILURE }
+enum class UploadResult { SUCCESS, CANCELLED, SOURCE_CHANGED, REMOTE_FAILURE }
+
+data class PrepareOutcome(
+    val response: PrepareUploadResponse,
+    val protocol: String,
+    val isV1: Boolean,
+)
 
 private class SourceFileChangedException(message: String) : IOException(message)
+private class UploadCancelledException : IOException("Transfer cancelled")
 
 /**
- * HTTP client for the *sending* side of LocalSend v2.
+ * HTTP/HTTPS client for the *sending* side of LocalSend v1 & v2.
  *
- * Talks to a peer's receive endpoints over plain HTTP (the protocol's supported
- * fallback), streaming files straight from disk so a multi-GB video never has
- * to sit in RAM on a TV with little memory.
+ * Supports official LocalSend's default ephemeral HTTPS mode as well as plain HTTP,
+ * streaming files straight from disk so multi-GB videos stay lightweight in RAM.
  */
 class LocalSendClient(private val moshi: Moshi) {
 
@@ -43,33 +51,73 @@ class LocalSendClient(private val moshi: Moshi) {
         .retryOnConnectionFailure(true)
         .build()
 
-    // Dedicated zero-readTimeout client for streaming large uploads without per-call builder allocation.
+    // Dedicated zero-readTimeout and LAN-TLS clients avoiding per-call builder allocation.
     private val uploadHttp = http.newBuilder().readTimeout(0, TimeUnit.SECONDS).build()
+    private val https = LanTlsSupport.applyTo(http.newBuilder()).build()
+    private val uploadHttps = LanTlsSupport.applyTo(uploadHttp.newBuilder()).build()
 
     private val jsonMedia = "application/json; charset=utf-8".toMediaTypeOrNull()
-    private val deviceAdapter = moshi.adapter(DeviceInfo::class.java)
     private val prepareResponseAdapter = moshi.adapter(PrepareUploadResponse::class.java)
+    private val v1TokenAdapter = moshi.adapter<Map<String, String>>(
+        Types.newParameterizedType(Map::class.java, String::class.java, String::class.java),
+    )
 
-    private fun baseUrl(ip: String, port: Int) = "http://$ip:$port/api/localsend/v2"
+    private fun baseUrl(scheme: String, ip: String, port: Int, isV1: Boolean) =
+        "$scheme://$ip:$port/api/localsend/${if (isV1) "v1" else "v2"}"
 
-    /** Ask the peer to open a session. Returns null when rejected/unreachable. */
-    suspend fun prepareUpload(
+    /** Ask the peer to open a session, handling HTTPS/HTTP and v2/v1 fallback. Returns null when rejected/unreachable. */
+    suspend fun prepareUploadWithFallback(
         ip: String,
         port: Int,
         request: PrepareUploadRequest,
-    ): PrepareUploadResponse? = withContext(Dispatchers.IO) {
-        runCatching {
-            val body = moshi.adapter(PrepareUploadRequest::class.java)
-                .toJson(request).toRequestBody(jsonMedia)
-            val httpRequest = Request.Builder()
-                .url("${baseUrl(ip, port)}/prepare-upload")
-                .post(body)
-                .build()
-            http.newCall(httpRequest).execute().use { response ->
-                if (!response.isSuccessful) return@runCatching null
-                prepareResponseAdapter.fromJson(response.body?.string().orEmpty())
+        preferredProtocol: String = "http",
+        version: String = DeviceInfo.PROTOCOL_VERSION,
+        shouldCancel: () -> Boolean = { false },
+        onCallCreated: (Call) -> Unit = {},
+    ): PrepareOutcome? = withContext(Dispatchers.IO) {
+        val bodyJson = moshi.adapter(PrepareUploadRequest::class.java).toJson(request)
+        val primary = if (preferredProtocol.equals("https", ignoreCase = true) && isPrivateLanIp(ip)) "https" else "http"
+        val secondary = if (primary == "https") "http" else "https"
+        val schemes = if (isPrivateLanIp(ip)) listOf(primary, secondary) else listOf("http")
+
+        for (scheme in schemes) {
+            if (shouldCancel()) return@withContext null
+            val client = if (scheme == "https") https else http
+            val versions = if (version.startsWith("1.")) listOf(true, false) else listOf(false, true)
+            var transportError = false
+            for (v1 in versions) {
+                if (shouldCancel()) return@withContext null
+                val path = if (v1) "send-request" else "prepare-upload"
+                val req = Request.Builder()
+                    .url("${baseUrl(scheme, ip, port, v1)}/$path")
+                    .post(bodyJson.toRequestBody(jsonMedia))
+                    .build()
+                try {
+                    val call = client.newCall(req)
+                    onCallCreated(call)
+                    call.execute().use { resp ->
+                        if (resp.isSuccessful) {
+                            val raw = resp.body?.string().orEmpty()
+                            val parsed = if (v1) {
+                                v1TokenAdapter.fromJson(raw)?.let { PrepareUploadResponse("v1", it) }
+                            } else {
+                                prepareResponseAdapter.fromJson(raw)
+                            }
+                            if (parsed != null) return@withContext PrepareOutcome(parsed, scheme, v1)
+                            return@withContext null
+                        }
+                        if (resp.code != 404 && resp.code != 405) return@withContext null
+                    }
+                } catch (_: IOException) {
+                    transportError = true
+                    break
+                } catch (_: Exception) {
+                    return@withContext null
+                }
             }
-        }.getOrNull()
+            if (!transportError) return@withContext null
+        }
+        null
     }
 
     /**
@@ -84,34 +132,54 @@ class LocalSendClient(private val moshi: Moshi) {
         token: String,
         file: File,
         mimeType: String,
+        protocol: String = "http",
+        isV1: Boolean = false,
+        shouldCancel: () -> Boolean = { false },
+        onCallCreated: (Call) -> Unit = {},
         onProgress: (sent: Long, total: Long) -> Unit,
     ): UploadResult = withContext(Dispatchers.IO) {
+        if (shouldCancel()) return@withContext UploadResult.CANCELLED
         if (!file.exists() || !file.isFile || !file.canRead()) return@withContext UploadResult.SOURCE_CHANGED
+        var activeCall: Call? = null
         try {
             SourceFileMonitor(file).use { monitor ->
-                val url = "${baseUrl(ip, port)}/upload" +
-                    "?sessionId=$sessionId&fileId=$fileId&token=$token"
-                val body = ProgressRequestBody(file, monitor, mimeType.toMediaTypeOrNull(), onProgress)
+                val scheme = if (protocol == "https" && isPrivateLanIp(ip)) "https" else "http"
+                val query = if (isV1) "fileId=$fileId&token=$token" else "sessionId=$sessionId&fileId=$fileId&token=$token"
+                val endpoint = if (isV1) "send" else "upload"
+                val url = "${baseUrl(scheme, ip, port, isV1)}/$endpoint?$query"
+                val body = ProgressRequestBody(file, monitor, mimeType.toMediaTypeOrNull(), shouldCancel, onProgress)
                 val httpRequest = Request.Builder().url(url).post(body).build()
+                val uploadClient = if (scheme == "https") uploadHttps else uploadHttp
                 // The peer may need minutes to flush, verify, and publish a large
                 // file after the request body is sent. Avoid a false 30s timeout.
-                val responseOk = uploadHttp.newCall(httpRequest).execute().use { it.isSuccessful }
-                if (responseOk) UploadResult.SUCCESS else UploadResult.REMOTE_FAILURE
+                val call = uploadClient.newCall(httpRequest)
+                activeCall = call
+                onCallCreated(call)
+                val responseOk = call.execute().use { it.isSuccessful }
+                if (shouldCancel()) UploadResult.CANCELLED else if (responseOk) UploadResult.SUCCESS else UploadResult.REMOTE_FAILURE
             }
+        } catch (_: UploadCancelledException) {
+            UploadResult.CANCELLED
         } catch (_: SourceFileChangedException) {
             UploadResult.SOURCE_CHANGED
         } catch (_: Exception) {
-            if (!file.exists()) UploadResult.SOURCE_CHANGED else UploadResult.REMOTE_FAILURE
+            when {
+                shouldCancel() || activeCall?.isCanceled() == true -> UploadResult.CANCELLED
+                !file.exists() -> UploadResult.SOURCE_CHANGED
+                else -> UploadResult.REMOTE_FAILURE
+            }
         }
     }
 
-    suspend fun cancel(ip: String, port: Int, sessionId: String) = withContext(Dispatchers.IO) {
+    suspend fun cancel(ip: String, port: Int, sessionId: String, protocol: String = "http", isV1: Boolean = false) = withContext(Dispatchers.IO) {
         runCatching {
+            val scheme = if (protocol == "https" && isPrivateLanIp(ip)) "https" else "http"
+            val path = if (isV1) "cancel" else "cancel?sessionId=$sessionId"
             val request = Request.Builder()
-                .url("${baseUrl(ip, port)}/cancel?sessionId=$sessionId")
+                .url("${baseUrl(scheme, ip, port, isV1)}/$path")
                 .post(ByteArray(0).toRequestBody(null))
                 .build()
-            http.newCall(request).execute().close()
+            (if (scheme == "https") https else http).newCall(request).execute().close()
         }
     }
 
@@ -120,6 +188,7 @@ class LocalSendClient(private val moshi: Moshi) {
         private val file: File,
         private val monitor: SourceFileMonitor,
         private val mediaType: MediaType?,
+        private val shouldCancel: () -> Boolean,
         private val onProgress: (sent: Long, total: Long) -> Unit,
     ) : RequestBody() {
         private val total = monitor.expectedLength
@@ -134,6 +203,7 @@ class LocalSendClient(private val moshi: Moshi) {
             file.source().use { source ->
                 val buffer = Buffer()
                 while (sent < total) {
+                    if (shouldCancel()) throw UploadCancelledException()
                     monitor.checkUnchanged()
                     val read = source.read(buffer, minOf(CHUNK, total - sent))
                     if (read == -1L) throw SourceFileChangedException("Source file ended before its advertised size")

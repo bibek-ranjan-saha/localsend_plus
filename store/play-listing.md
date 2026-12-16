@@ -92,17 +92,15 @@ the main benefit.)*
 ## What's new (max 500 characters)
 
 ```
-NEW IN 1.1
-• SFTP browser — connect to a NAS or server and download, upload or stream files
-• Built-in video and music player
-• Recycle bin with restore, plus file search and favourites
-• Faster device discovery and steadier transfers
-• More translations and polish across the TV interface
-
-Free, open source, no ads. Send and receive on your Wi-Fi — no account needed.
+NEW IN 1.3.1
+• Cancel active transfers from Home, Send, or notifications (cleans up temp files)
+• Skip SHA-256 checksum verification while receiving a file
+• LAN HTTPS support for official LocalSend peers
+• Optional Mac Finder Wireless Access on phones and tablets
+• Fixed app exit flow and prevented duplicate activity or stray exit popups
 ```
 
-*(≈360 characters.)*
+*(340 characters.)*
 
 ## Categorisation and contact details
 

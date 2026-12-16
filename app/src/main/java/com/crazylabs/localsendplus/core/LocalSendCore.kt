@@ -7,6 +7,9 @@ import com.crazylabs.localsendplus.data.network.LocalSendClient
 import com.crazylabs.localsendplus.data.network.LocalSendHttpServer
 import com.crazylabs.localsendplus.data.transfer.ReceiveManager
 import com.crazylabs.localsendplus.data.transfer.SendManager
+import com.crazylabs.localsendplus.finderstorage.FinderPairingManager
+import com.crazylabs.localsendplus.finderstorage.FinderStorageGate
+import com.crazylabs.localsendplus.finderstorage.FinderStorageServer
 import com.squareup.moshi.Moshi
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
@@ -51,6 +54,10 @@ object LocalSendCore {
         private set
     lateinit var server: LocalSendHttpServer
         private set
+    lateinit var finderPairing: FinderPairingManager
+        private set
+    var finderServer: FinderStorageServer? = null
+        private set
 
     val isReady: Boolean get() = initialized.get()
 
@@ -62,10 +69,15 @@ object LocalSendCore {
         settings = SettingsStore(app)
         moshi = Moshi.Builder().build()
         client = LocalSendClient(moshi)
-        receive = ReceiveManager(app, settings)
-        send = SendManager(settings, client)
         discovery = DiscoveryManager(moshi, { settings.deviceInfo() }, app)
+        receive = ReceiveManager(app, settings) { peer, ip -> discovery.recordFromHttp(peer, ip) }
+        send = SendManager(settings, client)
         server = LocalSendHttpServer(moshi, receive)
+        receive.attachServer(server)
+        finderPairing = FinderPairingManager(app)
+        if (FinderStorageGate.isMobileSupported(app)) {
+            finderServer = FinderStorageServer(app, settings, moshi, finderPairing)
+        }
     }
 
     /** Begin listening for incoming transfers and announcing our presence off the main thread. */
@@ -74,6 +86,18 @@ object LocalSendCore {
         networkScope.launch {
             server.start()
             discovery.start()
+            if (settings.finderStorageEnabled) {
+                finderServer?.start()
+            }
+        }
+    }
+
+    /** Mobile-only toggle for Mac Finder wireless storage server. */
+    fun setFinderStorageEnabled(enabled: Boolean) {
+        if (!initialized.get()) return
+        settings.finderStorageEnabled = enabled
+        networkScope.launch {
+            if (enabled) finderServer?.start() else finderServer?.stop()
         }
     }
 
@@ -81,6 +105,7 @@ object LocalSendCore {
     fun stop() {
         if (!initialized.get()) return
         networkScope.launch {
+            finderServer?.stop()
             server.stop()
             discovery.stop()
         }

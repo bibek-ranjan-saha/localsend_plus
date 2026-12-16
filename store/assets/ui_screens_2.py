@@ -193,12 +193,12 @@ def render_adaptive_mobile_html() -> str:
         <div style="background:#14B8A6;border-radius:22px;padding:30px;color:#0B1413;display:flex;flex-direction:column;justify-content:flex-end;">
           <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0B1413" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:14px;"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>
           <div style="font-size:34px;font-weight:800;">Send Files</div>
-          <div style="font-size:19px;margin-top:6px;">Fast LAN streaming with 256 KB buffers &amp; multi-file concurrency</div>
+          <div style="font-size:19px;margin-top:6px;">Share with phones, PCs and classic LocalSend devices over Wi-Fi</div>
         </div>
         <div class="card" style="padding:30px;display:flex;flex-direction:column;justify-content:center;gap:10px;">
           <div style="font-size:21px;font-weight:700;color:#10B981;">&#9679; Receiving On</div>
           <div style="font-size:28px;font-weight:700;">Pixel Tablet</div>
-          <div style="font-size:18px;color:#96A3B3;">Port 53317 &middot; Private Wi-Fi &middot; SHA-256 verified</div>
+          <div style="font-size:18px;color:#96A3B3;">LocalSend compatible &middot; Private Wi-Fi &middot; Ready</div>
         </div>
       </div>
       <div class="card" style="padding:26px 30px;display:flex;align-items:center;justify-content:space-between;">
