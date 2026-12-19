@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -29,6 +30,8 @@ val LocalAppColors = staticCompositionLocalOf { darkColors(AccentOption.TEAL) }
  */
 val LocalSimpleUi = staticCompositionLocalOf { false }
 
+private val LocalFocusStyle = compositionLocalOf { FocusStyle.RING }
+
 /**
  * True when the user enabled the shared morphing focus ring in Settings.
  */
@@ -44,6 +47,11 @@ object AppTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalSimpleUi.current
+
+    val focusStyle: FocusStyle
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalFocusStyle.current
 
     val morphFocusRing: Boolean
         @Composable
@@ -106,6 +114,7 @@ fun LocalSendPlusTheme(content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalAppColors provides colors,
         LocalSimpleUi provides config.simpleUi,
+        LocalFocusStyle provides config.focusStyle,
         LocalMorphFocusRing provides config.morphFocusRing,
     ) {
         MaterialTheme(colorScheme = scheme, content = content)

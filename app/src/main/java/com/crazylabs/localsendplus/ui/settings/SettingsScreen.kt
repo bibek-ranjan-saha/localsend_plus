@@ -30,7 +30,7 @@ import com.crazylabs.localsendplus.ui.theme.ThemeController
 /**
  * Settings, laid out with the shared TV language:
  *
- * - every actionable line is a focusable row with an outside focus ring, so the
+ * - every actionable line is a focusable row with a visible focus indicator, so the
  *   remote can drive the whole screen and nothing is ever a tiny target;
  * - **Appearance** lets the user pick light/dark, an accent colour and a
  *   language, and every choice applies instantly across the app;

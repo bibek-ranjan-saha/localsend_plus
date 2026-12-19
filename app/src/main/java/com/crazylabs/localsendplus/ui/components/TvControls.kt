@@ -59,10 +59,10 @@ fun TvCard(
     TvFocusFrame(
         focused = focused,
         cornerRadius = cornerRadius,
-        ringColor = colors.focusRing,
         ringGap = 0.dp,
         modifier = modifier,
-    ) {
+    ) { highlighted ->
+        val fill = if (highlighted) colors.focusedSurface(tint) else tint
         Surface(
             onClick = activate,
             modifier = Modifier
@@ -71,7 +71,7 @@ fun TvCard(
                 .focusProperties { canFocus = focusable && gate }
                 .onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(cornerRadius)),
-            colors = ClickableSurfaceDefaults.colors(containerColor = tint, focusedContainerColor = tint),
+            colors = ClickableSurfaceDefaults.colors(containerColor = tint, focusedContainerColor = fill),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.985f),
         ) { content() }
     }
@@ -96,16 +96,17 @@ fun TvButton(
 ) {
     val colors = AppTheme.colors
     val gate = LocalControlsFocusable.current
-    val destructive = containerColor == colors.error
+    val destructive = !primary && containerColor == colors.error
+    val accentButton = primary || containerColor == colors.accent
     // Neutral buttons use a tonal surface instead of a transparent body: on a
     // TV a borderless transparent label reads as plain text, not a control.
     val bg = when {
-        primary -> colors.accent
+        accentButton -> colors.primaryButton
         containerColor == Color.Unspecified -> colors.track
         else -> containerColor
     }
-    val fg = when {
-        primary || bg == colors.accent -> colors.onAccent
+    val baseContentColor = when {
+        accentButton -> colors.textPrimary
         destructive -> Color.White
         contentColor == Color.Unspecified -> colors.textPrimary
         else -> contentColor
@@ -118,9 +119,15 @@ fun TvButton(
     TvFocusFrame(
         focused = focused,
         cornerRadius = cornerRadius,
-        ringColor = colors.focusRing,
         modifier = modifier,
-    ) {
+        ringColor = colors.focusRingAgainst(bg),
+    ) { highlighted ->
+        val fill = when {
+            !highlighted -> bg
+            destructive -> colors.focusedColor(colors.error)
+            else -> colors.textPrimary
+        }
+        val fg = if (highlighted) focusFillContentColor(fill) else baseContentColor
         Surface(
             onClick = activate,
             modifier = Modifier
@@ -134,7 +141,7 @@ fun TvButton(
                 .focusProperties { canFocus = focusable && gate }
                 .onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(cornerRadius)),
-            colors = ClickableSurfaceDefaults.colors(containerColor = bg, focusedContainerColor = bg),
+            colors = ClickableSurfaceDefaults.colors(containerColor = bg, focusedContainerColor = fill),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.985f),
         ) {
             if (icon != null && iconOnly) {

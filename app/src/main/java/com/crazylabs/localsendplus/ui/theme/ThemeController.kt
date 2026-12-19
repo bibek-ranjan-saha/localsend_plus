@@ -20,6 +20,15 @@ enum class ThemeMode(val key: String) {
     }
 }
 
+enum class FocusStyle(val key: String) {
+    RING("ring"),
+    NORMAL("normal");
+
+    companion object {
+        fun fromKey(key: String?): FocusStyle = entries.firstOrNull { it.key == key } ?: RING
+    }
+}
+
 /** Everything the user can change about how the app looks and speaks. */
 data class ThemeConfig(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -32,6 +41,7 @@ data class ThemeConfig(
      * otherwise spend every frame animating decorations nobody is watching.
      */
     val simpleUi: Boolean = false,
+    val focusStyle: FocusStyle = FocusStyle.RING,
     /**
      * Enables the Prime-Video-style shared focus ring that morphs across
      * controls. Disabled by default.
@@ -57,6 +67,7 @@ object ThemeController {
     private const val KEY_ACCENT = "accent_key"
     private const val KEY_LANGUAGE = "language_tag"
     private const val KEY_SIMPLE_UI = "simple_ui"
+    private const val KEY_FOCUS_STYLE = "focus_style"
     private const val KEY_MORPH_FOCUS_RING = "morph_focus_ring"
 
     private val _config = MutableStateFlow(ThemeConfig())
@@ -70,6 +81,7 @@ object ThemeController {
             accent = AccentOption.fromKey(prefs.getString(KEY_ACCENT, null)),
             languageTag = prefs.getString(KEY_LANGUAGE, null),
             simpleUi = prefs.getBoolean(KEY_SIMPLE_UI, false),
+            focusStyle = FocusStyle.fromKey(prefs.getString(KEY_FOCUS_STYLE, null)),
             morphFocusRing = prefs.getBoolean(KEY_MORPH_FOCUS_RING, false),
         )
     }
@@ -101,6 +113,12 @@ object ThemeController {
         FirebaseEvents.track("preference_changed", "setting" to "simple_ui", "enabled" to enabled)
         prefs(context).edit().putBoolean(KEY_SIMPLE_UI, enabled).apply()
         _config.update { it.copy(simpleUi = enabled) }
+    }
+
+    fun setFocusStyle(context: Context, style: FocusStyle) {
+        FirebaseEvents.track("preference_changed", "setting" to "focus_style", "value" to style.key)
+        prefs(context).edit().putString(KEY_FOCUS_STYLE, style.key).apply()
+        _config.update { it.copy(focusStyle = style) }
     }
 
     /** Toggles the morphing focus ring overlay. Disabled by default. */

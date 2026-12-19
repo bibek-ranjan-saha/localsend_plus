@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -71,6 +72,7 @@ internal fun HomeScreen(
     onNavigateToSend: () -> Unit,
     onSendToDevice: (String) -> Unit,
     initialDestination: HomeDestination = HomeDestination.SEND,
+    filesVersion: Int = 0,
 ) {
     val context = LocalContext.current
     val peers by LocalSendCore.discovery.peers.collectAsState()
@@ -94,21 +96,19 @@ internal fun HomeScreen(
     }
 
     var recentFiles by remember { mutableStateOf<List<RecentFile>>(emptyList()) }
-    fun refreshRecent() {
-        scope.launch {
-            recentFiles = withContext(Dispatchers.IO) { loadRecentFiles(LocalSendCore.settings.saveDirectory, limit = 4) }
-        }
+    var recentRefresh by remember { mutableIntStateOf(0) }
+    LaunchedEffect(completedReceives, filesVersion, recentRefresh) {
+        recentFiles = withContext(Dispatchers.IO) { loadRecentFiles(LocalSendCore.settings.saveDirectory, limit = 4) }
     }
 
     LaunchedEffect(Unit) { refreshNetwork() }
-    LaunchedEffect(completedReceives) { refreshRecent() }
     val activity = context as? androidx.activity.ComponentActivity
     DisposableEffect(activity) {
         if (activity == null) return@DisposableEffect onDispose {}
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 refreshNetwork()
-                refreshRecent()
+                recentRefresh++
             }
         }
         activity.lifecycle.addObserver(observer)

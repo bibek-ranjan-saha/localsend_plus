@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
  * TV-only stubs for the touch helpers in `src/mobile`.
  *
  * A TV is driven by a remote, so pointer taps and swipe gestures are compiled
- * out entirely: every modifier is a no-op and the focus ring is always shown.
+ * out entirely: every modifier is a no-op and focus indication stays enabled.
  * Keeping the same signatures lets the shared UI call them unchanged, and R8
  * removes the empty calls.
  */

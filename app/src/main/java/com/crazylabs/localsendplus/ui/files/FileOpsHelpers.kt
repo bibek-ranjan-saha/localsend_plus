@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.media.MediaScannerConnection
 import android.os.Environment
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import com.crazylabs.localsendplus.R
@@ -23,7 +26,6 @@ internal data class DashboardSnapshot(
     val receivedSummary: ReceivedSummary,
     val recentFiles: List<RecentMediaItem>,
     val recycleBin: List<TrashedFile>,
-    val categoryCounts: CategoryCounts,
 )
 
 internal suspend fun openFileWithTvAsync(context: Context, file: File): String? = try {
@@ -85,8 +87,9 @@ internal fun FileFilter.labelResource(): Int = when (this) {
 
 internal fun cleanupTemporaryFiles(context: Context, receiveDirectory: File): Int {
     var deleted = 0
+    val trashDirectory = FileTrash.directory(context)
     fun removeTemporaryFiles(folder: File, depth: Int = 0) {
-        if (depth > 12) return
+        if (depth > 12 || FileTrash.contains(trashDirectory, folder)) return
         folder.listFiles()?.forEach { file ->
             if (file.isDirectory) removeTemporaryFiles(file, depth + 1)
             else if (file.extension.lowercase(Locale.US) in PartialTransferExtensions && runCatching { file.delete() }.getOrDefault(false)) deleted++
@@ -102,38 +105,44 @@ internal fun cleanupTemporaryFiles(context: Context, receiveDirectory: File): In
 internal fun loadDashboardSnapshot(
     context: Context,
     saveDir: File,
-    root: File,
     usbLocations: List<StorageLocation>,
     hasBasic: Boolean,
-    hasFull: Boolean,
 ): DashboardSnapshot {
     @Suppress("DEPRECATION")
     val primaryDir = Environment.getExternalStorageDirectory() ?: saveDir
     return DashboardSnapshot(
         readStorageStats(primaryDir),
-        usbLocations.associate { it.root.absolutePath to readStorageStats(it.root) },
-        readReceivedSummary(saveDir),
+        usbLocations.associate { it.root.absolutePath to it.root.takeIf(File::isDirectory)?.let(::readStorageStats) },
+        readReceivedSummary(saveDir, FileTrash.directory(context)),
         RecentFilesStore.loadRecentlyUsed(context, saveDir, hasBasic, 10),
         FileTrash.list(context),
-        MediaLibrary.loadCategoryCounts(context, saveDir, root, usbLocations, hasBasic, hasFull),
     )
 }
 
-internal fun trashSelectedFiles(context: Context, files: List<File>): Boolean {
-    val trashed = files.filter { FileTrash.moveToTrash(context, it) }
-    if (trashed.isNotEmpty()) RecentFilesStore.removePaths(context, trashed.map { it.absolutePath })
-    return trashed.size == files.size
-}
-
-internal fun deleteFilesForever(context: Context, files: List<File>): Boolean {
+internal fun removeSelectedFiles(context: Context, files: List<File>, permanent: Boolean): List<File> {
+    val trashDirectory = FileTrash.directory(context)
     val deleted = files.filter { file ->
-        (!file.exists() || runCatching { file.deleteRecursively() }.getOrDefault(false)) && !file.exists()
+        runCatching {
+            val canonicalFile = file.canonicalFile
+            if (FileTrash.contains(trashDirectory, canonicalFile) || FileTrash.contains(canonicalFile, trashDirectory)) {
+                return@runCatching false
+            }
+            try {
+                Os.lstat(file.absolutePath)
+            } catch (error: ErrnoException) {
+                return@runCatching error.errno == OsConstants.ENOENT
+            }
+            val removed = if (permanent) file.deleteRecursively() else FileTrash.moveToTrash(context, file)
+            removed && !file.exists()
+        }.getOrDefault(false)
     }
     if (deleted.isNotEmpty()) {
-        RecentFilesStore.removePaths(context, deleted.map { it.absolutePath })
-        MediaScannerConnection.scanFile(context, deleted.map { it.absolutePath }.toTypedArray(), null, null)
+        RecentFilesStore.removePaths(context, deleted)
+        if (permanent) runCatching {
+            MediaScannerConnection.scanFile(context, deleted.map { it.absolutePath }.toTypedArray(), null, null)
+        }
     }
-    return deleted.size == files.size
+    return deleted
 }
 
 internal fun pasteFileEntries(sources: List<File>, targetDir: File, move: Boolean): Boolean = sources.all { src ->

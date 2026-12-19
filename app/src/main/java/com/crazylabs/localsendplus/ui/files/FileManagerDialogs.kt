@@ -18,7 +18,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,15 +43,12 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
-import com.crazylabs.localsendplus.data.model.formatBytes
 import com.crazylabs.localsendplus.ui.components.LocalControlsFocusable
 import com.crazylabs.localsendplus.ui.components.ModalOverlayDialog
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.components.TvCard
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import java.io.File
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 @Composable
 internal fun CompactPermissionStrip(description: String, actionLabel: String, onAction: () -> Unit) {
@@ -150,11 +146,8 @@ internal fun DeleteChoiceOverlay(
 ) {
     val colors = AppTheme.colors
     val cancelFocus = remember { FocusRequester() }
-    val totalBytes by produceState(initialValue = 0L, files) {
-        value = withContext(Dispatchers.IO) { files.sumOf { if (it.isDirectory) 0L else it.length() } }
-    }
     val title = if (files.size == 1) stringResource(R.string.delete_confirm_title) else stringResource(R.string.delete_count, files.size)
-    val subtitle = stringResource(R.string.delete_choice_desc, formatBytes(totalBytes))
+    val subtitle = stringResource(R.string.delete_choice_desc)
 
     ModalOverlayDialog(onDismiss = onDismiss, initialFocus = cancelFocus) { closeThen ->
         Surface(modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(0.95f), shape = RoundedCornerShape(16.dp), colors = SurfaceDefaults.colors(containerColor = colors.card)) {

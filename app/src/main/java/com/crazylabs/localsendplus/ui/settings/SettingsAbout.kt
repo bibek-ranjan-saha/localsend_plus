@@ -1,5 +1,6 @@
 package com.crazylabs.localsendplus.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -73,9 +75,8 @@ internal fun NavRow(
     TvFocusFrame(
         focused = focused,
         cornerRadius = cornerRadius,
-        ringColor = colors.focusRing,
         modifier = modifier,
-    ) {
+    ) { highlighted ->
         val activate = {
             clickSound()
             onClick()
@@ -94,7 +95,7 @@ internal fun NavRow(
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(cornerRadius)),
             colors = ClickableSurfaceDefaults.colors(
                 containerColor = colors.card,
-                focusedContainerColor = colors.card,
+                focusedContainerColor = if (highlighted) colors.focusedSurface(colors.card) else colors.card,
             ),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.99f),
         ) {
@@ -196,7 +197,7 @@ internal fun AboutTextOverlay(
 /**
  * One block of reading text; focusable so the remote can scroll the page.
  *
- * The focus ring shows which paragraph the remote is on.
+ * Focus indication shows which paragraph the remote is on.
  */
 @Composable
 internal fun AboutParagraph(text: String) {
@@ -207,8 +208,7 @@ internal fun AboutParagraph(text: String) {
     TvFocusFrame(
         focused = focused,
         cornerRadius = cornerRadius,
-        ringColor = colors.focusRing,
-    ) {
+    ) { highlighted ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -217,6 +217,10 @@ internal fun AboutParagraph(text: String) {
                 // and the ring never appears.
                 .onFocusChanged { focused = it.isFocused }
                 .focusable()
+                .background(
+                    if (highlighted) colors.focusedSurface(colors.card) else Color.Transparent,
+                    RoundedCornerShape(cornerRadius),
+                )
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             if (lines.size > 1) {

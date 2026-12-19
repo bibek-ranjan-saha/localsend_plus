@@ -85,7 +85,7 @@
     <string name="restore_file">Restore</string>
     <string name="delete_permanently">Delete forever</string>
     <string name="recycle_bin_delete_confirm">Permanently delete %1$s? This cannot be undone.</string>
-    <string name="delete_choice_desc">Move to Recycle bin to restore later, or delete forever to free %1$s right now.</string>
+    <string name="delete_choice_desc">Files in the Recycle Bin still use storage. Choose Delete forever to reclaim the space.</string>
     <string name="delete_move_to_bin">Recycle bin</string>
     <string name="empty_recycle_bin">Empty bin</string>
     <string name="empty_recycle_bin_confirm">Delete all %1$d item(s) (%2$s) forever and free storage?</string>
@@ -104,6 +104,14 @@
     <string name="media_seek_forward">Forward 10 sec</string>
     <string name="media_preparing">Preparing playback\u2026</string>
     <string name="file_operation_running">Working\u2026</string>
+    <string name="deleting_files">Deleting files\u2026</string>
+    <string name="moving_files_to_trash">Moving files to the Recycle Bin\u2026</string>
+    <string name="restoring_file">Restoring file\u2026</string>
+    <string name="pasting_files">Pasting files\u2026</string>
+    <string name="file_remove_failed">Couldn’t remove %1$s. Check storage access and try again.</string>
+    <string name="file_remove_partial">Removed %1$d of %2$d selected items. Check storage access for the remaining items.</string>
+    <string name="file_restore_failed">Couldn’t restore %1$s. Check that the original storage is connected and writable.</string>
+    <string name="recycle_bin_empty_failed">Some items couldn’t be removed from the Recycle Bin. Check storage access and try again.</string>
     <string name="media_playback_failed">This file could not be played on this device.</string>
     <string name="player_audio_unknown">Unknown artist</string>
     <string name="player_audio_badge">Audio</string>
@@ -362,6 +370,12 @@
     <string name="settings_theme_light">Light</string>
     <string name="settings_accent">Accent colour</string>
     <string name="settings_accent_desc">Used for highlights, focus rings and buttons</string>
+    <string name="settings_focus_style">Focus style</string>
+    <string name="settings_focus_style_desc">Use an outline or a filled highlight with a remote or keyboard</string>
+    <string name="settings_focus_style_ring">Focus ring</string>
+    <string name="settings_focus_style_normal">Normal</string>
+    <string name="settings_morph_focus_ring">Morphing focus ring</string>
+    <string name="settings_morph_focus_ring_desc">Glide the outline between controls when Focus ring is selected</string>
     <string name="settings_language_desc">Change the app language without changing the TV</string>
     <string name="settings_language_desc_device">Change the app language without changing your device</string>
     <string name="settings_choose_language">Choose a language</string>
@@ -372,8 +386,6 @@
     <string name="settings_performance_section">Performance</string>
     <string name="settings_simple_ui">Simple UI</string>
     <string name="settings_simple_ui_desc">Fewer animations and effects — smoother on older TVs</string>
-    <string name="settings_morph_focus_ring">Morphing focus ring</string>
-    <string name="settings_morph_focus_ring_desc">Smoothly glide the focus outline from one item to the next</string>
 
     <!-- About, privacy and help -->
     <string name="settings_about_section">About</string>

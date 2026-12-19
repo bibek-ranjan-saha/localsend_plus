@@ -102,6 +102,7 @@ internal fun MainContentHost(
     var initialFile by remember { mutableStateOf<java.io.File?>(null) }
     var filesStartReceived by remember { mutableStateOf(false) }
     var fileReceivedSignal by remember { mutableIntStateOf(0) }
+    var filesVersion by remember { mutableIntStateOf(0) }
 
     fun open(screen: AppScreen) { if (backStack.lastOrNull() != screen) backStack.add(screen) }
     fun back(): Boolean = if (backStack.size <= 1) false else { backStack.removeAt(backStack.lastIndex); true }
@@ -162,7 +163,7 @@ internal fun MainContentHost(
 
     AnimatedContent(
         targetState = current,
-        modifier = Modifier.fillMaxSize().blockFocusWhen(showResultPrompt || showExitConfirmation),
+        modifier = Modifier.fillMaxSize(),
         transitionSpec = {
             if (simpleUi) EnterTransition.None togetherWith ExitTransition.None
             else {
@@ -178,12 +179,15 @@ internal fun MainContentHost(
         },
         label = "screen",
     ) { screen ->
-        val screenActive = screen == current && !showResultPrompt && !showExitConfirmation
+        // These prompts use separate dialog windows. Leaving the active page's
+        // focus intact lets Android hand it back when the dialog closes.
+        val screenActive = screen == current
         CompositionLocalProvider(LocalControlsFocusable provides screenActive) {
             Box(Modifier.fillMaxSize().blockFocusWhen(!screenActive)) {
                 when (screen) {
                     AppScreen.HOME -> HomeScreen(
                         initialDestination = homeDestination,
+                        filesVersion = filesVersion,
                         onNavigateToFiles = { received, file ->
                             homeDestination = HomeDestination.FILES
                             initialFile = file
@@ -202,6 +206,7 @@ internal fun MainContentHost(
                         onInitialFileHandled = { initialFile = null },
                         openReceivedSignal = fileReceivedSignal,
                         onReceivedSignalHandled = { fileReceivedSignal = 0 },
+                        onFilesChanged = { filesVersion++ },
                     )
                     AppScreen.SEND -> SendScreen(onBack = { back(); sendTargetId = null }, initialPeerId = sendTargetId)
                 }

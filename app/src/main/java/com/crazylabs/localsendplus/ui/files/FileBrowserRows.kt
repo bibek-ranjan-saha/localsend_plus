@@ -128,7 +128,7 @@ internal fun BackRow(parentName: String, onClick: () -> Unit, modifier: Modifier
 
 
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
-        TvFocusFrame(focused = focused, cornerRadius = 10.dp, ringColor = colors.focusRing) {
+        TvFocusFrame(focused = focused, cornerRadius = 10.dp) { highlighted ->
             val activate = { clickSound(); onClick() }
             Surface(
                 onClick = activate,
@@ -139,7 +139,10 @@ internal fun BackRow(parentName: String, onClick: () -> Unit, modifier: Modifier
                     .focusProperties { canFocus = gate }
                     .onFocusChanged { focused = it.isFocused },
                 shape = ClickableSurfaceDefaults.shape(shape),
-                colors = ClickableSurfaceDefaults.colors(containerColor = colors.surface, focusedContainerColor = colors.surface),
+                colors = ClickableSurfaceDefaults.colors(
+                    containerColor = colors.surface,
+                    focusedContainerColor = if (highlighted) colors.focusedSurface(colors.surface) else colors.surface,
+                ),
                 scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.97f),
             ) {
                 Row(modifier = Modifier.fillMaxHeight().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

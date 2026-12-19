@@ -2,6 +2,7 @@ package com.crazylabs.localsendplus.ui.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import com.crazylabs.localsendplus.R
@@ -56,12 +57,32 @@ data class AppColors(
     val error: Color,
     val incomplete: Color,
     val info: Color,
-    /**
-     * Focus outline. High-contrast against every surface and every accent, so
-     * the focused control is findable from the sofa whichever accent is picked.
-     */
+    /** Accent-derived outline with contrast against the surrounding surfaces. */
     val focusRing: Color,
-)
+) {
+    /** Branded action fill with room for a distinct high-contrast focus fill. */
+    val primaryButton: Color
+        get() = if (isLight) lerp(accent, surface, 0.46f) else lerp(accent, card, 0.58f)
+
+    fun focusRingAgainst(container: Color): Color {
+        val fill = container.compositeOver(card).luminance()
+        fun contrast(color: Color): Float {
+            val ring = color.luminance()
+            return (maxOf(fill, ring) + 0.05f) / (minOf(fill, ring) + 0.05f)
+        }
+        if (contrast(focusRing) >= 3f) return focusRing
+        val endpoint = if (contrast(Color.White) > contrast(Color.Black)) Color.White else Color.Black
+        val tinted = lerp(focusRing, endpoint, 0.8f)
+        return if (contrast(tinted) >= 3f) tinted else endpoint
+    }
+
+    /** Tonal focus fill for surfaces that keep their existing text and icon colors. */
+    fun focusedSurface(container: Color): Color = accent.copy(alpha = 0.28f).compositeOver(container)
+
+    /** Focus fill for controls that already have a saturated background. */
+    fun focusedColor(container: Color): Color =
+        lerp(container, if (isLight) Color.Black else Color.White, 0.35f)
+}
 
 internal fun darkColors(accent: AccentOption): AppColors {
     val seed = lerp(accent.seed, Color.White, 0.22f)
@@ -87,7 +108,7 @@ internal fun darkColors(accent: AccentOption): AppColors {
         error = Color(0xFFC93747),
         incomplete = Color(0xFFFF9800),
         info = Color(0xFF4FC3F7),
-        focusRing = Color(0xFF78ECFF),
+        focusRing = lerp(accent.seed, Color.White, 0.38f),
     )
 }
 
@@ -115,6 +136,6 @@ internal fun lightColors(accent: AccentOption): AppColors {
         error = Color(0xFFBC293D),
         incomplete = Color(0xFFC96A00),
         info = Color(0xFF1B7FC4),
-        focusRing = Color(0xFF175FE2),
+        focusRing = seed,
     )
 }

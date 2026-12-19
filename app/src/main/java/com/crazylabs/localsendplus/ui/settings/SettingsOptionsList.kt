@@ -25,6 +25,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -43,6 +44,7 @@ import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.components.TvToggleRow
 import com.crazylabs.localsendplus.ui.theme.AccentOption
 import com.crazylabs.localsendplus.ui.theme.AppTheme
+import com.crazylabs.localsendplus.ui.theme.FocusStyle
 import com.crazylabs.localsendplus.ui.theme.ThemeController
 import com.crazylabs.localsendplus.ui.theme.ThemeMode
 
@@ -82,6 +84,7 @@ internal fun SettingsOptionsList(
     val colors = AppTheme.colors
     val theme by ThemeController.config.collectAsState()
     var category by rememberSaveable { mutableStateOf(SettingsCategory.DEVICE) }
+    val entryCategory = remember { category }
     RequestInitialFocus(firstFocus)
     fun LazyListScope.optionsFor(section: SettingsCategory) {
         when (section) {
@@ -175,6 +178,42 @@ internal fun SettingsOptionsList(
                 }
                 item {
                     SettingsGroup(
+                        stringResource(R.string.settings_focus_style),
+                        stringResource(R.string.settings_focus_style_desc),
+                    ) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            FocusStyle.entries.forEach { style ->
+                                val selected = theme.focusStyle == style
+                                TvButton(
+                                    label = stringResource(
+                                        when (style) {
+                                            FocusStyle.RING -> R.string.settings_focus_style_ring
+                                            FocusStyle.NORMAL -> R.string.settings_focus_style_normal
+                                        },
+                                    ),
+                                    compact = true,
+                                    containerColor = if (selected) colors.accent else colors.surface,
+                                    contentColor = if (selected) colors.onAccent else colors.textSecondary,
+                                    selected = selected,
+                                    onClick = { ThemeController.setFocusStyle(context, style) },
+                                )
+                            }
+                        }
+                    }
+                }
+                item {
+                    val ringSelected = theme.focusStyle == FocusStyle.RING
+                    TvToggleRow(
+                        label = stringResource(R.string.settings_morph_focus_ring),
+                        description = stringResource(R.string.settings_morph_focus_ring_desc),
+                        checked = theme.morphFocusRing,
+                        onCheckedChange = { ThemeController.setMorphFocusRing(context, it) },
+                        enabled = ringSelected,
+                        focusable = ringSelected,
+                    )
+                }
+                item {
+                    SettingsGroup(
                         stringResource(R.string.settings_language),
                         stringResource(if (isTelevision) R.string.settings_language_desc else R.string.settings_language_desc_device),
                     ) {
@@ -195,14 +234,6 @@ internal fun SettingsOptionsList(
                         description = stringResource(R.string.settings_simple_ui_desc),
                         checked = theme.simpleUi,
                         onCheckedChange = { ThemeController.setSimpleUi(context, it) },
-                    )
-                }
-                item {
-                    TvToggleRow(
-                        label = stringResource(R.string.settings_morph_focus_ring),
-                        description = stringResource(R.string.settings_morph_focus_ring_desc),
-                        checked = theme.morphFocusRing,
-                        onCheckedChange = { ThemeController.setMorphFocusRing(context, it) },
                     )
                 }
             }
@@ -298,7 +329,7 @@ internal fun SettingsOptionsList(
                 val active = entry == category
                 TvButton(
                     label = stringResource(entry.label),
-                    modifier = if (entry == SettingsCategory.DEVICE) Modifier.focusRequester(firstFocus) else Modifier,
+                    modifier = if (entry == entryCategory) Modifier.focusRequester(firstFocus) else Modifier,
                     icon = if (wide) entry.icon else null,
                     fillWidth = wide,
                     compact = !wide,

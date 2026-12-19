@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Environment
 import android.os.StatFs
 import android.provider.MediaStore
+import com.crazylabs.localsendplus.data.files.FileTrash
 import java.io.File
 import java.util.Locale
 
@@ -34,9 +35,9 @@ fun readStorageStats(directory: File): StorageStats? = runCatching {
 
 data class ReceivedSummary(val itemCount: Int, val latestFileName: String?)
 
-fun readReceivedSummary(saveDir: File): ReceivedSummary = runCatching {
+fun readReceivedSummary(saveDir: File, trashDirectory: File): ReceivedSummary = runCatching {
     val children = saveDir.listFiles().orEmpty()
-        .filter { !it.name.startsWith(".") && (it.isDirectory || it.extension.lowercase(Locale.US) !in PartialTransferExtensions) }
+        .filter { !FileTrash.contains(trashDirectory, it) && !it.name.startsWith(".") && (it.isDirectory || it.extension.lowercase(Locale.US) !in PartialTransferExtensions) }
     val latestFile = children.filter { it.isFile }.maxByOrNull { it.lastModified() }
     ReceivedSummary(children.size, latestFile?.name)
 }.getOrDefault(ReceivedSummary(0, null))
@@ -61,6 +62,7 @@ object MediaLibrary {
         val audioPaths = HashSet<String>()
         val imagePaths = HashSet<String>()
         val docPaths = HashSet<String>()
+        val trashDirectory = FileTrash.directory(context)
 
         if (hasBasic) {
             collectMediaStorePaths(context, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, videoPaths, 600)
@@ -69,7 +71,7 @@ object MediaLibrary {
         }
 
         buildScanRoots(saveDir, root, usbLocations, hasFull).forEach { folder ->
-            walkFolder(folder, saveDir, maxResults = 600) { file ->
+            walkFolder(folder, saveDir, trashDirectory, maxResults = 600) { file ->
                 when (file.extension.lowercase(Locale.US)) {
                     in MediaVideoExtensions -> videoPaths += file.absolutePath
                     in MediaAudioExtensions -> audioPaths += file.absolutePath
@@ -95,6 +97,7 @@ object MediaLibrary {
         val term = query.trim()
         val seen = HashSet<String>()
         val entries = ArrayList<BrowserEntry>()
+        val trashDirectory = FileTrash.directory(context)
 
         fun addFile(file: File, knownSize: Long? = null, knownModified: Long? = null) {
             if (entries.size >= limit || file.name.startsWith(".") || !file.isFile) return
@@ -115,7 +118,7 @@ object MediaLibrary {
 
         buildScanRoots(saveDir, root, usbLocations, hasFull).forEach { folder ->
             if (entries.size >= limit) return@forEach
-            walkFolder(folder, saveDir, maxResults = limit) { addFile(it) }
+            walkFolder(folder, saveDir, trashDirectory, maxResults = limit) { addFile(it) }
         }
         return entries
     }
@@ -138,16 +141,16 @@ object MediaLibrary {
         return roots.toList()
     }
 
-    private fun walkFolder(startDir: File, saveDir: File, maxResults: Int, onFile: (File) -> Unit) {
+    private fun walkFolder(startDir: File, saveDir: File, trashDirectory: File, maxResults: Int, onFile: (File) -> Unit) {
         val visited = HashSet<String>()
         var count = 0
         val saveCanonical = runCatching { saveDir.canonicalPath }.getOrNull()
 
         fun visit(folder: File, depth: Int) {
             if (count >= maxResults || depth > 16) return
-            val canonical = runCatching { folder.canonicalPath }.getOrNull() ?: return
-            if (!visited.add(canonical)) return
-            if (folder.name.equals("Android", ignoreCase = true) && (saveCanonical == null || !saveCanonical.startsWith(canonical))) return
+            val canonical = runCatching { folder.canonicalFile }.getOrNull() ?: return
+            if (FileTrash.contains(trashDirectory, canonical) || !visited.add(canonical.path)) return
+            if (folder.name.equals("Android", ignoreCase = true) && (saveCanonical == null || !saveCanonical.startsWith(canonical.path))) return
             val children = try { folder.listFiles() } catch (_: SecurityException) { null } ?: return
             for (child in children) {
                 if (count >= maxResults) break

@@ -12,7 +12,7 @@ verify.
 > - Privacy policy, terms, declarations: `store/privacy-policy.*`, `store/terms-and-conditions.*`, `store/play-console-answers.md`
 > - Firebase project file: `app/google-services.json` (Firebase project `localsend-plus`)
 > - TV manifest, banner, R8 mapping staging and Crashlytics symbol upload: configured
-> - Version: `1.4.0`, versionCode `9` (mobile) / `1009` (tv), application ID `com.crazylabs.localsendplus`
+> - Version: `1.4.1`, versionCode `10` (mobile) / `1010` (tv), application ID `com.crazylabs.localsendplus`
 >
 > **What only you can do** (because it needs your account, money or identity):
 > create the upload key, click through Firebase / Play Console, record the
@@ -100,18 +100,18 @@ own track:
 
 | Track | Flavor | Command |
 |---|---|---|
-| **Android TV** (leanback required) | `tv` | `sh gradlew clean :app:bundleTvRelease` |
-| **Mobile** (phones / tablets / universal) | `mobile` | `sh gradlew clean :app:bundleMobileRelease` |
+| **Android TV** (leanback required) | `tv` | `./gradlew :app:bundleTvRelease` |
+| **Mobile** (phones / tablets / universal) | `mobile` | `./gradlew :app:bundleMobileRelease` |
 
 Outputs:
 
 ```
 # TV track
-app/build/outputs/bundle/tvRelease/app-tvRelease.aab
+app/build/outputs/bundle/tvRelease/app-tv-release.aab
 app/build/outputs/play/tvRelease/mapping.txt
 
 # Mobile tracks
-app/build/outputs/bundle/mobileRelease/app-mobileRelease.aab
+app/build/outputs/bundle/mobileRelease/app-mobile-release.aab
 app/build/outputs/play/mobileRelease/mapping.txt
 ```
 
@@ -140,7 +140,7 @@ Optional bundle sanity check with [bundletool](https://github.com/google/bundlet
 
 ```bash
 java -jar bundletool.jar build-apks \
-  --bundle=app/build/outputs/bundle/tvRelease/app-tvRelease.aab \
+  --bundle=app/build/outputs/bundle/tvRelease/app-tv-release.aab \
   --output=localsend-tv.apks --mode=universal
 ```
 
@@ -150,12 +150,12 @@ Every upload needs a new `versionCode`. In `app/build.gradle.kts` bump the
 single shared value in `defaultConfig`:
 
 ```kotlin
-versionCode = 9        // increment by 1 for every Play upload
-versionName = "1.4.0"  // user-visible; keep it matching the "What's new"
+versionCode = 10       // increment by 1 for every Play upload
+versionName = "1.4.1"  // user-visible; keep it matching the "What's new"
 ```
 
 The `tv` flavor derives its own versionCode at build time as
-`versionCode + 1000` (e.g. `1009`) and appends `-tv` to the versionName, so the
+`versionCode + 1000` (e.g. `1010`) and appends `-tv` to the versionName, so the
 TV artifact never collides with the mobile artifact in Play while both stay in
 sync from one counter.
 
@@ -163,8 +163,8 @@ Checklist:
 
 - [ ] `upload-key.jks` created and backed up
 - [ ] `keystore.properties` filled in and untracked
-- [ ] `app-tvRelease.aab` built and signed (TV track)
-- [ ] `app-mobileRelease.aab` built and signed (mobile tracks)
+- [ ] `app-tv-release.aab` built and signed (TV track)
+- [ ] `app-mobile-release.aab` built and signed (mobile tracks)
 - [ ] `mapping.txt` present for each flavor
 
 ---
@@ -650,14 +650,14 @@ The project ships two flavors so each Play track gets a compliant artifact:
 - [x] Landscape orientation, 320×180 banner declared (`@drawable/tv_banner`)
 - [x] Mobile-only code not compiled in: no touch gestures, no Quick Settings tile services, no Mac Finder Storage server
 - [x] Safe-area aware layout (TV overscan margins) and D-pad-first focus/ring handling
-- [x] Build with `:app:bundleTvRelease` → `app-tvRelease.aab` (versionCode `1009`, versionName `-tv`)
+- [x] Build with `:app:bundleTvRelease` → `app-tv-release.aab` (versionCode `1010`, versionName `1.4.1-tv`)
 
 **`mobile` flavor — upload to phone / tablet tracks**
 
 - [x] `LAUNCHER` entry plus optional `LEANBACK_LAUNCHER`; `android.software.leanback` stays `required="false"`
 - [x] Full feature set: touch gestures, Quick Settings tiles, Mac Finder Storage
 - [x] Responsive UI: same screens, compact phone layout below 600 dp
-- [x] Build with `:app:bundleMobileRelease` → `app-mobileRelease.aab` (versionCode `9`)
+- [x] Build with `:app:bundleMobileRelease` → `app-mobile-release.aab` (versionCode `10`, versionName `1.4.1`)
 
 > **Do not upload the `tv` bundle to a mobile track.** Play rejects any bundle
 > that requires `android.software.leanback` outside a dedicated TV track with
@@ -666,14 +666,14 @@ The project ships two flavors so each Play track gets a compliant artifact:
 > tracks.”* Use `mobile` for mobile tracks and `tv` for the TV track.
 
 To add the TV form factor in Play Console, open **Advanced settings → Form
-factors → Add form factor → Android TV**, then upload `app-tvRelease.aab` to the
-TV track (and `app-mobileRelease.aab` to the mobile tracks). Add to the listing:
+factors → Add form factor → Android TV**, then upload `app-tv-release.aab` to the
+TV track (and `app-mobile-release.aab` to the mobile tracks). Add to the listing:
 
 - [ ] TV banner uploaded to the store listing
 - [ ] At least two 1920×1080 TV screenshots uploaded
 - [ ] App is fully usable with a D-pad only (no touch-only controls)
 
-For phones/tablets, upload `app-mobileRelease.aab` and add phone screenshots if
+For phones/tablets, upload `app-mobile-release.aab` and add phone screenshots if
 desired. The first-run UI, Home compact layout and all list scrolling are
 touch-native; media players add tap, double-tap and drag-to-seek in the mobile
 flavor.

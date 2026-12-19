@@ -92,14 +92,11 @@ the main benefit.)*
 ## What's new (max 500 characters)
 
 ```
-NEW IN 1.4.0
-• Dedicated Android TV build with leanback support and TV launcher entry
-• TV-only artifact strips phone gestures, Quick Settings tiles and Mac Finder storage
-• Landscape TV layout with overscan-safe margins and remote-first navigation
-• Same LocalSend transfers, file manager, media player and SFTP on TV and mobile
+NEW IN 1.4.1
+• Higher-contrast TV remote focus with Ring and Normal styles
+• File lists, recent items, and free-space totals refresh after deletion
+• Delete and restore show progress, and bulk deletion reports any items that remain
 ```
-
-*(≈340 characters.)*
 
 ## Categorisation and contact details
 

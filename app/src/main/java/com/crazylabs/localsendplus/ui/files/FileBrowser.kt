@@ -23,12 +23,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
+import com.crazylabs.localsendplus.data.files.FileTrash
 import com.crazylabs.localsendplus.data.model.formatBytes
 import com.crazylabs.localsendplus.ui.components.RequestInitialFocus
 import com.crazylabs.localsendplus.ui.components.StaggeredAppear
@@ -64,7 +66,13 @@ fun FileBrowser(
 ) {
     val dir = state.currentDir
     val version = state.version
-    var entries by remember(dir) { mutableStateOf(emptyList<BrowserEntry>()) }
+    val context = LocalContext.current
+    val trashDirectory = remember(context) { FileTrash.directory(context) }
+    var entries by remember(dir, filter) { mutableStateOf(emptyList<BrowserEntry>()) }
+    var loadedVersion by remember(dir, filter) { mutableStateOf(version) }
+    val visibleEntries = if (loadedVersion < state.removalVersion) {
+        entries.filterNot { entry -> state.removedEntries.any { FileTrash.contains(it, entry.file) } }
+    } else entries
     var searching by remember { mutableStateOf(false) }
     var accessRestricted by remember(dir) { mutableStateOf(false) }
     val reportVisibleFiles by rememberUpdatedState(onVisibleFilesChanged)
@@ -73,7 +81,8 @@ fun FileBrowser(
     val listState = rememberLazyListState()
     var initialFocusGranted by remember(dir, filter) { mutableStateOf(false) }
 
-    LaunchedEffect(dir, version, query, filter, sortMode, externalEntries, externalLoading) {
+    val searchRoot = state.currentRoot
+    LaunchedEffect(dir, searchRoot, searchFromRoot, version, query, filter, sortMode, externalEntries, externalLoading) {
         val term = query.trim()
         if (externalEntries != null) {
             searching = externalLoading
@@ -84,6 +93,7 @@ fun FileBrowser(
                     .toList().let { sortBrowserEntries(it, sortMode) }
             }
             entries = filtered
+            loadedVersion = version
             onResultsChanged(filtered.size)
             reportVisibleFiles(filtered.filterNot { it.isDirectory }.map { it.file })
             searching = externalLoading
@@ -93,9 +103,10 @@ fun FileBrowser(
         accessRestricted = false
         if (term.isNotEmpty()) delay(250)
         val result = withContext(Dispatchers.IO) {
-            findEntries(dir, state.currentRoot, searchFromRoot, state::isExplicitLocationOrChild, term, filter, sortMode)
+            findEntries(dir, searchRoot, searchFromRoot, state::isExplicitLocationOrChild, term, filter, sortMode, trashDirectory)
         }
         entries = result.entries
+        loadedVersion = version
         accessRestricted = result.accessRestricted
         onResultsChanged(entries.size)
         reportVisibleFiles(entries.filterNot { it.isDirectory }.map { it.file })
@@ -110,7 +121,7 @@ fun FileBrowser(
         onDispose { scrollPositions[dir.absolutePath] = listState.firstVisibleItemIndex }
     }
     if (autoFocus && !initialFocusGranted && !searching &&
-        (entries.isNotEmpty() || (showBreadcrumbs && state.canGoUp))
+        (visibleEntries.isNotEmpty() || (showBreadcrumbs && state.canGoUp))
     ) {
         RequestInitialFocus(firstFocus, onFocused = { initialFocusGranted = true })
     }
@@ -127,7 +138,7 @@ fun FileBrowser(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            if (accessRestricted && entries.isNotEmpty()) {
+            if (accessRestricted && visibleEntries.isNotEmpty()) {
                 item(key = "__access_warning__") {
                     Text(stringResource(R.string.file_access_restricted), fontSize = 13.sp, color = AppTheme.colors.warning, modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp))
                 }
@@ -136,16 +147,16 @@ fun FileBrowser(
                 val parent = state.breadcrumbs.dropLast(1).lastOrNull()
                 item(key = "__up__") {
                     BackRow(
-                        modifier = if (entries.isEmpty()) Modifier.focusRequester(firstFocus) else Modifier,
+                        modifier = if (visibleEntries.isEmpty()) Modifier.focusRequester(firstFocus) else Modifier,
                         parentName = parent?.let { labels[it.absolutePath] ?: it.name }.orEmpty(),
                         onClick = { state.up() },
                     )
                 }
             }
-            if (entries.isEmpty()) {
+            if (visibleEntries.isEmpty()) {
                 item(key = "__empty__") { EmptyBrowserState(accessRestricted, searching, query, filter, emptyText) }
             } else {
-                itemsIndexed(entries, key = { _, e -> e.file.absolutePath }) { index, entry ->
+                itemsIndexed(visibleEntries, key = { _, e -> e.file.absolutePath }) { index, entry ->
                     val file = entry.file
                     val isSelected = file.absolutePath in selectedPaths
                     val subtitle = remember(entry, showFolderInSubtitle, query, filter, labels) {

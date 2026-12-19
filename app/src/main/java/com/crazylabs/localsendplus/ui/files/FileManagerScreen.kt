@@ -2,7 +2,6 @@
 
 package com.crazylabs.localsendplus.ui.files
 
-import android.media.MediaScannerConnection
 import android.os.Environment
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -12,9 +11,12 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,26 +30,32 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
+import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.core.FirebaseEvents
 import com.crazylabs.localsendplus.core.LocalSendCore
 import com.crazylabs.localsendplus.data.files.FileTrash
 import com.crazylabs.localsendplus.data.files.TrashedFile
 import com.crazylabs.localsendplus.ui.components.LocalControlsFocusable
+import com.crazylabs.localsendplus.ui.components.LiveDot
 import com.crazylabs.localsendplus.ui.components.RequestInitialFocus
 import com.crazylabs.localsendplus.ui.components.ScreenScaffold
 import com.crazylabs.localsendplus.ui.components.blockFocusWhen
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -60,6 +68,7 @@ fun FileManagerScreen(
     onInitialFileHandled: () -> Unit = {},
     openReceivedSignal: Int = 0,
     onReceivedSignalHandled: () -> Unit = {},
+    onFilesChanged: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -98,7 +107,8 @@ fun FileManagerScreen(
     var infoFile by remember { mutableStateOf<File?>(null) }
     var clipboard by remember { mutableStateOf<List<File>>(emptyList()) }
     var clipboardMove by remember { mutableStateOf(false) }
-    var pasteInProgress by remember { mutableStateOf(false) }
+    var storageOperationLabel by remember { mutableStateOf<Int?>(null) }
+    val pasteInProgress = storageOperationLabel == R.string.pasting_files
     var showCleanupConfirm by remember { mutableStateOf(false) }
     var showEmptyBinConfirm by remember { mutableStateOf(false) }
     var showPermissionPrompt by remember { mutableStateOf(false) }
@@ -117,6 +127,14 @@ fun FileManagerScreen(
     var categoryEntries by remember { mutableStateOf<List<BrowserEntry>>(emptyList()) }
     var categoryLoading by remember { mutableStateOf(false) }
 
+    fun applyDashboardSnapshot(snapshot: DashboardSnapshot) {
+        storageStats = snapshot.storageStats
+        usbStorageStats = snapshot.usbStorageStats
+        receivedSummary = snapshot.receivedSummary
+        recentFiles = snapshot.recentFiles
+        recycleBinEntries = snapshot.recycleBin
+    }
+
     fun refreshAccess() {
         scope.launch {
             val access = withContext(Dispatchers.IO) { saveDir.mkdirs(); Triple(StorageAccess.hasBasicAccess(context), StorageAccess.hasFullAccess(context), discoverUsbLocations(context)) }
@@ -126,16 +144,22 @@ fun FileManagerScreen(
 
     LaunchedEffect(Unit) { refreshAccess() }
     LaunchedEffect(hasBasic, hasFull) { FirebaseEvents.track("storage_access_state", "basic" to hasBasic, "full" to hasFull) }
-    LaunchedEffect(dashboardRefreshVersion, hasBasic, hasFull, usbLocations) {
+    LaunchedEffect(dashboardRefreshVersion, hasBasic, usbLocations, storageOperationLabel) {
+        if (storageOperationLabel != null) return@LaunchedEffect
+        applyDashboardSnapshot(withContext(Dispatchers.IO) { loadDashboardSnapshot(context, saveDir, usbLocations, hasBasic) })
+    }
+    LaunchedEffect(dashboardRefreshVersion, hasBasic, hasFull, usbLocations, storageOperationLabel) {
         countsScanning = true
-        val snapshot = withContext(Dispatchers.IO) { loadDashboardSnapshot(context, saveDir, root, usbLocations, hasBasic, hasFull) }
-        storageStats = snapshot.storageStats; usbStorageStats = snapshot.usbStorageStats; receivedSummary = snapshot.receivedSummary
-        recentFiles = snapshot.recentFiles; recycleBinEntries = snapshot.recycleBin; categoryCounts = snapshot.categoryCounts; countsScanning = false
+        if (storageOperationLabel != null) return@LaunchedEffect
+        categoryCounts = withContext(Dispatchers.IO) {
+            MediaLibrary.loadCategoryCounts(context, saveDir, root, usbLocations, hasBasic, hasFull)
+        }
+        countsScanning = false
     }
 
     val isMediaCategory = viewMode == FileManagerView.BROWSER && filter in setOf(FileFilter.VIDEOS, FileFilter.MUSIC, FileFilter.IMAGES, FileFilter.DOCUMENTS)
-    LaunchedEffect(isMediaCategory, filter, state.version, dashboardRefreshVersion, hasBasic, hasFull, usbLocations) {
-        if (!isMediaCategory) return@LaunchedEffect
+    LaunchedEffect(isMediaCategory, filter, state.version, dashboardRefreshVersion, hasBasic, hasFull, usbLocations, storageOperationLabel) {
+        if (!isMediaCategory || storageOperationLabel != null) return@LaunchedEffect
         categoryLoading = true
         categoryEntries = withContext(Dispatchers.IO) { MediaLibrary.loadCategoryEntries(context, filter, saveDir, root, usbLocations, hasBasic, hasFull) }
         categoryLoading = false
@@ -162,12 +186,12 @@ fun FileManagerScreen(
     val searchFieldFocus = remember { FocusRequester() }
     val contentFocus = remember { FocusRequester() }
     var returnFromOverlay by remember { mutableStateOf(false) }
-    val controlsAllowed = !anyDialog && previewFile == null && !showSftp
+    val controlsAllowed = !anyDialog && previewFile == null && !showSftp && storageOperationLabel == null
     LaunchedEffect(controlsAllowed, returnFromOverlay) {
         if (controlsAllowed && returnFromOverlay) {
             withFrameNanos { }
             if (!contentFocus.restoreFocusedChild() && viewMode == FileManagerView.HUB) {
-                receivedFocus.requestFocus()
+                runCatching { receivedFocus.requestFocus() }
             }
             returnFromOverlay = false
         }
@@ -181,19 +205,22 @@ fun FileManagerScreen(
 
     fun exitSelection() { selectMode = false; selected = emptySet() }
     fun openOverview() { exitSelection(); query = ""; showSearchBar = false; filter = FileFilter.ALL; enteredDirectlyInReceived = false; viewMode = FileManagerView.HUB; dashboardRefreshVersion++ }
-    fun openRecycleBin() { exitSelection(); viewMode = FileManagerView.RECYCLE_BIN; scope.launch { recycleBinEntries = withContext(Dispatchers.IO) { FileTrash.list(context) } } }
+    fun openRecycleBin() { exitSelection(); viewMode = FileManagerView.RECYCLE_BIN; dashboardRefreshVersion++ }
     fun openReceivedFolder() { scope.launch { val ok = withContext(Dispatchers.IO) { saveDir.mkdirs(); saveDir.isDirectory }; exitSelection(); filter = FileFilter.ALL; query = ""; showSearchBar = false; sortMode = FileSortMode.NEWEST; state.open(saveDir, verifiedDirectory = ok); state.refresh(); viewMode = FileManagerView.BROWSER } }
     fun openCategory(f: FileFilter) { exitSelection(); query = ""; showSearchBar = false; filter = f; sortMode = FileSortMode.NEWEST; state.returnToCurrentRoot(); viewMode = FileManagerView.BROWSER }
     fun openFolderRoot(target: File?) { exitSelection(); filter = FileFilter.ALL; query = ""; showSearchBar = false; sortMode = FileSortMode.NAME; if (target == null) state.reset() else state.openLocation(target); viewMode = FileManagerView.BROWSER }
     LaunchedEffect(openReceivedSignal) {
         if (openReceivedSignal > 0) {
-            previewFile = null; infoFile = null; showSftp = false; showCleanupConfirm = false; showEmptyBinConfirm = false; message = null; pendingTrashDelete = null; pendingDeleteFiles = emptyList()
+            previewFile = null; infoFile = null; showSftp = false; showCleanupConfirm = false; showEmptyBinConfirm = false; message = null; showPermissionPrompt = false; pendingTrashDelete = null; pendingDeleteFiles = emptyList()
             query = ""; showSearchBar = false; filter = FileFilter.ALL; searchFromRoot = false; sortMode = FileSortMode.NEWEST; exitSelection()
             val ok = withContext(Dispatchers.IO) { saveDir.mkdirs(); saveDir.isDirectory }; state.open(saveDir, verifiedDirectory = ok); state.refresh(); viewMode = FileManagerView.BROWSER; onReceivedSignalHandled()
         }
     }
 
-    fun markFileUsed(file: File) = LocalSendCore.backgroundScope.launch(Dispatchers.IO) { RecentFilesStore.recordUsed(context, file); val refreshed = RecentFilesStore.loadRecentlyUsed(context, saveDir, hasBasic, 10); withContext(Dispatchers.Main) { recentFiles = refreshed } }
+    fun markFileUsed(file: File) = scope.launch {
+        withContext(Dispatchers.IO) { RecentFilesStore.recordUsed(context, file) }
+        dashboardRefreshVersion++
+    }
     fun shareFilesList(files: List<File>) { scope.launch { shareFilesAsync(context, files)?.let { message = it } } }
     fun openFileExternally(file: File) { markFileUsed(file); scope.launch { openFileWithTvAsync(context, file)?.let { message = it } } }
     fun requestOpenFile(file: File) {
@@ -213,31 +240,79 @@ fun FileManagerScreen(
         }
     }
 
-    fun performDelete(files: List<File>, permanent: Boolean) {
-        pendingDeleteFiles = emptyList(); exitSelection()
+    fun <T> runStorageOperation(label: Int, operation: () -> T, onComplete: (T) -> Unit) {
+        if (storageOperationLabel != null) return
+        storageOperationLabel = label
         scope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                if (permanent) deleteFilesForever(context, files) else trashSelectedFiles(context, files)
+            try {
+                val result = withContext(Dispatchers.IO) { operation() }
+                onComplete(result)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                message = context.getString(R.string.error_storage)
+            } finally {
+                try {
+                    applyDashboardSnapshot(withContext(Dispatchers.IO) {
+                        loadDashboardSnapshot(context, saveDir, usbLocations, hasBasic)
+                    })
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // The version change below retries the dashboard refresh independently.
+                } finally {
+                    state.refresh()
+                    dashboardRefreshVersion++
+                    onFilesChanged()
+                    storageOperationLabel = null
+                }
             }
-            if (ok) {
-                val paths = files.mapTo(HashSet()) { it.absolutePath }
-                if (previewFile?.let { it.absolutePath in paths } == true) previewFile = null
-                recycleBinEntries = withContext(Dispatchers.IO) { FileTrash.list(context) }
-                if (!permanent) message = context.getString(R.string.files_moved_to_trash)
-            } else {
-                if (!hasFull) showPermissionPrompt = true else message = context.getString(R.string.error_storage)
-            }
-            state.refresh(); dashboardRefreshVersion++
-            FirebaseEvents.track("file_operation_completed", "operation" to if (permanent) "delete_forever" else "trash", "success" to ok, "file_count" to files.size)
         }
     }
+
+    fun performDelete(files: List<File>, permanent: Boolean) {
+        pendingDeleteFiles = emptyList()
+        returnFromOverlay = contentFocus.saveFocusedChild() || returnFromOverlay
+        if (files.any { previewFile == it }) previewFile = null
+        runStorageOperation(
+            label = if (permanent) R.string.deleting_files else R.string.moving_files_to_trash,
+            operation = { removeSelectedFiles(context, files, permanent) },
+        ) { removed ->
+            val remaining = files - removed.toSet()
+            state.hideRemovedEntries(removed)
+            categoryEntries = categoryEntries.filterNot { entry -> removed.any { FileTrash.contains(it, entry.file) } }
+            clipboard = clipboard.filterNot { file -> removed.any { FileTrash.contains(it, file) } }
+            selected = remaining.mapTo(mutableSetOf()) { it.absolutePath }
+            selectMode = selectMode && selected.isNotEmpty()
+            message = when {
+                remaining.isEmpty() && permanent -> null
+                remaining.isEmpty() -> context.getString(R.string.files_moved_to_trash)
+                files.size == 1 -> context.getString(R.string.file_remove_failed, files.single().name)
+                else -> context.getString(R.string.file_remove_partial, removed.size, files.size)
+            }
+            val sharedStorage = Environment.getExternalStorageDirectory()
+            if (!hasFull && remaining.any { FileTrash.contains(sharedStorage, it) }) {
+                showPermissionPrompt = true
+            }
+            FirebaseEvents.track("file_operation_completed", "operation" to if (permanent) "delete_forever" else "trash", "success" to remaining.isEmpty(), "file_count" to files.size)
+        }
+    }
+
+    fun restoreFromBin(entry: TrashedFile) {
+        runStorageOperation(R.string.restoring_file, { FileTrash.restore(context, entry) }) { ok ->
+            message = if (ok) context.getString(R.string.file_restored)
+            else context.getString(R.string.file_restore_failed, entry.name)
+        }
+    }
+
     fun pasteClipboard() {
-        if (pasteInProgress || clipboard.isEmpty()) return
-        val sources = clipboard; val moving = clipboardMove; val targetDir = state.currentDir; pasteInProgress = true
-        scope.launch {
-            val ok = withContext(Dispatchers.IO) { pasteFileEntries(sources, targetDir, moving) }
-            clipboard = emptyList(); state.refresh(); dashboardRefreshVersion++
-            message = context.getString(if (ok) R.string.files_pasted else R.string.error_storage); pasteInProgress = false
+        if (clipboard.isEmpty()) return
+        val sources = clipboard
+        val moving = clipboardMove
+        val targetDir = state.currentDir
+        runStorageOperation(R.string.pasting_files, { pasteFileEntries(sources, targetDir, moving) }) { ok ->
+            clipboard = emptyList()
+            message = context.getString(if (ok) R.string.files_pasted else R.string.error_storage)
         }
     }
 
@@ -251,7 +326,7 @@ fun FileManagerScreen(
             else -> onBack()
         }
     }
-    BackHandler(enabled = previewFile == null && !showSftp && !anyDialog && (viewMode != FileManagerView.HUB || selectMode)) { handleScreenBack() }
+    BackHandler(enabled = controlsAllowed && (viewMode != FileManagerView.HUB || selectMode)) { handleScreenBack() }
 
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalControlsFocusable provides (LocalControlsFocusable.current && controlsAllowed)) {
@@ -261,9 +336,9 @@ fun FileManagerScreen(
                 modifier = Modifier.blockFocusWhen(!controlsAllowed),
                 actions = {
                     FileManagerHeaderActions(
-                        viewMode = viewMode, selectMode = selectMode, showSearchBar = showSearchBar, recycleBinCount = recycleBinEntries.size,
+                        viewMode = viewMode, selectMode = selectMode, showSearchBar = showSearchBar,
                         onStartHubSearch = { exitSelection(); filter = FileFilter.ALL; searchFromRoot = true; showSearchBar = true; viewMode = FileManagerView.BROWSER },
-                        onOpenRecycleBin = ::openRecycleBin, onExitSelection = ::exitSelection,
+                        onExitSelection = ::exitSelection,
                         onToggleBrowserSearch = { showSearchBar = !showSearchBar; if (!showSearchBar) query = "" },
                         onEnterSelection = { selectMode = true }, onOpenOverview = ::openOverview,
                     )
@@ -309,7 +384,7 @@ fun FileManagerScreen(
                                 onCleanStorage = { returnFromOverlay = contentFocus.saveFocusedChild(); showCleanupConfirm = true },
                             )
                             FileManagerView.RECYCLE_BIN -> Surface(Modifier.fillMaxSize(), shape = RoundedCornerShape(14.dp), colors = SurfaceDefaults.colors(containerColor = colors.card.copy(alpha = 0.8f))) {
-                                RecycleBinView(recycleBinEntries, onRestore = { entry -> scope.launch { val ok = withContext(Dispatchers.IO) { FileTrash.restore(context, entry) }; recycleBinEntries = withContext(Dispatchers.IO) { FileTrash.list(context) }; if (ok) { MediaScannerConnection.scanFile(context, arrayOf(entry.originalPath), null, null); state.refresh(); dashboardRefreshVersion++ }; message = context.getString(if (ok) R.string.file_restored else R.string.error_storage) } }, onDeletePermanently = { pendingTrashDelete = it }, onEmptyAll = { showEmptyBinConfirm = true })
+                                RecycleBinView(recycleBinEntries, onRestore = ::restoreFromBin, onDeletePermanently = { pendingTrashDelete = it }, onEmptyAll = { showEmptyBinConfirm = true })
                             }
                             FileManagerView.BROWSER -> FileManagerBrowserView(state, saveDir, root, usbLocations, crumbLabels, filter, sortMode, showSearchBar, query, searchFromRoot, searchResultCount, selectMode, selected, clipboard, pasteInProgress, anyDialog, isMediaCategory, categoryEntries, categoryLoading, searchFieldFocus, ::openOverview, ::openReceivedFolder, ::openCategory, { openFolderRoot(null) }, { openFolderRoot(it.root) }, { v -> query = v; if (v.isBlank() && filter != FileFilter.ALL) state.returnToCurrentRoot() }, { searchFromRoot = !searchFromRoot }, { sortMode = when (sortMode) { FileSortMode.NEWEST -> FileSortMode.NAME; FileSortMode.NAME -> FileSortMode.SIZE; FileSortMode.SIZE -> FileSortMode.NEWEST } }, ::pasteClipboard, { searchResultCount = it }, { f -> val p = f.absolutePath; selected = if (p in selected) selected - p else selected + p }, ::requestOpenFile, { f -> selectMode = true; selected = setOf(f.absolutePath) }, { infoFile = File(selected.first()) }, { clipboard = selected.map(::File); clipboardMove = false; exitSelection(); message = context.getString(R.string.files_copied) }, { clipboard = selected.map(::File); clipboardMove = true; exitSelection(); message = context.getString(R.string.files_ready_to_move) }, { shareFilesList(selected.map(::File)); exitSelection() }, { sftpUploads = selected.map(::File); showSftp = true }, { pendingDeleteFiles = selected.map(::File) })
                         }
@@ -318,22 +393,37 @@ fun FileManagerScreen(
             }
         }
         FileManagerOverlays(
-            context = context, message = message, onDismissMessage = { message = null }, showCleanupConfirm = showCleanupConfirm,
-            onConfirmCleanup = { showCleanupConfirm = false; scope.launch { val removed = withContext(Dispatchers.IO) { cleanupTemporaryFiles(context, saveDir) }; state.refresh(); dashboardRefreshVersion++; message = context.getString(R.string.clean_storage_result, removed) } },
+            context = context, message = message.takeIf { storageOperationLabel == null }, onDismissMessage = { message = null }, showCleanupConfirm = showCleanupConfirm,
+            onConfirmCleanup = {
+                showCleanupConfirm = false
+                runStorageOperation(R.string.file_operation_running, { cleanupTemporaryFiles(context, saveDir) }) { removed ->
+                    message = context.getString(R.string.clean_storage_result, removed)
+                }
+            },
             onDismissCleanup = { showCleanupConfirm = false },
             showEmptyBinConfirm = showEmptyBinConfirm, recycleBinEntries = recycleBinEntries,
-            onConfirmEmptyBin = { showEmptyBinConfirm = false; scope.launch { val ok = withContext(Dispatchers.IO) { FileTrash.empty(context) }; recycleBinEntries = withContext(Dispatchers.IO) { FileTrash.list(context) }; dashboardRefreshVersion++; if (!ok) message = context.getString(R.string.error_storage) } },
+            onConfirmEmptyBin = {
+                showEmptyBinConfirm = false
+                runStorageOperation(R.string.deleting_files, { FileTrash.empty(context) }) { ok ->
+                    if (!ok) message = context.getString(R.string.recycle_bin_empty_failed)
+                }
+            },
             onDismissEmptyBin = { showEmptyBinConfirm = false },
             pendingTrashDelete = pendingTrashDelete,
-            onConfirmTrashDelete = { entry -> pendingTrashDelete = null; scope.launch { val ok = withContext(Dispatchers.IO) { FileTrash.deletePermanently(context, entry) }; recycleBinEntries = withContext(Dispatchers.IO) { FileTrash.list(context) }; dashboardRefreshVersion++; if (!ok) message = context.getString(R.string.error_storage) } },
+            onConfirmTrashDelete = { entry ->
+                pendingTrashDelete = null
+                runStorageOperation(R.string.deleting_files, { FileTrash.deletePermanently(context, entry) }) { ok ->
+                    if (!ok) message = context.getString(R.string.file_remove_failed, entry.name)
+                }
+            },
             onDismissTrashDelete = { pendingTrashDelete = null },
             pendingDeleteFiles = pendingDeleteFiles,
             onMoveToRecycleBin = { files -> performDelete(files, permanent = false) },
             onDeleteForever = { files -> performDelete(files, permanent = true) },
             onDismissDeleteChoice = { pendingDeleteFiles = emptyList() },
-            showPermissionPrompt = showPermissionPrompt,
-            onOpenPermissionSettings = { showPermissionPrompt = false; StorageAccess.openFullAccessSettings(context) },
-            onDismissPermissionPrompt = { showPermissionPrompt = false },
+            showPermissionPrompt = showPermissionPrompt && storageOperationLabel == null,
+            onOpenPermissionSettings = { showPermissionPrompt = false; message = null; StorageAccess.openFullAccessSettings(context) },
+            onDismissPermissionPrompt = { showPermissionPrompt = false; message = null },
             showSftp = showSftp, sftpUploads = sftpUploads,
             onCloseSftp = { showSftp = false; sftpUploads = emptyList(); state.refresh(); dashboardRefreshVersion++ },
             onSftpFileOpened = { f -> markFileUsed(f); state.refresh(); dashboardRefreshVersion++; if (isSupportedMediaFile(f)) previewFile = f },
@@ -344,5 +434,22 @@ fun FileManagerScreen(
             onOpenPreviewSibling = { sibling -> markFileUsed(sibling); previewFile = sibling },
             onRequestDeletePreview = { f -> pendingDeleteFiles = listOf(f) },
         )
+        storageOperationLabel?.let { label ->
+            Dialog(
+                onDismissRequest = {},
+                properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+            ) {
+                Surface(shape = RoundedCornerShape(16.dp), colors = SurfaceDefaults.colors(containerColor = colors.card)) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        LiveDot(active = true, color = colors.accent)
+                        Text(stringResource(label), color = colors.textPrimary)
+                    }
+                }
+            }
+        }
     }
 }

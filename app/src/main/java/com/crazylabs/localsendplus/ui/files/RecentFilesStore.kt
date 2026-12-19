@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
 import android.provider.MediaStore
+import com.crazylabs.localsendplus.data.files.FileTrash
 import java.io.File
 import java.util.Locale
 
@@ -20,6 +21,7 @@ object RecentFilesStore {
     private const val KEY_RECENT_USED = "recent_used_files_v1"
     private const val MAX_ENTRIES = 24
 
+    @Synchronized
     fun recordUsed(context: Context, file: File) {
         if (!file.isFile) return
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -27,11 +29,13 @@ object RecentFilesStore {
         saveStored(prefs, (listOf(System.currentTimeMillis() to file.absolutePath) + existing).take(MAX_ENTRIES))
     }
 
-    fun removePaths(context: Context, paths: Collection<String>) {
+    @Synchronized
+    fun removePaths(context: Context, paths: Collection<File>) {
         if (paths.isEmpty()) return
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val pathSet = paths.toSet()
-        saveStored(prefs, parseStored(prefs.getString(KEY_RECENT_USED, null)).filterNot { it.second in pathSet })
+        saveStored(prefs, parseStored(prefs.getString(KEY_RECENT_USED, null)).filterNot { (_, path) ->
+            paths.any { FileTrash.contains(it, File(path)) }
+        })
     }
 
     fun loadRecentlyUsed(
@@ -41,13 +45,17 @@ object RecentFilesStore {
         limit: Int = 12,
     ): List<RecentMediaItem> {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val stored = parseStored(prefs.getString(KEY_RECENT_USED, null))
         val savePrefix = saveDir.absolutePath.trimEnd(File.separatorChar) + File.separator
         val result = ArrayList<RecentMediaItem>(limit)
         val seen = HashSet<String>()
 
-        val validStored = stored.filter { (_, path) -> File(path).let { it.exists() && it.isFile && !it.name.startsWith(".") } }
-        if (validStored.size != stored.size) saveStored(prefs, validStored)
+        val trashDirectory = FileTrash.directory(context)
+        val validStored = synchronized(this) {
+            val stored = parseStored(prefs.getString(KEY_RECENT_USED, null))
+            stored.filter { (_, path) ->
+                File(path).let { it.isFile && !it.name.startsWith(".") && !FileTrash.contains(trashDirectory, it) }
+            }.also { if (it.size != stored.size) saveStored(prefs, it) }
+        }
 
         for ((openedAt, path) in validStored) {
             if (result.size >= limit) break
@@ -60,7 +68,7 @@ object RecentFilesStore {
         if (result.size < limit) {
             val received = runCatching {
                 saveDir.listFiles().orEmpty().asSequence()
-                    .filter { it.isFile && !it.name.startsWith(".") && it.extension.lowercase(Locale.US) !in PartialTransferExtensions }
+                    .filter { it.isFile && !it.name.startsWith(".") && !FileTrash.contains(trashDirectory, it) && it.extension.lowercase(Locale.US) !in PartialTransferExtensions }
                     .sortedByDescending { it.lastModified() }.toList()
             }.getOrDefault(emptyList())
             for (file in received) {
@@ -109,6 +117,7 @@ private fun queryRecentMediaStore(context: Context, limit: Int): List<BrowserEnt
 internal fun queryMediaStoreEntries(context: Context, uri: Uri, limit: Int): List<BrowserEntry> = runCatching {
     val projection = arrayOf(MediaStore.MediaColumns.DATA, MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DATE_MODIFIED)
     val results = ArrayList<BrowserEntry>(limit.coerceAtMost(64))
+    val trashDirectory = FileTrash.directory(context)
     context.contentResolver.query(uri, projection, null, null, "${MediaStore.MediaColumns.DATE_MODIFIED} DESC")?.use { cursor ->
         val dataCol = cursor.getColumnIndex(MediaStore.MediaColumns.DATA)
         val sizeCol = cursor.getColumnIndex(MediaStore.MediaColumns.SIZE)
@@ -119,6 +128,7 @@ internal fun queryMediaStoreEntries(context: Context, uri: Uri, limit: Int): Lis
             if (path.isBlank()) continue
             val file = File(path)
             if (!file.exists() || !file.isFile || file.name.startsWith(".")) continue
+            if (FileTrash.contains(trashDirectory, runCatching { file.canonicalFile }.getOrDefault(file))) continue
             val size = if (sizeCol >= 0) cursor.getLong(sizeCol) else file.length()
             val modSeconds = if (modCol >= 0) cursor.getLong(modCol) else 0L
             results += BrowserEntry(file, false, size.takeIf { it > 0L } ?: file.length(), if (modSeconds > 0L) modSeconds * 1000L else file.lastModified())

@@ -2,10 +2,6 @@
   <img src="app/src/main/ic_launcher-playstore.png" width="128" alt="LocalSend Plus icon">
 </p>
 
-# Next prompt:
-```
-Add option to have both focus ring/normal style. the focus ring color is same across all theme so It looks odd. Its blue for all colored theme
-```
 # LocalSend Plus
 
 **Free, open-source file sharing for Android TV, phones and tablets.** LocalSend Plus sends and receives files between your devices on the same Wi-Fi — LocalSend transfers need no internet connection, no accounts, no ads. It also includes an optional SFTP browser for your own NAS or server, a built-in media player and a recycle bin. Firebase Analytics and diagnostics collect limited usage and technical data as described in the privacy policy.
@@ -118,11 +114,11 @@ Outputs:
 
 - `app/build/outputs/apk/tv/debug/app-tv-debug.apk`
 - `app/build/outputs/apk/mobile/debug/app-mobile-debug.apk`
-- `app/build/outputs/bundle/tvRelease/app-tvRelease.aab`
-- `app/build/outputs/bundle/mobileRelease/app-mobileRelease.aab`
+- `app/build/outputs/bundle/tvRelease/app-tv-release.aab`
+- `app/build/outputs/bundle/mobileRelease/app-mobile-release.aab`
 
 The TV flavor uses `versionCode = 1000 + defaultConfig.versionCode`
-(currently `1009`, versionName `1.4.0-tv`) because Play requires a unique
+(currently `1010`, versionName `1.4.1-tv`) because Play requires a unique
 versionCode per uploaded artifact. Release builds are **unsigned** in source
 until `keystore.properties` is filled in; sign them with your own keystore
 before distributing (Android Studio → *Build → Generate Signed App Bundle / APK*,
@@ -173,7 +169,7 @@ banner immediately.
 | | |
 |---|---|
 | Application ID | `com.crazylabs.localsendplus` (same on both flavors) |
-| Version | 1.4.0 (versionCode 9 mobile / 1009 TV) |
+| Version | 1.4.1 (versionCode 10 mobile / 1010 TV) |
 | Product flavors | `mobile`, `tv` (dimension `formFactor`) |
 | minSdk / targetSdk / compileSdk | 24 / 36 / 37 |
 | Gradle / AGP / Kotlin | 9.6.0 / 9.4.1 / 2.2.10 |

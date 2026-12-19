@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.crazylabs.localsendplus.data.files.FileTrash
 import java.io.File
 import java.util.Locale
 
@@ -30,6 +31,10 @@ class FileBrowserState(val root: File) {
     val currentDir: File get() = stack.last()
     val currentRoot: File get() = stack.first()
     var version by mutableStateOf(0)
+        private set
+    internal var removedEntries by mutableStateOf(emptyList<File>())
+        private set
+    internal var removalVersion by mutableStateOf(0)
         private set
     val canGoUp: Boolean get() = stack.size > 1
     val breadcrumbs: List<File> get() = stack
@@ -62,6 +67,11 @@ class FileBrowserState(val root: File) {
     fun reset() { stack.clear(); stack.add(root) }
     fun returnToCurrentRoot() { val r = currentRoot; stack.clear(); stack.add(r) }
     fun refresh() { version++ }
+
+    internal fun hideRemovedEntries(files: List<File>) {
+        removedEntries = files
+        removalVersion = version + 1
+    }
 
     private fun isAncestorOf(ancestor: File, file: File): Boolean {
         var parent = file.parentFile
@@ -114,16 +124,21 @@ internal fun findEntries(
     query: String,
     filter: FileFilter,
     sortMode: FileSortMode = FileSortMode.NAME,
+    trashDirectory: File,
 ): EntrySearchResult {
     val term = query.lowercase()
 
     val needsTree = term.isNotBlank() || filter != FileFilter.ALL
     val found = ArrayList<File>()
     var accessRestricted = false
+    val canonicalDirectory = runCatching { directory.canonicalFile }.getOrDefault(directory)
+    if (FileTrash.contains(trashDirectory, canonicalDirectory)) return EntrySearchResult(emptyList(), false)
     if (!needsTree) {
         val listed = try { directory.listFiles() } catch (_: SecurityException) { null }
         if (listed == null && (directory.isDirectory || directory.exists() || isExplicitLocation(directory))) accessRestricted = true
-        listed?.filterNot { it.name.startsWith(".") }?.let(found::addAll)
+        listed?.filterNot {
+            it.name.startsWith(".") || FileTrash.contains(trashDirectory, File(canonicalDirectory, it.name))
+        }?.let(found::addAll)
     } else {
         val traversalRoot = when {
             term.isNotBlank() && searchFromRoot -> searchRoot
@@ -134,8 +149,8 @@ internal fun findEntries(
         val visited = HashSet<String>()
         fun visit(folder: File, depth: Int) {
             if (found.size >= 500 || depth > 40) return
-            val canonical = try { folder.canonicalPath } catch (_: SecurityException) { accessRestricted = true; return }
-            if (!visited.add(canonical)) return
+            val canonical = try { folder.canonicalFile } catch (_: SecurityException) { accessRestricted = true; return }
+            if (FileTrash.contains(trashDirectory, canonical) || !visited.add(canonical.path)) return
             val children = try { folder.listFiles() } catch (_: SecurityException) { null }
             if (children == null && (folder.isDirectory || folder.exists() || isExplicitLocation(folder))) { accessRestricted = true; return }
             children?.forEach { child ->

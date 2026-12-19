@@ -32,12 +32,16 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.crazylabs.localsendplus.ui.theme.AppTheme
+import com.crazylabs.localsendplus.ui.theme.FocusStyle
 import com.crazylabs.localsendplus.ui.theme.MotionTokens
 
 private val RingWidth = 3.dp
 private val RingGap = 2.dp
 private val RingHaloWidth = RingWidth + 2.5.dp
 private val RingContentInset = RingWidth + RingGap
+
+internal fun focusFillContentColor(fill: Color): Color =
+    if (fill.luminance() > 0.179f) Color.Black else Color.White
 
 // Both ring renderers use the same inset and contrasting keyline, including
 // on top of arbitrary video frames. Draw within the bounds to avoid clipping.
@@ -68,23 +72,25 @@ private class BoundsRef {
 fun TvFocusFrame(
     focused: Boolean,
     cornerRadius: Dp,
-    ringColor: Color,
     modifier: Modifier = Modifier,
     ringGap: Dp = RingContentInset,
-    ringEnabled: Boolean = true,
-    content: @Composable () -> Unit,
+    ringColor: Color = Color.Unspecified,
+    content: @Composable (highlighted: Boolean) -> Unit,
 ) {
     val controller = LocalFocusRingController.current
-    val active = focused && ringEnabled && showFocusIndication()
+    val ringStyle = AppTheme.focusStyle == FocusStyle.RING
+    val outlineColor = if (ringColor == Color.Unspecified) AppTheme.colors.focusRing else ringColor
+    val showIndication = showFocusIndication()
+    val showRing = focused && showIndication && ringStyle
     val id = remember { Any() }
     val radiusPx = with(LocalDensity.current) { (cornerRadius + ringGap).toPx() }
     val boundsRef = remember { BoundsRef() }
 
     SideEffect {
         if (controller != null) {
-            if (active && boundsRef.value.width > 0f && boundsRef.value.height > 0f) {
-                controller.report(id, boundsRef.value, radiusPx, ringColor)
-            } else if (!active) {
+            if (showRing && boundsRef.value.width > 0f && boundsRef.value.height > 0f) {
+                controller.report(id, boundsRef.value, radiusPx, outlineColor)
+            } else if (!showRing) {
                 controller.clear(id)
             }
         }
@@ -94,7 +100,7 @@ fun TvFocusFrame(
     }
 
     val fallbackRing by animateColorAsState(
-        targetValue = if (controller == null && active) ringColor else Color.Transparent,
+        targetValue = if (controller == null && showRing) outlineColor else Color.Transparent,
         animationSpec = if (AppTheme.simpleUi) snap() else tween(MotionTokens.ControlColorDurationMs, easing = FastOutSlowInEasing),
         label = "focusRing",
     )
@@ -105,11 +111,11 @@ fun TvFocusFrame(
                 val b = coords.boundsInRoot()
                 if (b != boundsRef.value) {
                     boundsRef.value = b
-                    if (active) controller?.report(id, b, radiusPx, ringColor)
+                    if (showRing) controller?.report(id, b, radiusPx, outlineColor)
                 }
             }
             .then(
-                if (controller == null) {
+                if (ringStyle && controller == null) {
                     Modifier.drawWithContent {
                         drawContent()
                         if (fallbackRing.alpha > 0.01f) drawFocusRing(Rect(Offset.Zero, size), radiusPx, fallbackRing)
@@ -120,7 +126,7 @@ fun TvFocusFrame(
             )
             .padding(ringGap),
     ) {
-        content()
+        content(focused && showIndication && !ringStyle)
     }
 }
 

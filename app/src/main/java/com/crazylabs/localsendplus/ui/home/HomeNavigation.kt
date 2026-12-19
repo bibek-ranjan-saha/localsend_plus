@@ -84,7 +84,7 @@ private fun BottomNavItem(
     val activate = { clickSound(); onClick() }
     val tint = if (selected) colors.accent else colors.textSecondary
     var focused by remember { mutableStateOf(false) }
-    TvFocusFrame(focused, 14.dp, colors.focusRing, modifier, ringGap = 0.dp) {
+    TvFocusFrame(focused, 14.dp, modifier, ringGap = 0.dp) { highlighted ->
         Surface(
             onClick = activate,
             modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }
@@ -94,7 +94,7 @@ private fun BottomNavItem(
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(14.dp)),
             colors = ClickableSurfaceDefaults.colors(
                 containerColor = Color.Transparent,
-                focusedContainerColor = Color.Transparent,
+                focusedContainerColor = if (highlighted) colors.focusedSurface(Color.Transparent) else Color.Transparent,
                 pressedContainerColor = colors.accent.copy(alpha = 0.28f),
             ),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.97f),

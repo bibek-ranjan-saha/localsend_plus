@@ -24,9 +24,7 @@ internal fun FileManagerHeaderActions(
     viewMode: FileManagerView,
     selectMode: Boolean,
     showSearchBar: Boolean,
-    recycleBinCount: Int,
     onStartHubSearch: () -> Unit,
-    onOpenRecycleBin: () -> Unit,
     onExitSelection: () -> Unit,
     onToggleBrowserSearch: () -> Unit,
     onEnterSelection: () -> Unit,
@@ -39,19 +37,9 @@ internal fun FileManagerHeaderActions(
             TvButton(
                 label = stringResource(R.string.file_manager_search_action),
                 compact = true,
-                icon = if (compact) AppIconKind.SEARCH else null,
+                icon = AppIconKind.SEARCH,
                 iconOnly = compact,
                 onClick = onStartHubSearch,
-            )
-            val binLabel = if (recycleBinCount > 0) "${stringResource(R.string.action_recycle_bin)} ($recycleBinCount)"
-            else stringResource(R.string.action_recycle_bin)
-            TvButton(
-                label = binLabel,
-                compact = true,
-                icon = if (compact) AppIconKind.TRASH else null,
-                iconOnly = compact,
-                badge = if (compact && recycleBinCount > 0) recycleBinCount.toString() else null,
-                onClick = onOpenRecycleBin,
             )
         }
         FileManagerView.BROWSER -> if (selectMode) {
@@ -67,7 +55,7 @@ internal fun FileManagerHeaderActions(
                 label = stringResource(R.string.file_manager_search_action),
                 compact = true,
                 containerColor = if (showSearchBar) colors.accent.copy(alpha = 0.22f) else Color.Unspecified,
-                icon = if (compact) AppIconKind.SEARCH else null,
+                icon = AppIconKind.SEARCH,
                 iconOnly = compact,
                 onClick = onToggleBrowserSearch,
             )
@@ -192,7 +180,7 @@ internal fun FileManagerOverlays(
     if (showPermissionPrompt) {
         DialogOverlay(
             title = stringResource(R.string.perm_full_delete_title),
-            message = stringResource(R.string.perm_full_delete_desc),
+            message = listOfNotNull(message, stringResource(R.string.perm_full_delete_desc)).joinToString("\n\n"),
             confirmLabel = stringResource(R.string.perm_full_action),
             onConfirm = onOpenPermissionSettings,
             dismissLabel = stringResource(R.string.cancel),
@@ -200,5 +188,7 @@ internal fun FileManagerOverlays(
             focusDismiss = false,
         )
     }
-    message?.let { DialogOverlay(stringResource(R.string.file_manager_title), it, stringResource(R.string.ok), onDismissMessage) }
+    if (!showPermissionPrompt) {
+        message?.let { DialogOverlay(stringResource(R.string.file_manager_title), it, stringResource(R.string.ok), onDismissMessage) }
+    }
 }

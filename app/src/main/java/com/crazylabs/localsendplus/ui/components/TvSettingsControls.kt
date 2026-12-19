@@ -69,9 +69,8 @@ fun TvToggleRow(
     TvFocusFrame(
         focused = focused && enabled,
         cornerRadius = cornerRadius,
-        ringColor = colors.focusRing,
         modifier = modifier,
-    ) {
+    ) { highlighted ->
         Surface(
             onClick = activate,
             enabled = enabled,
@@ -86,7 +85,10 @@ fun TvToggleRow(
                 .focusProperties { canFocus = focusable && gate }
                 .onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(cornerRadius)),
-            colors = ClickableSurfaceDefaults.colors(containerColor = colors.card, focusedContainerColor = colors.card),
+            colors = ClickableSurfaceDefaults.colors(
+                containerColor = colors.card,
+                focusedContainerColor = if (highlighted) colors.focusedSurface(colors.card) else colors.card,
+            ),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.985f),
         ) {
             Row(
@@ -140,10 +142,10 @@ fun AccentSwatch(
     TvFocusFrame(
         focused = focused,
         cornerRadius = 20.dp,
-        ringColor = colors.focusRing,
         ringGap = 5.dp,
         modifier = modifier,
-    ) {
+    ) { highlighted ->
+        val fill = if (highlighted) colors.focusedColor(color) else color
         Surface(
             onClick = activate,
             modifier = Modifier
@@ -156,11 +158,14 @@ fun AccentSwatch(
                 .focusProperties { canFocus = focusable && gate }
                 .onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(CircleShape),
-            colors = ClickableSurfaceDefaults.colors(containerColor = color, focusedContainerColor = color),
+            colors = ClickableSurfaceDefaults.colors(containerColor = color, focusedContainerColor = fill),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.985f),
         ) {
             Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                if (selected) AppIcon(AppIconKind.CHECK, tint = Color.White, size = 18.dp)
+                if (selected) {
+                    val tint = if (highlighted) focusFillContentColor(fill) else Color.White
+                    AppIcon(AppIconKind.CHECK, tint = tint, size = 18.dp)
+                }
             }
         }
     }

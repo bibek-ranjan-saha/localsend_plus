@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import com.crazylabs.localsendplus.ui.theme.AppTheme
+import com.crazylabs.localsendplus.ui.theme.FocusStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -76,7 +77,7 @@ fun FocusRingHost(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val morphEnabled = AppTheme.morphFocusRing
+    val morphEnabled = AppTheme.focusStyle == FocusStyle.RING && AppTheme.morphFocusRing
     val controller = remember(morphEnabled) { if (morphEnabled) FocusRingController() else null }
     val hostOrigin = remember { mutableStateOf(Offset.Zero) }
     CompositionLocalProvider(LocalFocusRingController provides controller) {

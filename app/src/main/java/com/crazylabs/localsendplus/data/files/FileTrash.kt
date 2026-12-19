@@ -22,6 +22,16 @@ object FileTrash {
     private const val INDEX = "entries"
     private val lock = Any()
 
+    internal fun directory(context: Context): File {
+        val directory = File(context.getExternalFilesDir(null) ?: context.filesDir, "LocalSendTrash")
+        return runCatching { directory.canonicalFile }.getOrDefault(directory)
+    }
+
+    internal fun contains(directory: File, file: File): Boolean {
+        val path = file.absolutePath
+        return path == directory.absolutePath || path.startsWith(directory.absolutePath + File.separator)
+    }
+
     fun list(context: Context): List<TrashedFile> = synchronized(lock) {
         val stored = readEntries(context)
         val live = stored.mapNotNull { entry ->
@@ -41,10 +51,13 @@ object FileTrash {
             if (!source.exists() || !source.canRead()) return false
             val bytes = fileSize(source)
             val id = UUID.randomUUID().toString()
-            val directory = File(context.getExternalFilesDir(null) ?: context.filesDir, "LocalSendTrash")
+            val directory = directory(context)
             if (!directory.exists() && !directory.mkdirs()) return false
+            // Keep the recoverable copies out of Android's shared media index.
+            File(directory, ".nomedia").createNewFile()
             val destination = File(directory, "$id-${source.name}")
-            moveWithoutDataLoss(source, destination)
+            val moved = moveWithoutDataLoss(source, destination)
+            if (!moved && !destination.exists()) return false
             val entries = readEntries(context) + TrashedFile(
                 id = id,
                 name = source.name,
@@ -56,10 +69,11 @@ object FileTrash {
             try {
                 writeEntries(context, entries)
             } catch (error: Exception) {
-                moveWithoutDataLoss(destination, source)
+                if (moved) moveWithoutDataLoss(destination, source)
                 throw error
             }
-            MediaScannerConnection.scanFile(context, arrayOf(source.absolutePath), null, null)
+            if (!moved) return false
+            runCatching { MediaScannerConnection.scanFile(context, arrayOf(source.absolutePath), null, null) }
             true
         } catch (_: Exception) {
             false
@@ -74,14 +88,14 @@ object FileTrash {
             val parent = original.parentFile ?: return false
             if (!parent.exists() && !parent.mkdirs()) return false
             val destination = uniqueRestorePath(original)
-            moveWithoutDataLoss(source, destination)
+            if (!moveWithoutDataLoss(source, destination)) return false
             try {
                 writeEntries(context, readEntries(context).filterNot { it.id == entry.id })
             } catch (error: Exception) {
                 moveWithoutDataLoss(destination, source)
                 throw error
             }
-            MediaScannerConnection.scanFile(context, arrayOf(destination.absolutePath), null, null)
+            runCatching { MediaScannerConnection.scanFile(context, arrayOf(destination.absolutePath), null, null) }
             true
         } catch (_: Exception) {
             false
@@ -116,19 +130,23 @@ object FileTrash {
         file.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
     } else file.length()
 
-    private fun moveWithoutDataLoss(source: File, destination: File) {
-        if (source.renameTo(destination)) return
+    private fun moveWithoutDataLoss(source: File, destination: File): Boolean {
+        if (source.renameTo(destination)) return true
+        val isDirectory = source.isDirectory
         try {
-            if (source.isDirectory) source.copyRecursively(destination, overwrite = false)
+            if (isDirectory) source.copyRecursively(destination, overwrite = false)
             else source.copyTo(destination, overwrite = false)
         } catch (error: Exception) {
             destination.deleteRecursively()
             throw error
         }
-        if (!source.deleteRecursively()) {
-            destination.deleteRecursively()
-            error("Could not remove original after copying")
+        if (isDirectory) {
+            // A recursive deletion can remove only some children. Keep the complete copy.
+            return runCatching { source.deleteRecursively() }.getOrDefault(false)
         }
+        if (source.delete()) return true
+        destination.delete()
+        return false
     }
 
     private fun uniqueRestorePath(original: File): File {
