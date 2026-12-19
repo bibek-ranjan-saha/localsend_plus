@@ -5,7 +5,6 @@ object MotionTokens {
     const val PopupDurationMs = 240
     // Popups scale in from slightly smaller (like iOS sheets), not from larger.
     const val PopupScale = 0.94f
-    const val FocusScale = 1.035f
     const val FocusDampingRatio = 0.72f
     const val FocusStiffness = 480f
     const val ControlColorDurationMs = 140

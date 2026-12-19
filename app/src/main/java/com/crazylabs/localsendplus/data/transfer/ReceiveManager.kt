@@ -45,6 +45,7 @@ class ReceiveManager(
     private val pendingApproval = ConcurrentHashMap<String, CompletableDeferred<Boolean>>()
     private val cancelledSessionIds = ConcurrentHashMap.newKeySet<String>()
     private val skipChecksumSessionIds = ConcurrentHashMap.newKeySet<String>()
+    private val skipPublishSessionIds = ConcurrentHashMap.newKeySet<String>()
     @Volatile private var serverControl: LocalSendHttpServer? = null
     private val _sessionFlow = MutableStateFlow<List<TransferSession>>(emptyList())
     val sessionFlow: StateFlow<List<TransferSession>> = _sessionFlow.asStateFlow()
@@ -163,14 +164,23 @@ class ReceiveManager(
             return
         }
         var sharedCopySaved = true
-        val inAppPrivate = localPath.contains("/Android/data/", ignoreCase = true) || localPath.startsWith(context.filesDir.absolutePath)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && inAppPrivate) {
+        val received = File(localPath)
+        val inAppPrivate = isInAppPrivateStorage(received)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && inAppPrivate && settings.publishSharedCopy) {
             updateStage(sessionId, TransferStage.PUBLISHING, 0f)
-            sharedCopySaved = publishToSharedMediaStore(
-                context, File(localPath), fileBeforeSave.fileType, fileBeforeSave.fileName,
-                shouldCancel = { isSessionCancelled(sessionId) || !sessions.containsKey(sessionId) },
+            val published = publishToSharedMediaStore(
+                context, received, fileBeforeSave.fileType, fileBeforeSave.fileName,
+                shouldCancel = {
+                    isSessionCancelled(sessionId) ||
+                        !sessions.containsKey(sessionId) ||
+                        sessionId in skipPublishSessionIds
+                },
             ) { copied, total -> updateStage(sessionId, TransferStage.PUBLISHING, if (total > 0L) copied.toFloat() / total else 1f) }
-        } else {
+            val skippedByUser = sessionId in skipPublishSessionIds && !isSessionCancelled(sessionId)
+            skipPublishSessionIds.remove(sessionId)
+            sharedCopySaved = published || skippedByUser
+        } else if (!inAppPrivate) {
+            // Already in shared storage: let gallery/player apps index it in place.
             MediaScannerConnection.scanFile(context, arrayOf(localPath), null, null)
         }
         if (isSessionCancelled(sessionId)) {
@@ -215,6 +225,7 @@ class ReceiveManager(
     override fun onSessionCancelled(sessionId: String) {
         cancelledSessionIds.add(sessionId)
         skipChecksumSessionIds.remove(sessionId)
+        skipPublishSessionIds.remove(sessionId)
         pendingApproval[sessionId]?.complete(false)
         sessions[sessionId]?.let {
             deleteIncompleteFiles(it)
@@ -244,11 +255,18 @@ class ReceiveManager(
         publish()
     }
 
+    /** Stops copying a just-received file into shared storage; the private copy is kept. */
+    fun skipPublish(sessionId: String) {
+        if (sessionId.isBlank()) return
+        skipPublishSessionIds.add(sessionId)
+    }
+
     fun cancel(sessionId: String) {
         if (sessionId.isBlank()) return
         FirebaseEvents.track("receive_cancelled")
         cancelledSessionIds.add(sessionId)
         skipChecksumSessionIds.remove(sessionId)
+        skipPublishSessionIds.remove(sessionId)
         pendingApproval[sessionId]?.complete(false)
         serverControl?.cancelSession(sessionId)
         sessions[sessionId]?.let {
@@ -312,6 +330,20 @@ class ReceiveManager(
         publish()
     }
 
+    /** True for app-specific folders (Android/data/<pkg>, internal storage) other apps cannot read. */
+    private fun isInAppPrivateStorage(file: File): Boolean {
+        val path = runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
+        val privateRoots = buildList {
+            add(context.filesDir)
+            context.cacheDir?.let { add(it) }
+            context.getExternalFilesDirs(null).filterNotNull().forEach { add(it.parentFile ?: it) }
+        }
+        return privateRoots.any { root ->
+            val rootPath = runCatching { root.canonicalPath }.getOrDefault(root.absolutePath)
+            path == rootPath || path.startsWith(rootPath + File.separator)
+        }
+    }
+
     private fun markSessionCancelled(session: TransferSession): TransferSession = session.copy(
         status = TransferStatus.CANCELLED,
         files = session.files.mapValues { (_, f) ->
@@ -344,7 +376,7 @@ class ReceiveManager(
     }
 
     private fun rollback(sessionId: String) {
-        sessions.remove(sessionId); pendingApproval.remove(sessionId); skipChecksumSessionIds.remove(sessionId)
+        sessions.remove(sessionId); pendingApproval.remove(sessionId); skipChecksumSessionIds.remove(sessionId); skipPublishSessionIds.remove(sessionId)
         NotificationHelper.cancel(context, NotificationHelper.NOTIF_ID_INCOMING_BASE)
         publish()
     }
@@ -357,6 +389,7 @@ class ReceiveManager(
             if (remove) {
                 cancelledSessionIds.remove(id)
                 skipChecksumSessionIds.remove(id)
+                skipPublishSessionIds.remove(id)
             }
             remove
         }

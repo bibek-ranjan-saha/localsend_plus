@@ -92,15 +92,14 @@ the main benefit.)*
 ## What's new (max 500 characters)
 
 ```
-NEW IN 1.3.1
-• Cancel active transfers from Home, Send, or notifications (cleans up temp files)
-• Skip SHA-256 checksum verification while receiving a file
-• LAN HTTPS support for official LocalSend peers
-• Optional Mac Finder Wireless Access on phones and tablets
-• Fixed app exit flow and prevented duplicate activity or stray exit popups
+NEW IN 1.4.0
+• Dedicated Android TV build with leanback support and TV launcher entry
+• TV-only artifact strips phone gestures, Quick Settings tiles and Mac Finder storage
+• Landscape TV layout with overscan-safe margins and remote-first navigation
+• Same LocalSend transfers, file manager, media player and SFTP on TV and mobile
 ```
 
-*(340 characters.)*
+*(≈340 characters.)*
 
 ## Categorisation and contact details
 

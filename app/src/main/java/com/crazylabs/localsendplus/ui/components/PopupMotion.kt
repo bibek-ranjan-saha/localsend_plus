@@ -23,6 +23,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -41,6 +42,7 @@ import com.crazylabs.localsendplus.ui.theme.MotionTokens
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 private val popupEnter: EnterTransition
     @Composable get() = fadeIn(tween(MotionTokens.PopupDurationMs, easing = FastOutSlowInEasing)) +
@@ -51,13 +53,18 @@ private val popupExit: ExitTransition
         scaleOut(animationSpec = tween(MotionTokens.ComponentExitMs, easing = FastOutSlowInEasing), targetScale = MotionTokens.PopupScale)
 
 @Composable
-fun RequestInitialFocus(target: FocusRequester?, key: Any? = Unit) {
+fun RequestInitialFocus(target: FocusRequester?, key: Any? = Unit, onFocused: () -> Unit = {}) {
     if (target == null) return
     val windowInfo = LocalWindowInfo.current
+    val focusedCallback by rememberUpdatedState(onFocused)
+    val controlsAllowed by rememberUpdatedState(LocalControlsFocusable.current)
     LaunchedEffect(target, key) {
-        snapshotFlow { windowInfo.isWindowFocused }.first { it }
         repeat(16) {
-            if (runCatching { target.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
+            snapshotFlow { windowInfo.isWindowFocused && controlsAllowed }.first { it }
+            if (runCatching { target.requestFocus() }.getOrDefault(false)) {
+                focusedCallback()
+                return@LaunchedEffect
+            }
             withFrameNanos { }
         }
     }
@@ -125,7 +132,7 @@ fun ModalOverlayDialog(
         closing = true
         visible = false
         scope.launch {
-            delay(if (simpleUi) 0L else POPUP_EXIT_DURATION_MS.toLong())
+            delay((if (simpleUi) 0L else POPUP_EXIT_DURATION_MS.toLong()).milliseconds)
             action()
         }
     }

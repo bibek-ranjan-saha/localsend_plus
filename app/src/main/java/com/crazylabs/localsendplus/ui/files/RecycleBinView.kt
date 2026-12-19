@@ -13,8 +13,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -33,6 +35,7 @@ import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.data.files.FileTrash
 import com.crazylabs.localsendplus.data.files.TrashedFile
 import com.crazylabs.localsendplus.data.model.formatBytes
+import com.crazylabs.localsendplus.ui.components.RequestInitialFocus
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 
@@ -46,7 +49,10 @@ internal fun RecycleBinView(
     val colors = AppTheme.colors
     val totalBytes = FileTrash.totalBytes(entries)
     val firstRestoreFocus = remember { FocusRequester() }
-    LaunchedEffect(entries.size) { if (entries.isNotEmpty()) runCatching { firstRestoreFocus.requestFocus() } }
+    var focusedOnEntry by remember { mutableStateOf(false) }
+    if (entries.isNotEmpty() && !focusedOnEntry) {
+        RequestInitialFocus(firstRestoreFocus, onFocused = { focusedOnEntry = true })
+    }
     Column(Modifier.fillMaxSize().padding(18.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),

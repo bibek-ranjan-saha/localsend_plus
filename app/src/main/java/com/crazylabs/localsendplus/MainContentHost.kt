@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,6 +61,9 @@ import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.components.blockFocusWhen
 import com.crazylabs.localsendplus.ui.files.FileManagerScreen
 import com.crazylabs.localsendplus.ui.home.HomeScreen
+import com.crazylabs.localsendplus.ui.home.HomeDestination
+import com.crazylabs.localsendplus.ui.components.LocalControlsFocusable
+import androidx.compose.runtime.CompositionLocalProvider
 import com.crazylabs.localsendplus.ui.send.SendScreen
 import com.crazylabs.localsendplus.ui.settings.SettingsScreen
 import com.crazylabs.localsendplus.ui.theme.AppTheme
@@ -93,7 +97,9 @@ internal fun MainContentHost(
         }
     }
 
+    var homeDestination by rememberSaveable { mutableStateOf(HomeDestination.SEND) }
     var sendTargetId by remember { mutableStateOf<String?>(null) }
+    var initialFile by remember { mutableStateOf<java.io.File?>(null) }
     var filesStartReceived by remember { mutableStateOf(false) }
     var fileReceivedSignal by remember { mutableIntStateOf(0) }
 
@@ -172,21 +178,34 @@ internal fun MainContentHost(
         },
         label = "screen",
     ) { screen ->
-        when (screen) {
-            AppScreen.HOME -> HomeScreen(
-                onNavigateToFiles = { received -> filesStartReceived = received; open(AppScreen.FILES) },
-                onNavigateToSettings = { open(AppScreen.SETTINGS) },
-                onNavigateToSend = { sendTargetId = null; open(AppScreen.SEND) },
-                onSendToDevice = { peerId -> sendTargetId = peerId; open(AppScreen.SEND) },
-            )
-            AppScreen.SETTINGS -> SettingsScreen(onBack = { back() })
-            AppScreen.FILES -> FileManagerScreen(
-                onBack = { back(); filesStartReceived = false; fileReceivedSignal = 0 },
-                startInReceived = filesStartReceived,
-                openReceivedSignal = fileReceivedSignal,
-                onReceivedSignalHandled = { fileReceivedSignal = 0 },
-            )
-            AppScreen.SEND -> SendScreen(onBack = { back(); sendTargetId = null }, initialPeerId = sendTargetId)
+        val screenActive = screen == current && !showResultPrompt && !showExitConfirmation
+        CompositionLocalProvider(LocalControlsFocusable provides screenActive) {
+            Box(Modifier.fillMaxSize().blockFocusWhen(!screenActive)) {
+                when (screen) {
+                    AppScreen.HOME -> HomeScreen(
+                        initialDestination = homeDestination,
+                        onNavigateToFiles = { received, file ->
+                            homeDestination = HomeDestination.FILES
+                            initialFile = file
+                            filesStartReceived = received
+                            open(AppScreen.FILES)
+                        },
+                        onNavigateToSettings = { homeDestination = HomeDestination.SETTINGS; open(AppScreen.SETTINGS) },
+                        onNavigateToSend = { homeDestination = HomeDestination.SEND; sendTargetId = null; open(AppScreen.SEND) },
+                        onSendToDevice = { peerId -> homeDestination = HomeDestination.SEND; sendTargetId = peerId; open(AppScreen.SEND) },
+                    )
+                    AppScreen.SETTINGS -> SettingsScreen(onBack = { back() })
+                    AppScreen.FILES -> FileManagerScreen(
+                        onBack = { back(); filesStartReceived = false; fileReceivedSignal = 0 },
+                        startInReceived = filesStartReceived,
+                        initialFile = initialFile,
+                        onInitialFileHandled = { initialFile = null },
+                        openReceivedSignal = fileReceivedSignal,
+                        onReceivedSignalHandled = { fileReceivedSignal = 0 },
+                    )
+                    AppScreen.SEND -> SendScreen(onBack = { back(); sendTargetId = null }, initialPeerId = sendTargetId)
+                }
+            }
         }
     }
 

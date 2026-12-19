@@ -1,18 +1,15 @@
 package com.crazylabs.localsendplus.service
 
 import android.app.Service
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
-import android.service.quicksettings.TileService
 import android.util.Log
 import com.crazylabs.localsendplus.core.LocalSendCore
 import com.crazylabs.localsendplus.data.model.TransferStatus
 import com.crazylabs.localsendplus.notification.NotificationHelper
-import com.crazylabs.localsendplus.tile.LocalSendTileService
-import com.crazylabs.localsendplus.tile.SendTileService
+import com.crazylabs.localsendplus.tile.refreshQuickSettingsTiles
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -161,16 +158,9 @@ class LocalSendService : Service() {
 
     /**
      * Asks Quick Settings to re-bind our tiles so they show the current state.
-     * Cheap and safe to call repeatedly — a no-op when no tile is present.
+     * Resolved per flavor: real tile refresh on mobile, a no-op on TV.
      */
     private fun requestTileRefresh() {
-        runCatching {
-            TileService.requestListeningState(
-                this, ComponentName(this, LocalSendTileService::class.java)
-            )
-            TileService.requestListeningState(
-                this, ComponentName(this, SendTileService::class.java)
-            )
-        }
+        refreshQuickSettingsTiles(this)
     }
 }

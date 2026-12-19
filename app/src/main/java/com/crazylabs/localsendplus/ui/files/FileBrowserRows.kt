@@ -5,7 +5,6 @@ package com.crazylabs.localsendplus.ui.files
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -47,7 +46,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
@@ -127,10 +125,7 @@ internal fun BackRow(parentName: String, onClick: () -> Unit, modifier: Modifier
     val clickSound = rememberClickSound()
     val shape = RoundedCornerShape(10.dp)
     val label = if (parentName.isBlank()) stringResource(R.string.go_back) else stringResource(R.string.back_to_folder, parentName)
-    val spec = if (AppTheme.simpleUi) snap<Color>() else tween<Color>(160)
-    val container by animateColorAsState(if (focused) colors.accent else colors.surface, spec, label = "backContainer")
-    val contentColor by animateColorAsState(if (focused) colors.onAccent else colors.textPrimary, spec, label = "backContent")
-    val borderColor by animateColorAsState(if (focused) colors.accent else colors.cardBorder.copy(alpha = 0.55f), spec, label = "backBorder")
+
 
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
         TvFocusFrame(focused = focused, cornerRadius = 10.dp, ringColor = colors.focusRing) {
@@ -144,13 +139,12 @@ internal fun BackRow(parentName: String, onClick: () -> Unit, modifier: Modifier
                     .focusProperties { canFocus = gate }
                     .onFocusChanged { focused = it.isFocused },
                 shape = ClickableSurfaceDefaults.shape(shape),
-                colors = ClickableSurfaceDefaults.colors(containerColor = container, focusedContainerColor = container),
-                border = ClickableSurfaceDefaults.border(border = Border(BorderStroke(1.dp, borderColor), shape = shape)),
+                colors = ClickableSurfaceDefaults.colors(containerColor = colors.surface, focusedContainerColor = colors.surface),
                 scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.97f),
             ) {
                 Row(modifier = Modifier.fillMaxHeight().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(text = "\u2039", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = contentColor)
-                    Text(text = label, modifier = Modifier.widthIn(max = 300.dp), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = contentColor, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    Text(text = "\u2039", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+                    Text(text = label, modifier = Modifier.widthIn(max = 300.dp), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.textPrimary, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

@@ -1,21 +1,12 @@
 package com.crazylabs.localsendplus.ui.settings
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.snap
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -24,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,17 +25,15 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Surface
@@ -74,6 +62,7 @@ internal fun NavRow(
     label: String,
     description: String,
     modifier: Modifier = Modifier,
+    descriptionMaxLines: Int = Int.MAX_VALUE,
     onClick: () -> Unit,
 ) {
     val colors = AppTheme.colors
@@ -81,11 +70,6 @@ internal fun NavRow(
     val cornerRadius = 14.dp
     var focused by remember { mutableStateOf(false) }
     val clickSound = rememberClickSound()
-    val tint by animateColorAsState(
-        targetValue = if (focused) lerp(colors.card, colors.accent, 0.14f) else colors.card,
-        animationSpec = if (AppTheme.simpleUi) snap() else tween(150),
-        label = "navRowTint",
-    )
     TvFocusFrame(
         focused = focused,
         cornerRadius = cornerRadius,
@@ -109,11 +93,8 @@ internal fun NavRow(
                 .onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(cornerRadius)),
             colors = ClickableSurfaceDefaults.colors(
-                containerColor = tint,
-                focusedContainerColor = tint,
-            ),
-            border = ClickableSurfaceDefaults.border(
-                border = Border(BorderStroke(1.dp, colors.cardBorder)),
+                containerColor = colors.card,
+                focusedContainerColor = colors.card,
             ),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.99f),
         ) {
@@ -133,7 +114,9 @@ internal fun NavRow(
                     )
                     Text(
                         text = description,
-                        fontSize = 13.sp,
+                        maxLines = descriptionMaxLines,
+                        overflow = TextOverflow.Ellipsis,
+                        fontSize = 14.sp,
                         color = colors.textMuted,
                         modifier = Modifier.padding(top = 4.dp),
                     )
@@ -213,34 +196,25 @@ internal fun AboutTextOverlay(
 /**
  * One block of reading text; focusable so the remote can scroll the page.
  *
- * Focus looks like focus everywhere else: an outside ring plus a tint shift on
- * the block, so the user always knows which paragraph they are on instead of
- * walking through unlit text.
+ * The focus ring shows which paragraph the remote is on.
  */
 @Composable
 internal fun AboutParagraph(text: String) {
     val colors = AppTheme.colors
     val lines = remember(text) { text.split("\n") }
     var focused by remember { mutableStateOf(false) }
-    val tint by animateColorAsState(
-        targetValue = if (focused) lerp(colors.card, colors.accent, 0.12f) else Color.Transparent,
-        animationSpec = if (AppTheme.simpleUi) snap() else tween(150),
-        label = "aboutParagraphTint",
-    )
     val cornerRadius = 10.dp
     TvFocusFrame(
         focused = focused,
         cornerRadius = cornerRadius,
         ringColor = colors.focusRing,
-        scaleOnFocus = false,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(tint, RoundedCornerShape(cornerRadius))
                 // onFocusChanged must sit BEFORE focusable() to observe the
                 // target it creates — the other way round nothing is reported
-                // and the ring/tint never light up.
+                // and the ring never appears.
                 .onFocusChanged { focused = it.isFocused }
                 .focusable()
                 .padding(horizontal = 14.dp, vertical = 10.dp),

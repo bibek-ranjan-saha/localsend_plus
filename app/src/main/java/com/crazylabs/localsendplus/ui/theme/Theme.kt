@@ -6,7 +6,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.darkColorScheme
@@ -21,7 +23,7 @@ val LocalAppColors = staticCompositionLocalOf { darkColors(AccentOption.TEAL) }
 
 /**
  * True when the user turned on "Simple UI": decorative motion is skipped
- * everywhere it is read (focus pop, sonar rings, radar sweep, appear fades).
+ * everywhere it is read (transfer indicators and appear fades).
  * Provided by [LocalSendPlusTheme] so a single preference slows the whole app
  * down gracefully on old hardware.
  */
@@ -77,7 +79,10 @@ fun LocalSendPlusTheme(content: @Composable () -> Unit) {
             surfaceVariant = colors.card,
             onSurfaceVariant = colors.textSecondary,
             error = colors.error,
-            onError = colors.onAccent,
+            // Destructive labels are always white. Mapping onError to onAccent
+            // made them dark on light accents (amber, emerald, sky) and grey
+            // on red error buttons.
+            onError = Color.White,
         )
     } else {
         lightColorScheme(
@@ -94,7 +99,7 @@ fun LocalSendPlusTheme(content: @Composable () -> Unit) {
             surfaceVariant = colors.card,
             onSurfaceVariant = colors.textSecondary,
             error = colors.error,
-            onError = colors.onAccent,
+            onError = Color.White,
         )
     }
 
@@ -105,4 +110,14 @@ fun LocalSendPlusTheme(content: @Composable () -> Unit) {
     ) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
+}
+
+/** Keep controls readable on media and other permanently dark surfaces. */
+@Composable
+internal fun DarkSurface(content: @Composable () -> Unit) {
+    val palette = AppTheme.colors
+    val dark = remember(palette) {
+        if (palette.isLight) darkColors(palette.accentOption) else palette
+    }
+    CompositionLocalProvider(LocalAppColors provides dark, content = content)
 }

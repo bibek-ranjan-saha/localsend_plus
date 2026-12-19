@@ -3,9 +3,7 @@ package com.crazylabs.localsendplus.ui.components
 import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -24,10 +22,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.crazylabs.localsendplus.BuildConfig
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import com.crazylabs.localsendplus.ui.theme.MotionTokens
 import kotlinx.coroutines.delay
@@ -44,8 +42,16 @@ fun windowClassFor(width: Dp): WindowClass = when {
     else -> WindowClass.EXPANDED
 }
 
+/**
+ * True on devices whose UI mode is television, and always true in the
+ * dedicated `tv` product flavor (which can only run on a TV). The TV build
+ * flag is a compile-time constant, so R8 folds every `isTelevisionContext`
+ * branch and strips the phone-only code paths from the TV release.
+ */
 fun isTelevisionContext(context: Context): Boolean =
-    (context.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
+    BuildConfig.IS_TV ||
+        (context.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) ==
+        Configuration.UI_MODE_TYPE_TELEVISION
 
 @Composable
 fun isTelevisionDevice(): Boolean {
@@ -66,13 +72,6 @@ fun screenInsetsFor(width: Dp): ScreenInsets = when (windowClassFor(width)) {
     WindowClass.MEDIUM -> ScreenInsets(horizontal = 32.dp, vertical = 20.dp)
     WindowClass.EXPANDED -> ScreenInsets(horizontal = 48.dp, vertical = 27.dp)
 }
-
-/**
- * Text colour that stays readable on [background]. Light accents such as
- * amber or emerald get dark text; deep accents such as indigo get white.
- */
-fun readableOn(background: Color): Color =
-    if (background.luminance() > 0.2f) Color(0xFF111315) else Color.White
 
 /**
  * Fades and lifts content into place, a little after the item before it, so
@@ -109,27 +108,6 @@ fun StaggeredAppear(
     ) {
         content()
     }
-}
-
-/**
- * A slow 0→1→0 wave for small idle motion, such as the send icon drifting
- * while its card is focused. Returns 0 when [active] is false or in Simple
- * UI mode, so nothing animates and no frames are scheduled.
- */
-@Composable
-fun rememberIdleWave(active: Boolean, periodMs: Int = 1_400): Float {
-    if (!active || AppTheme.simpleUi) return 0f
-    val transition = rememberInfiniteTransition(label = "idleWave")
-    val value by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            tween(durationMillis = periodMs, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "idleWaveValue",
-    )
-    return value
 }
 
 /**

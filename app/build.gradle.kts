@@ -28,8 +28,36 @@ android {
         // and covers every Android TV in practice (TV boxes on 6.0 are extinct).
         minSdk = 24
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.3.1"
+        versionCode = 9
+        versionName = "1.4.0"
+    }
+
+    /**
+     * Two artifacts from one codebase:
+     *
+     *  - `mobile`: the universal phone/tablet/TV bundle. `android.software.leanback`
+     *    stays `required="false"` so Play accepts it on mobile tracks.
+     *  - `tv`: a dedicated Android TV artifact. `android.software.leanback` is
+     *    `required="true"` (only allowed in a TV-only track), only the
+     *    LEANBACK_LAUNCHER entry is declared, and mobile-only code (touch
+     *    gestures, Quick Settings tiles) is not compiled into the variant.
+     *
+     * Play requires every uploaded artifact to carry a unique versionCode, so
+     * the TV flavor gets a +1000 offset to keep its versionCode ahead of the
+     * mobile track without changing `defaultConfig.versionCode`.
+     */
+    flavorDimensions += "formFactor"
+    productFlavors {
+        create("mobile") {
+            dimension = "formFactor"
+            buildConfigField("boolean", "IS_TV", "false")
+        }
+        create("tv") {
+            dimension = "formFactor"
+            buildConfigField("boolean", "IS_TV", "true")
+            versionCode = (defaultConfig.versionCode ?: 0) + 1_000
+            versionNameSuffix = "-tv"
+        }
     }
 
     androidResources {
@@ -164,16 +192,23 @@ ksp {
 // Play Console does not read mapping.txt from inside the App Bundle: the
 // deobfuscation file has to be uploaded separately. Stage a copy in a stable
 // location so the release process can pick it up.
-tasks.register<Copy>("copyReleaseMapping") {
-    group = "build"
-    description = "Stages the R8 mapping file for upload to Play Console."
-    dependsOn("minifyReleaseWithR8")
-    from(layout.buildDirectory.file("outputs/mapping/release/mapping.txt"))
-    into(layout.buildDirectory.dir("outputs/play/release"))
-}
+//
+// One flavor at a time, because each variant has its own mapping file:
+//   mobile -> outputs/play/mobileRelease/mapping.txt
+//   tv     -> outputs/play/tvRelease/mapping.txt
+listOf("mobile", "tv").forEach { flavor ->
+    val cap = flavor.replaceFirstChar { it.uppercase() }
+    tasks.register<Copy>("copy${cap}ReleaseMapping") {
+        group = "build"
+        description = "Stages the R8 mapping file for the $flavor release for upload to Play Console."
+        dependsOn("minify${cap}ReleaseWithR8")
+        from(layout.buildDirectory.file("outputs/mapping/${flavor}Release/mapping.txt"))
+        into(layout.buildDirectory.dir("outputs/play/${flavor}Release"))
+    }
 
-// Always stage the mapping alongside a Play-ready bundle, so the deobfuscation
-// file cannot be forgotten during a release.
-tasks.matching { it.name == "bundleRelease" }.configureEach {
-    finalizedBy("copyReleaseMapping")
+    // Always stage the mapping alongside a Play-ready bundle, so the
+    // deobfuscation file cannot be forgotten during a release.
+    tasks.matching { it.name == "bundle${cap}Release" }.configureEach {
+        finalizedBy("copy${cap}ReleaseMapping")
+    }
 }

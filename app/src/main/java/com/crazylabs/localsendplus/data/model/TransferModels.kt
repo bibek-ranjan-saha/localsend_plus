@@ -60,7 +60,9 @@ data class TransferSession(
     val hasPendingChecksum: Boolean
         get() = direction == TransferDirection.RECEIVING &&
             !checksumSkipped &&
-            (stage == TransferStage.TRANSFERRING || stage == TransferStage.VERIFYING) &&
+            (stage == TransferStage.TRANSFERRING ||
+                stage == TransferStage.FINALIZING ||
+                stage == TransferStage.VERIFYING) &&
             files.values.any {
                 it.checksumPresent &&
                     (it.status == TransferStatus.PENDING || it.status == TransferStatus.IN_PROGRESS)

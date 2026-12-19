@@ -36,7 +36,7 @@ jobs:
       - name: Build debug APK
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :app:assembleDebug
+          ./gradlew --no-daemon :app:assembleMobileDebug
 
       # A real SFTP server on this machine, with sample media, so the test
       # can browse it and play from it. The emulator reaches it at 10.0.2.2.
@@ -81,7 +81,6 @@ jobs:
           script: bash .github/scripts/ui-screenshots.sh
 
       - name: Publish screenshots
-        if: always()
         run: |
           set -e
           [ -d screenshots ] || { echo "no screenshots"; exit 0; }

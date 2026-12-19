@@ -3,13 +3,8 @@ package com.crazylabs.localsendplus.ui.files
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.os.Build
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -47,9 +42,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -67,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
+import com.crazylabs.localsendplus.ui.components.AppSpinner
 import com.crazylabs.localsendplus.ui.components.LocalControlsFocusable
 import com.crazylabs.localsendplus.ui.theme.MotionTokens
 import java.io.Closeable
@@ -162,8 +156,8 @@ internal fun PlayerTimeline(
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize(),
                                 )
-                            } else if (previewLoading || previewLoader != null) {
-                                ThumbLoadingSpinner(accent = accent)
+                            } else if (previewLoading) {
+                                AppSpinner(size = 26.dp, color = accent)
                             }
                         }
                     }
@@ -222,28 +216,6 @@ internal fun PlayerTimeline(
             Spacer(Modifier.weight(1f))
             Text(formatPlaybackTime(durationMs), color = timeColor, fontSize = 11.sp, maxLines = 1)
         }
-    }
-}
-
-@Composable
-private fun ThumbLoadingSpinner(accent: Color) {
-    val transition = rememberInfiniteTransition(label = "thumbSpin")
-    val angle by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart),
-        label = "thumbAngle",
-    )
-    Canvas(Modifier.size(26.dp)) {
-        val stroke = 3.dp.toPx()
-        drawCircle(color = Color.White.copy(alpha = 0.22f), style = Stroke(width = stroke))
-        drawArc(
-            color = accent,
-            startAngle = angle,
-            sweepAngle = 110f,
-            useCenter = false,
-            style = Stroke(width = stroke, cap = StrokeCap.Round),
-        )
     }
 }
 

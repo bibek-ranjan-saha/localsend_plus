@@ -27,7 +27,7 @@ data class ThemeConfig(
     /** BCP-47 tag, or null to follow the system language. */
     val languageTag: String? = null,
     /**
-     * Strips the decorative motion — no focus pop, no infinite sonar/radar
+     * Strips the decorative motion — no infinite transfer
      * loops, no appear animations. Made for old TV boxes whose GPU would
      * otherwise spend every frame animating decorations nobody is watching.
      */

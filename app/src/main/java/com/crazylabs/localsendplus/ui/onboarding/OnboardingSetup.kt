@@ -1,6 +1,5 @@
 package com.crazylabs.localsendplus.ui.onboarding
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,7 +23,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Border
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
@@ -184,8 +182,7 @@ private fun FeatureChip(label: String) {
     val colors = AppTheme.colors
     Surface(
         shape = RoundedCornerShape(50),
-        colors = SurfaceDefaults.colors(containerColor = colors.card),
-        border = Border(BorderStroke(1.dp, colors.cardBorder)),
+        colors = SurfaceDefaults.colors(containerColor = colors.track.copy(alpha = 0.65f)),
     ) {
         Text(
             text = label,

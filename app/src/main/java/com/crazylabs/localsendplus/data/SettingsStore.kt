@@ -121,6 +121,15 @@ class SettingsStore(private val appContext: Context) {
         get() = prefs.getBoolean(KEY_SKIP_CHECKSUM, false)
         set(value) = prefs.edit().putBoolean(KEY_SKIP_CHECKSUM, value).apply()
 
+    /**
+     * Copy received media from the app's private folder into shared
+     * Movies/Music/Pictures/Downloads so other apps can open it. Turning this
+     * off skips the extra full-file copy, saving time and storage.
+     */
+    var publishSharedCopy: Boolean
+        get() = prefs.getBoolean(KEY_PUBLISH_SHARED_COPY, true)
+        set(value) = prefs.edit().putBoolean(KEY_PUBLISH_SHARED_COPY, value).apply()
+
     var firstLaunchDone: Boolean
         get() = prefs.getBoolean(KEY_FIRST_LAUNCH, false)
         set(value) = prefs.edit().putBoolean(KEY_FIRST_LAUNCH, value).apply()
@@ -149,6 +158,7 @@ class SettingsStore(private val appContext: Context) {
         private const val KEY_SAVE_PATH = "save_path"
         private const val KEY_FIRST_LAUNCH = "first_launch_done"
         private const val KEY_SKIP_CHECKSUM = "skip_checksum_verification"
+        private const val KEY_PUBLISH_SHARED_COPY = "publish_shared_copy"
         private const val KEY_FINDER_STORAGE_ENABLED = "finder_storage_enabled"
     }
 }

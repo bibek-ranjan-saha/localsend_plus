@@ -3,29 +3,27 @@ package com.crazylabs.localsendplus.ui.components
 import android.view.SoundEffectConstants
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -38,38 +36,28 @@ import com.crazylabs.localsendplus.ui.theme.MotionTokens
 
 private val RingWidth = 3.dp
 private val RingGap = 2.dp
+private val RingHaloWidth = RingWidth + 2.5.dp
 private val RingContentInset = RingWidth + RingGap
 
-internal const val FocusScale = MotionTokens.FocusScale
+// Both ring renderers use the same inset and contrasting keyline, including
+// on top of arbitrary video frames. Draw within the bounds to avoid clipping.
+internal fun DrawScope.drawFocusRing(bounds: Rect, radius: Float, color: Color) {
+    val halo = RingHaloWidth.toPx()
+    val inset = halo / 2f
+    val origin = bounds.topLeft + Offset(inset, inset)
+    val extent = Size((bounds.width - halo).coerceAtLeast(1f), (bounds.height - halo).coerceAtLeast(1f))
+    val corners = CornerRadius((radius - inset).coerceAtLeast(0f))
+    val outline = if (color.luminance() > 0.45f) Color(0xFF071523) else Color.White
+    drawRoundRect(outline.copy(alpha = color.alpha), origin, extent, corners, style = Stroke(halo))
+    drawRoundRect(color, origin, extent, corners, style = Stroke(RingWidth.toPx()))
+}
 
 val LocalControlsFocusable = compositionLocalOf { true }
-
-private val UnscaledFocusState: State<Float> = mutableFloatStateOf(1f)
-
-@Composable
-private fun rememberFocusScaleState(focused: Boolean): State<Float> =
-    animateFloatAsState(
-        targetValue = if (focused && showFocusIndication()) FocusScale else 1f,
-        animationSpec = if (AppTheme.simpleUi) snap() else spring(
-            dampingRatio = MotionTokens.FocusDampingRatio,
-            stiffness = MotionTokens.FocusStiffness,
-        ),
-        label = "focusScale",
-    )
 
 @Composable
 fun rememberClickSound(): () -> Unit {
     val view = LocalView.current
     return remember(view) { { view.playSoundEffect(SoundEffectConstants.CLICK) } }
-}
-
-internal fun focusFill(color: Color, isLight: Boolean): Color =
-    lerp(color, if (isLight) Color.Black else Color.White, if (isLight) 0.10f else 0.20f)
-
-internal fun contrastLabel(background: Color): Color = when {
-    background.alpha < 0.5f -> Color.White
-    background.luminance() > 0.45f -> Color(0xFF101427)
-    else -> Color.White
 }
 
 private class BoundsRef {
@@ -84,7 +72,6 @@ fun TvFocusFrame(
     modifier: Modifier = Modifier,
     ringGap: Dp = RingContentInset,
     ringEnabled: Boolean = true,
-    scaleOnFocus: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val controller = LocalFocusRingController.current
@@ -92,12 +79,11 @@ fun TvFocusFrame(
     val id = remember { Any() }
     val radiusPx = with(LocalDensity.current) { (cornerRadius + ringGap).toPx() }
     val boundsRef = remember { BoundsRef() }
-    val scaleState = if (scaleOnFocus) rememberFocusScaleState(focused) else UnscaledFocusState
 
     SideEffect {
         if (controller != null) {
             if (active && boundsRef.value.width > 0f && boundsRef.value.height > 0f) {
-                controller.report(id, boundsRef.value, radiusPx, ringColor, scaleState)
+                controller.report(id, boundsRef.value, radiusPx, ringColor)
             } else if (!active) {
                 controller.clear(id)
             }
@@ -119,21 +105,18 @@ fun TvFocusFrame(
                 val b = coords.boundsInRoot()
                 if (b != boundsRef.value) {
                     boundsRef.value = b
-                    if (active) controller?.report(id, b, radiusPx, ringColor, scaleState)
+                    if (active) controller?.report(id, b, radiusPx, ringColor)
                 }
             }
             .then(
-                if (scaleOnFocus) {
-                    Modifier.graphicsLayer {
-                        val s = scaleState.value
-                        scaleX = s
-                        scaleY = s
+                if (controller == null) {
+                    Modifier.drawWithContent {
+                        drawContent()
+                        if (fallbackRing.alpha > 0.01f) drawFocusRing(Rect(Offset.Zero, size), radiusPx, fallbackRing)
                     }
-                } else Modifier,
-            )
-            .then(
-                if (controller == null) Modifier.border(width = RingWidth, color = fallbackRing, shape = RoundedCornerShape(cornerRadius + ringGap))
-                else Modifier,
+                } else {
+                    Modifier
+                },
             )
             .padding(ringGap),
     ) {

@@ -2,32 +2,26 @@ package com.crazylabs.localsendplus.ui.files
 
 import android.content.Context
 import android.net.Uri
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -48,11 +42,10 @@ import com.crazylabs.localsendplus.data.sftp.SftpClient
 import com.crazylabs.localsendplus.data.sftp.SftpDataSource
 import com.crazylabs.localsendplus.ui.components.AppIcon
 import com.crazylabs.localsendplus.ui.components.AppIconKind
-import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -65,23 +58,14 @@ internal fun SftpMediaViewer(
     onPrevious: (() -> Unit)?,
     onNext: (() -> Unit)?,
 ) {
-    val view = LocalView.current
-    DisposableEffect(view) {
-        view.keepScreenOn = true
-        onDispose { view.keepScreenOn = false }
-    }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .focusProperties { onExit = { cancelFocusChange() } }
-            .focusGroup(),
-    ) {
-        when (mediaKindOrNull(entry.name)) {
-            MediaKind.IMAGE -> RemoteImage(entry, client, onClose, onDownload, onPrevious, onNext)
-            MediaKind.VIDEO -> RemoteStream(entry, client, video = true, status, onClose, onDownload, onPrevious, onNext)
-            MediaKind.AUDIO -> RemoteStream(entry, client, video = false, status, onClose, onDownload, onPrevious, onNext)
-            null -> LaunchedEffect(Unit) { onClose() }
+    ViewerSurface(onClose) {
+        key(entry.path) {
+            when (mediaKindOrNull(entry.name)) {
+                MediaKind.IMAGE -> RemoteImage(entry, client, status, onClose, onDownload, onPrevious, onNext)
+                MediaKind.VIDEO -> RemoteStream(entry, client, video = true, status, onClose, onDownload, onPrevious, onNext)
+                MediaKind.AUDIO -> RemoteStream(entry, client, video = false, status, onClose, onDownload, onPrevious, onNext)
+                null -> LaunchedEffect(Unit) { onClose() }
+            }
         }
     }
 }
@@ -96,30 +80,40 @@ private sealed interface ImageLoad {
 private fun RemoteImage(
     entry: RemoteEntry,
     client: SftpClient,
+    status: String?,
     onClose: () -> Unit,
     onDownload: () -> Unit,
     onPrevious: (() -> Unit)?,
     onNext: (() -> Unit)?,
 ) {
     val context = LocalContext.current
+    var percent by remember { mutableIntStateOf(0) }
     val load by produceState<ImageLoad>(ImageLoad.Loading, entry.path) {
-        value = ImageLoad.Loading
         value = try {
             val target = withContext(Dispatchers.IO) { previewFile(context, entry.name) }
-            client.download(entry.path, target)
+            client.download(entry.path, target) { received ->
+                if (entry.size > 0) percent = (100 * received / entry.size).toInt().coerceIn(0, 100)
+            }
             ImageLoad.Ready(target)
-        } catch (error: Throwable) {
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
             FirebaseDiagnostics.recordException(error)
             ImageLoad.Failed
         }
     }
     when (val state = load) {
-        ImageLoad.Loading -> {
-            BackHandler(onBack = onClose)
-            CenteredMessage(stringResource(R.string.media_preparing))
-        }
-        ImageLoad.Failed -> FailedMessage(onClose = onClose, onDownload = onDownload)
-        is ImageLoad.Ready -> MediaPlayerScreen(
+        ImageLoad.Loading -> ViewerStatus(
+            label = if (entry.size > 0) stringResource(R.string.sftp_downloading, percent) else stringResource(R.string.sftp_loading),
+            title = entry.name, onClose = onClose,
+        )
+        ImageLoad.Failed -> ViewerStatus(
+            label = stringResource(R.string.image_preview_failed), title = entry.name, onClose = onClose,
+            failed = true, actionLabel = stringResource(R.string.sftp_download), onAction = onDownload,
+        )
+        is ImageLoad.Ready -> ImagePlayer(
+            title = entry.name,
+            subtitle = status.orEmpty(),
             file = state.file,
             onClose = onClose,
             onShare = onDownload,
@@ -150,7 +144,6 @@ private fun RemoteStream(
     onPrevious: (() -> Unit)?,
     onNext: (() -> Unit)?,
 ) {
-    BackHandler(onBack = onClose)
     val context = LocalContext.current
     val player = remember(entry.path) {
         val uri = Uri.Builder().scheme("sftp").authority("server").path(entry.path).build()
@@ -210,31 +203,5 @@ private fun AudioArtwork(title: String, playing: Boolean) {
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-    }
-}
-
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun CenteredMessage(text: String) {
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    Box(Modifier.fillMaxSize().focusRequester(focus).focusable(), contentAlignment = Alignment.Center) {
-        Text(text = text, color = Color.White.copy(alpha = 0.85f), fontSize = 17.sp)
-    }
-}
-
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun FailedMessage(onClose: () -> Unit, onDownload: () -> Unit) {
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { delay(80); runCatching { focus.requestFocus() } }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(stringResource(R.string.media_playback_failed), color = Color.White, fontSize = 19.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TvButton(label = stringResource(R.string.sftp_download), modifier = Modifier.focusRequester(focus), primary = true, onClick = onDownload)
-                TvButton(label = stringResource(R.string.close), onClick = onClose)
-            }
-        }
     }
 }

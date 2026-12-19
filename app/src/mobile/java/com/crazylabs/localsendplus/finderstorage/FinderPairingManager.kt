@@ -10,14 +10,6 @@ import java.security.SecureRandom
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-data class ActivePairingChallenge(
-    val challengeId: String,
-    val code: String,
-    val clientName: String,
-    val expiresAtEpochMs: Long,
-    var attemptsRemaining: Int = 5,
-)
-
 /**
  * Manages 6-digit pairing confirmation challenges and persistent SHA-256 hashed Bearer tokens
  * for paired macOS Finder Storage clients.

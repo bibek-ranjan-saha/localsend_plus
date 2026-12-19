@@ -8,7 +8,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -44,7 +42,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
@@ -68,11 +65,6 @@ fun TvToggleRow(
     val cornerRadius = 14.dp
     var focused by remember { mutableStateOf(false) }
     val clickSound = rememberClickSound()
-    val tint by animateColorAsState(
-        targetValue = if (focused && enabled) lerp(colors.card, colors.accent, 0.14f) else colors.card,
-        animationSpec = if (AppTheme.simpleUi) snap() else tween(MotionTokens.ControlColorDurationMs, easing = FastOutSlowInEasing),
-        label = "rowTint",
-    )
     val activate = { clickSound(); if (enabled) onCheckedChange(!checked) }
     TvFocusFrame(
         focused = focused && enabled,
@@ -94,8 +86,7 @@ fun TvToggleRow(
                 .focusProperties { canFocus = focusable && gate }
                 .onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(cornerRadius)),
-            colors = ClickableSurfaceDefaults.colors(containerColor = tint, focusedContainerColor = tint),
-            border = ClickableSurfaceDefaults.border(border = Border(BorderStroke(1.dp, colors.cardBorder))),
+            colors = ClickableSurfaceDefaults.colors(containerColor = colors.card, focusedContainerColor = colors.card),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.985f),
         ) {
             Row(
@@ -123,7 +114,7 @@ fun TvSwitch(checked: Boolean, modifier: Modifier = Modifier) {
     )
     val spec = if (AppTheme.simpleUi) snap<Color>() else tween<Color>(MotionTokens.ControlColorDurationMs, easing = FastOutSlowInEasing)
     val trackColor by animateColorAsState(if (checked) colors.accent else colors.track, spec, label = "track")
-    val knobColor by animateColorAsState(if (checked) Color.White else colors.textMuted, spec, label = "knobColor")
+    val knobColor by animateColorAsState(if (checked) colors.onAccent else colors.textMuted, spec, label = "knobColor")
     Box(
         modifier = modifier.width(50.dp).height(28.dp).clip(RoundedCornerShape(14.dp)).background(trackColor),
         contentAlignment = Alignment.CenterStart,
@@ -139,6 +130,7 @@ fun AccentSwatch(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     focusable: Boolean = true,
+    label: String? = null,
 ) {
     val colors = AppTheme.colors
     val gate = LocalControlsFocusable.current
@@ -155,7 +147,11 @@ fun AccentSwatch(
         Surface(
             onClick = activate,
             modifier = Modifier
-                .semantics { role = Role.Button; this.selected = selected }
+                .semantics {
+                    role = Role.Button
+                    this.selected = selected
+                    if (label != null) contentDescription = label
+                }
                 .touchClickable(enabled = focusable && gate, onClick = activate)
                 .focusProperties { canFocus = focusable && gate }
                 .onFocusChanged { focused = it.isFocused },
@@ -164,7 +160,7 @@ fun AccentSwatch(
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.985f),
         ) {
             Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                if (selected) Text("\u2713", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                if (selected) AppIcon(AppIconKind.CHECK, tint = Color.White, size = 18.dp)
             }
         }
     }

@@ -32,16 +32,11 @@
     <uses-permission android:name="android.permission.EXECUTE_APP_FUNCTIONS" />
 
     <!--
-        Runs on Android TV, phones and tablets from one bundle.
-
-        leanback must NOT be required: Play rejects any mobile-track APK/AAB
-        that requires android.software.leanback ("some features can only be
-        required in dedicated tracks"). TV devices still discover the app via
-        the LEANBACK_LAUNCHER category below, while phones use LAUNCHER.
-        Touch is optional so remote-only TVs remain supported.
+        Touch is optional so remote-only TVs remain supported. Leanback is
+        declared per product flavor: `mobile` keeps it optional (allowed on
+        mobile tracks), `tv` requires it (required by Play's TV track).
     -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
-    <uses-feature android:name="android.software.leanback" android:required="false" />
 
     <application
         android:name=".LocalSendPlusApp"
@@ -62,26 +57,14 @@
             android:name="google_analytics_adid_collection_enabled"
             android:value="false" />
 
-        <!-- Main Activity -->
+        <!-- Main Activity. The launcher intent filter lives in the flavor
+             manifests: LEANBACK_LAUNCHER for `tv`, LAUNCHER for `mobile`. -->
         <activity
             android:name=".MainActivity"
             android:configChanges="keyboard|keyboardHidden|navigation"
             android:exported="true"
             android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustResize">
-            <!-- Android TV launcher entry -->
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-
-            <!-- Phone / tablet launcher entry. Both categories live on the
-                 same activity so one bundle serves every form factor. -->
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- Foreground Service -->
         <service
@@ -109,30 +92,6 @@
                 <action android:name="com.crazylabs.localsendplus.ACTION_CANCEL" />
             </intent-filter>
         </receiver>
-
-        <!-- Quick Settings Tile (API 24+, gracefully ignored on older) -->
-        <service
-            android:name=".tile.LocalSendTileService"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:label="@string/tile_label_inactive"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-        </service>
-
-        <!-- Quick Settings tile: open the send flow -->
-        <service
-            android:name=".tile.SendTileService"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:label="@string/tile_label_send"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-        </service>
 
         <!-- AppFunctions (API 36+) — concrete service + assets XML are generated
              by KSP from BaseLocalSendAppFunctionService. -->

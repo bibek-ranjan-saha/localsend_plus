@@ -30,7 +30,8 @@ jobs:
           set -o pipefail
           chmod +x gradlew
           ./gradlew --no-daemon --stacktrace \
-            :app:compileDebugKotlin :app:testDebugUnitTest \
+            :app:compileMobileDebugKotlin :app:compileTvDebugKotlin \
+            :app:testMobileDebugUnitTest :app:testTvDebugUnitTest \
             2>&1 | tee build.log
 
       # The project has existing lint errors, so lint reports without failing
@@ -38,7 +39,7 @@ jobs:
       - name: Lint (report only)
         continue-on-error: true
         run: |
-          ./gradlew --no-daemon :app:lintDebug 2>&1 | tail -20
+          ./gradlew --no-daemon :app:lintMobileDebug :app:lintTvDebug 2>&1 | tail -20
 
       - name: Report compiler errors as annotations
         if: failure()

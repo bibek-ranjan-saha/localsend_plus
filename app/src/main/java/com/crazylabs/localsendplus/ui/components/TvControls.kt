@@ -2,14 +2,8 @@
 
 package com.crazylabs.localsendplus.ui.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -17,7 +11,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,12 +29,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
@@ -58,19 +51,10 @@ fun TvCard(
 ) {
     val colors = AppTheme.colors
     val gate = LocalControlsFocusable.current
-    val cornerRadius = 10.dp
+    val cornerRadius = 16.dp
     var focused by remember { mutableStateOf(false) }
     val clickSound = rememberClickSound()
-    val tint by animateColorAsState(
-        targetValue = when {
-            selected && focused -> lerp(colors.card, colors.accent, 0.22f)
-            selected -> lerp(colors.card, colors.accent, 0.14f)
-            focused -> lerp(colors.card, colors.accent, 0.08f)
-            else -> colors.card
-        },
-        animationSpec = if (AppTheme.simpleUi) snap() else tween(MotionTokens.ControlColorDurationMs, easing = FastOutSlowInEasing),
-        label = "cardTint",
-    )
+    val tint = if (selected) lerp(colors.card, colors.accent, 0.18f) else colors.card
     val activate = { clickSound(); onClick() }
     TvFocusFrame(
         focused = focused,
@@ -88,7 +72,6 @@ fun TvCard(
                 .onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(cornerRadius)),
             colors = ClickableSurfaceDefaults.colors(containerColor = tint, focusedContainerColor = tint),
-            border = ClickableSurfaceDefaults.border(border = Border(BorderStroke(1.dp, colors.cardBorder))),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.985f),
         ) { content() }
     }
@@ -104,45 +87,32 @@ fun TvButton(
     fillWidth: Boolean = false,
     focusable: Boolean = true,
     primary: Boolean = false,
-    filledFocus: Boolean = true,
     icon: AppIconKind? = null,
     iconOnly: Boolean = false,
     badge: String? = null,
+    accessibilityLabel: String = label,
+    selected: Boolean? = null,
     onClick: () -> Unit,
 ) {
     val colors = AppTheme.colors
     val gate = LocalControlsFocusable.current
+    val destructive = containerColor == colors.error
+    // Neutral buttons use a tonal surface instead of a transparent body: on a
+    // TV a borderless transparent label reads as plain text, not a control.
     val bg = when {
         primary -> colors.accent
-        containerColor == Color.Unspecified -> Color.Transparent
+        containerColor == Color.Unspecified -> colors.track
         else -> containerColor
     }
     val fg = when {
-        primary -> colors.onAccent
-        contentColor == Color.Unspecified -> colors.textSecondary
+        primary || bg == colors.accent -> colors.onAccent
+        destructive -> Color.White
+        contentColor == Color.Unspecified -> colors.textPrimary
         else -> contentColor
     }
-    val cornerRadius = if (compact) 7.dp else 9.dp
+    val cornerRadius = if (iconOnly && badge == null) 24.dp else if (compact) 11.dp else 14.dp
     var focused by remember { mutableStateOf(false) }
     val clickSound = rememberClickSound()
-    val isPlain = containerColor == Color.Unspecified || containerColor == colors.card || containerColor == colors.surface
-    val usesAccentFocus = (isPlain && !primary) || (bg.alpha in 0.01f..0.95f)
-    val filledBg = if (usesAccentFocus) colors.accent else focusFill(bg, colors.isLight)
-    val filledFg = if (usesAccentFocus) colors.onAccent else contrastLabel(filledBg)
-    val spec = if (AppTheme.simpleUi) snap<Color>() else tween<Color>(MotionTokens.ControlColorDurationMs, easing = FastOutSlowInEasing)
-
-    val animatedBg by animateColorAsState(if (focused && filledFocus) filledBg else bg, spec, label = "buttonBg")
-    val animatedFg by animateColorAsState(if (focused && filledFocus) filledFg else fg, spec, label = "buttonFg")
-    val borderColor by animateColorAsState(
-        when {
-            primary && focused -> contrastLabel(filledBg).copy(alpha = 0.30f)
-            primary -> colors.onAccent.copy(alpha = 0.18f)
-            focused -> Color.Transparent
-            else -> colors.cardBorder
-        },
-        spec,
-        label = "buttonBorder",
-    )
     val activate = { clickSound(); onClick() }
 
     TvFocusFrame(
@@ -155,17 +125,20 @@ fun TvButton(
             onClick = activate,
             modifier = Modifier
                 .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
-                .semantics { contentDescription = label; role = Role.Button }
+                .semantics {
+                    contentDescription = accessibilityLabel
+                    role = Role.Button
+                    if (selected != null) this.selected = selected
+                }
                 .touchClickable(enabled = focusable && gate, onClick = activate)
                 .focusProperties { canFocus = focusable && gate }
                 .onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(cornerRadius)),
-            colors = ClickableSurfaceDefaults.colors(containerColor = animatedBg, focusedContainerColor = animatedBg),
-            border = ClickableSurfaceDefaults.border(border = Border(BorderStroke(1.dp, borderColor))),
+            colors = ClickableSurfaceDefaults.colors(containerColor = bg, focusedContainerColor = bg),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.985f),
         ) {
             if (icon != null && iconOnly) {
-                val minSide = if (compact) 34.dp else 40.dp
+                val minSide = if (compact) 38.dp else 44.dp
                 Row(
                     modifier = Modifier
                         .defaultMinSize(minWidth = minSide, minHeight = minSide)
@@ -173,13 +146,13 @@ fun TvButton(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                 ) {
-                    AppIcon(kind = icon, tint = animatedFg, size = if (compact) 17.dp else 19.dp)
+                    AppIcon(kind = icon, tint = fg, size = if (compact) 19.dp else 21.dp)
                     if (!badge.isNullOrBlank()) {
                         Text(
                             text = badge,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = animatedFg,
+                            color = fg,
                             maxLines = 1,
                             softWrap = false,
                         )
@@ -187,16 +160,16 @@ fun TvButton(
                 }
             } else {
                 Row(
-                    modifier = Modifier.padding(horizontal = if (compact) 12.dp else 18.dp, vertical = if (compact) 7.dp else 11.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = if (compact) 38.dp else 44.dp).padding(horizontal = if (compact) 12.dp else 18.dp, vertical = if (compact) 7.dp else 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    if (icon != null) AppIcon(kind = icon, tint = animatedFg, size = if (compact) 15.dp else 17.dp)
+                    if (icon != null) AppIcon(kind = icon, tint = fg, size = if (compact) 17.dp else 19.dp)
                     Text(
                         text = label,
                         fontSize = if (compact) 14.sp else 16.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = animatedFg,
+                        color = fg,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
@@ -212,26 +185,12 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         modifier = modifier.semantics { heading() },
-        fontSize = 16.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = AppTheme.colors.textSecondary,
+        fontSize = 19.sp,
+        fontWeight = FontWeight.Bold,
+        color = AppTheme.colors.textPrimary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
-}
-
-@Composable
-fun StatusPill(text: String, active: Boolean, modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
-    val color by animateColorAsState(
-        targetValue = if (active) colors.success else colors.textMuted,
-        animationSpec = if (AppTheme.simpleUi) snap() else tween(MotionTokens.ControlColorDurationMs, easing = FastOutSlowInEasing),
-        label = "statusColor",
-    )
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(modifier = Modifier.size(10.dp).background(color = color, shape = CircleShape))
-        Text(text = text, fontSize = 14.sp, color = color, maxLines = 1)
-    }
 }
 
 @Composable

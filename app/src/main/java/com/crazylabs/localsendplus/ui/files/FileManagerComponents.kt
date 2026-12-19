@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -22,6 +22,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -36,8 +37,8 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.data.model.formatBytes
-import com.crazylabs.localsendplus.ui.components.AppIcon
 import com.crazylabs.localsendplus.ui.components.AppIconKind
+import com.crazylabs.localsendplus.ui.components.IconTile
 import com.crazylabs.localsendplus.ui.components.TvCard
 import com.crazylabs.localsendplus.ui.components.isTelevisionDevice
 import com.crazylabs.localsendplus.ui.theme.AppTheme
@@ -51,22 +52,23 @@ internal fun ReceivedHeroCard(
 ) {
     val colors = AppTheme.colors
     val isTv = isTelevisionDevice()
-    val subtitle = when {
-        summary.latestFileName != null -> stringResource(R.string.file_manager_received_latest, summary.itemCount, summary.latestFileName)
-        summary.itemCount > 0 -> stringResource(R.string.file_manager_received_count, summary.itemCount)
-        else -> stringResource(if (isTv) R.string.file_manager_received_subtitle_empty else R.string.file_manager_received_subtitle_empty_device)
+    val subtitle = if (summary.itemCount > 0) {
+        val count = pluralStringResource(R.plurals.file_count_plural, summary.itemCount, summary.itemCount)
+        listOfNotNull(count, summary.latestFileName).joinToString("  ·  ")
+    } else {
+        stringResource(if (isTv) R.string.file_manager_received_subtitle_empty else R.string.file_manager_received_subtitle_empty_device)
     }
 
     TvCard(onClick = onClick, modifier = modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(100.dp)
+                .heightIn(min = 100.dp)
                 .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            AppIcon(kind = AppIconKind.RECEIVE, tint = colors.accent, size = 30.dp)
+            IconTile(AppIconKind.RECEIVE)
 
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
@@ -79,7 +81,7 @@ internal fun ReceivedHeroCard(
                 )
                 Text(
                     text = subtitle,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     color = colors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -110,7 +112,7 @@ internal fun StorageGaugeCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(100.dp)
+                .heightIn(min = 100.dp)
                 .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(18.dp),
@@ -125,7 +127,7 @@ internal fun StorageGaugeCard(
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = stringResource(R.string.file_manager_storage_title),
+                        text = stringResource(R.string.file_manager_internal_storage),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.textSecondary,

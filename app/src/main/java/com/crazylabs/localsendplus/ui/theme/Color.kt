@@ -36,6 +36,7 @@ enum class AccentOption(val key: String, val labelRes: Int, val seed: Color) {
 @Immutable
 data class AppColors(
     val isLight: Boolean,
+    val accentOption: AccentOption,
     val accent: Color,
     val accentSecondary: Color,
     val accentGlow: Color,
@@ -63,57 +64,57 @@ data class AppColors(
 )
 
 internal fun darkColors(accent: AccentOption): AppColors {
-    val seed = accent.seed
+    val seed = lerp(accent.seed, Color.White, 0.22f)
     return AppColors(
+        accentOption = accent,
         isLight = false,
         accent = seed,
         accentSecondary = lerp(seed, Color.White, 0.30f),
         accentGlow = lerp(seed, Color.Black, 0.30f),
-        onAccent = Color.White,
-        background = Color(0xFF111315),
-        backgroundAlt = Color(0xFF171A1D),
-        surface = Color(0xFF171A1D),
-        card = Color(0xFF1D2125),
-        cardBorder = Color(0xFF30363B),
-        divider = Color(0xFF292E33),
-        track = Color(0xFF343A40),
+        onAccent = Color(0xFF08151C),
+        background = Color(0xFF0B111A),
+        backgroundAlt = Color(0xFF101A26),
+        surface = Color(0xFF101A26),
+        card = Color(0xFF182433),
+        cardBorder = Color(0xFF314050),
+        divider = Color(0xFF233142),
+        track = Color(0xFF2A3A4C),
         textPrimary = Color(0xFFF2F4F5),
-        textSecondary = Color(0xFFB1B8BE),
-        textMuted = Color(0xFF858E96),
+        textSecondary = Color(0xFFBCC9D7),
+        textMuted = Color(0xFF9BABBE),
         success = Color(0xFF43B581),
         warning = Color(0xFFFAA61A),
-        error = Color(0xFFF04747),
+        error = Color(0xFFC93747),
         incomplete = Color(0xFFFF9800),
         info = Color(0xFF4FC3F7),
-        focusRing = Color(0xFFFFFFFF),
+        focusRing = Color(0xFF78ECFF),
     )
 }
 
 internal fun lightColors(accent: AccentOption): AppColors {
-    val seed = accent.seed
-    // For light accents (amber, emerald, sky), dark text reads better than white.
-    val onAccentColor = if (seed.luminance() > 0.25f) Color(0xFF101427) else Color.White
+    val seed = lerp(accent.seed, Color.Black, if (accent.seed.luminance() > 0.30f) 0.34f else 0.18f)
     return AppColors(
+        accentOption = accent,
         isLight = true,
         accent = seed,
         accentSecondary = lerp(seed, Color.Black, 0.22f),
         accentGlow = lerp(seed, Color.Black, 0.34f),
-        onAccent = onAccentColor,
-        background = Color(0xFFF5F6F7),
-        backgroundAlt = Color(0xFFEEF0F2),
+        onAccent = Color.White,
+        background = Color(0xFFF1F5F9),
+        backgroundAlt = Color(0xFFE6EDF4),
         surface = Color(0xFFFFFFFF),
         card = Color(0xFFFFFFFF),
-        cardBorder = Color(0xFFE0E3E6),
-        divider = Color(0xFFE3E6E8),
-        track = Color(0xFFD9DDE1),
-        textPrimary = Color(0xFF191C1F),
-        textSecondary = Color(0xFF555D64),
-        textMuted = Color(0xFF747D85),
-        success = Color(0xFF1E9E6A),
+        cardBorder = Color(0xFFDCE5ED),
+        divider = Color(0xFFDBE4ED),
+        track = Color(0xFFE2EAF2),
+        textPrimary = Color(0xFF102033),
+        textSecondary = Color(0xFF495D72),
+        textMuted = Color(0xFF5C6D80),
+        success = Color(0xFF087650),
         warning = Color(0xFFB87400),
-        error = Color(0xFFD3383B),
+        error = Color(0xFFBC293D),
         incomplete = Color(0xFFC96A00),
         info = Color(0xFF1B7FC4),
-        focusRing = Color(0xFF111315),
+        focusRing = Color(0xFF175FE2),
     )
 }

@@ -7,13 +7,11 @@ import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.view.KeyEvent
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,7 +36,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
@@ -52,8 +49,10 @@ import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.core.LocalSendCore
+import com.crazylabs.localsendplus.ui.components.AppIcon
+import com.crazylabs.localsendplus.ui.components.AppIconKind
 import com.crazylabs.localsendplus.ui.components.LocalControlsFocusable
-import com.crazylabs.localsendplus.ui.components.TvButton
+import com.crazylabs.localsendplus.ui.components.RequestInitialFocus
 import com.crazylabs.localsendplus.ui.components.blockFocusWhen
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import java.io.File
@@ -84,7 +83,7 @@ internal fun AudioPlayer(
     val playFocus = remember(file) { FocusRequester() }
     val setupScope = rememberCoroutineScope()
     val metadata by produceState(AudioMetadata(null, null, null), file) {
-        value = withContext(Dispatchers.IO) { readAudioMetadata(file) }
+        value = readAudioMetadata(file)
     }
 
     DisposableEffect(file) {
@@ -106,9 +105,15 @@ internal fun AudioPlayer(
     }
 
     val controlsFocusable = LocalControlsFocusable.current
-    LaunchedEffect(prepared, controlsFocusable) {
-        if (prepared && controlsFocusable) { delay(120); runCatching { playFocus.requestFocus() } }
+    if (!prepared || failed) {
+        ViewerStatus(
+            label = stringResource(if (failed) R.string.media_playback_failed else R.string.media_preparing),
+            title = file.name, onClose = onClose, failed = failed,
+            actionLabel = stringResource(R.string.open_with_title), onAction = onOpenExternal,
+        )
+        return
     }
+    if (controlsFocusable) RequestInitialFocus(playFocus, file)
     LaunchedEffect(player, prepared, playing) {
         if (!prepared || !playing) return@LaunchedEffect
         while (isActive) { positionState.longValue = player?.currentPosition?.toLong() ?: positionState.longValue; delay(300) }
@@ -150,12 +155,12 @@ internal fun AudioPlayer(
             },
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(top = 36.dp, bottom = 132.dp),
+            modifier = Modifier.fillMaxSize().padding(top = 76.dp, bottom = 142.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Surface(
-                modifier = Modifier.size(220.dp),
+                modifier = Modifier.weight(1f, fill = false).size(212.dp),
                 shape = RoundedCornerShape(18.dp),
                 colors = SurfaceDefaults.colors(containerColor = Color.White.copy(alpha = 0.07f)),
             ) {
@@ -164,10 +169,7 @@ internal fun AudioPlayer(
                     if (art != null) {
                         Image(bitmap = art.asImageBitmap(), contentDescription = file.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     } else {
-                        Canvas(Modifier.size(80.dp)) {
-                            drawCircle(color = colors.accent.copy(alpha = 0.72f), radius = size.minDimension / 2)
-                            drawCircle(color = Color.Black.copy(alpha = 0.72f), radius = size.minDimension * 0.18f)
-                        }
+                        AppIcon(AppIconKind.MUSIC, colors.accent, size = 74.dp)
                     }
                 }
             }
@@ -179,7 +181,7 @@ internal fun AudioPlayer(
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 80.dp),
+                modifier = Modifier.padding(horizontal = 24.dp),
             )
             val subtitle = listOfNotNull(metadata.artist, metadata.album).filter { it.isNotBlank() }.joinToString("  ·  ")
             Text(
@@ -188,22 +190,8 @@ internal fun AudioPlayer(
                 fontSize = 14.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 6.dp, start = 80.dp, end = 80.dp),
+                modifier = Modifier.padding(top = 6.dp, start = 24.dp, end = 24.dp),
             )
-        }
-
-        if (failed) {
-            Column(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(stringResource(R.string.media_playback_failed), color = Color.White, fontSize = 16.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (onOpenExternal != null) TvButton(label = stringResource(R.string.open_with_title), primary = true, onClick = onOpenExternal)
-                    TvButton(label = stringResource(R.string.close), primary = onOpenExternal == null, onClick = onClose)
-                }
-            }
         }
 
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
@@ -211,8 +199,6 @@ internal fun AudioPlayer(
                 title = file.name.substringBeforeLast('.'),
                 subtitle = stringResource(R.string.player_audio_badge),
                 playing = playing,
-                prepared = prepared,
-                failed = failed,
                 positionState = positionState,
                 durationMs = durationMs,
                 bufferedState = bufferedState,
@@ -228,7 +214,6 @@ internal fun AudioPlayer(
                 onSeek = ::seekTo,
                 onSeekBy = { seekTo(positionState.longValue + it) },
                 onInteraction = {},
-                showHeader = false,
             )
         }
     }

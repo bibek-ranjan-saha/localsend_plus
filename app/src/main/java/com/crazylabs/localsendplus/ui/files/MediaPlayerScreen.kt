@@ -3,11 +3,6 @@
 package com.crazylabs.localsendplus.ui.files
 
 import android.net.Uri
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -15,19 +10,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.core.LocalSendCore
 import com.crazylabs.localsendplus.data.model.formatBytes
-import com.crazylabs.localsendplus.ui.components.consumeTaps
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -41,22 +31,11 @@ fun MediaPlayerScreen(
     onOpenExternal: (() -> Unit)? = null,
     onPrevious: (() -> Unit)? = null,
     onNext: (() -> Unit)? = null,
-    shareLabel: String? = null,
     onDelete: (() -> Unit)? = null,
 ) {
-    BackHandler { onClose() }
-    val view = LocalView.current
-    val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    LaunchedEffect(Unit) {
-        focusManager.clearFocus(force = true)
-        keyboardController?.hide()
-    }
-    DisposableEffect(view) {
-        view.keepScreenOn = true
-        onDispose { view.keepScreenOn = false }
-    }
-    Box(Modifier.fillMaxSize().focusGroup().consumeTaps().background(Color.Black)) {
+    LaunchedEffect(Unit) { keyboardController?.hide() }
+    ViewerSurface(onClose) {
         when (mediaKind(file)) {
             MediaKind.VIDEO -> LocalVideoPlayer(
                 file = file,
@@ -78,7 +57,6 @@ fun MediaPlayerScreen(
                 file = file,
                 onClose = onClose,
                 onShare = onShare,
-                shareLabel = shareLabel,
                 onOpenExternal = onOpenExternal,
                 onDelete = onDelete,
             )

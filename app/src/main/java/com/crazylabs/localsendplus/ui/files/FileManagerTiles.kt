@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -22,8 +23,8 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.data.model.formatBytes
-import com.crazylabs.localsendplus.ui.components.AppIcon
 import com.crazylabs.localsendplus.ui.components.AppIconKind
+import com.crazylabs.localsendplus.ui.components.IconTile
 import com.crazylabs.localsendplus.ui.components.TvCard
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import java.util.Locale
@@ -40,9 +41,6 @@ internal fun StatusBadge(text: String, tint: Color) {
     }
 }
 
-/**
- * Clean one-click category card: plain single-color icon, no bordered box.
- */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 internal fun MediaCategoryTile(
@@ -54,27 +52,27 @@ internal fun MediaCategoryTile(
     modifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.colors
-    val iconTint = colors.textSecondary
     TvCard(onClick = onClick, modifier = modifier) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppIcon(kind = iconKind, tint = iconTint, size = 24.dp)
+            IconTile(iconKind)
 
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = label,
-                    fontSize = 16.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = if (scanning && count == 0) stringResource(R.string.file_manager_scanning)
-                    else stringResource(R.string.file_manager_category_count, count),
-                    fontSize = 12.sp,
+                    else pluralStringResource(R.plurals.file_count_plural, count, count),
+                    fontSize = 13.sp,
                     color = colors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -138,7 +136,7 @@ internal fun LocationToolTile(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            AppIcon(kind = iconKind, tint = colors.textSecondary, size = 24.dp)
+            IconTile(iconKind)
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(text = subtitle, fontSize = 12.sp, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -37,7 +37,9 @@ internal fun publishToSharedMediaStore(
         uri = resolver.insert(collection, values) ?: return false
         resolver.openOutputStream(uri, "w")?.use { output ->
             source.inputStream().use { input ->
-                val buffer = ByteArray(256 * 1024)
+                // MediaStore writes go through FUSE on Android 11+; a large
+                // buffer means far fewer round trips for big videos.
+                val buffer = ByteArray(1024 * 1024)
                 var copied = 0L
                 var lastReport = System.currentTimeMillis()
                 var count: Int
@@ -58,7 +60,7 @@ internal fun publishToSharedMediaStore(
         resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
         true
     } catch (error: Exception) {
-        Log.w("SharedMediaPublisher", "could not publish playable media copy", error)
+        if (!shouldCancel()) Log.w("SharedMediaPublisher", "could not publish playable media copy", error)
         uri?.let { runCatching { resolver.delete(it, null, null) } }
         false
     }

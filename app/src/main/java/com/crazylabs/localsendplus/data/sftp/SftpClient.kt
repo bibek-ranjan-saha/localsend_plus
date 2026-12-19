@@ -196,9 +196,17 @@ class SftpClient(context: Context) : Closeable {
 
     private fun progressMonitor(onProgress: (Long) -> Unit): SftpProgressMonitor =
         object : SftpProgressMonitor {
-            override fun init(op: Int, src: String?, dest: String?, max: Long) = onProgress(0L)
+            // JSch reports a delta for each chunk. All UI consumers expect a running total.
+            private var transferred = 0L
+
+            override fun init(op: Int, src: String?, dest: String?, max: Long) {
+                transferred = 0L
+                onProgress(0L)
+            }
+
             override fun count(count: Long): Boolean {
-                onProgress(count)
+                transferred += count
+                onProgress(transferred)
                 return true
             }
             override fun end() = Unit

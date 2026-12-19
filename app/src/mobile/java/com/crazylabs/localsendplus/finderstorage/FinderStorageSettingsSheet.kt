@@ -39,9 +39,9 @@ fun FinderStorageSettingsOverlay(
     onClose: () -> Unit,
 ) {
     val colors = AppTheme.colors
-    val pairingManager = LocalSendCore.finderPairing
-    val activeChallenge by pairingManager.currentChallenge.collectAsState()
-    val pairedCount by pairingManager.pairedClientCount.collectAsState()
+    val finderStorage = LocalSendCore.finderStorage
+    val activeChallenge by finderStorage.currentChallenge.collectAsState()
+    val pairedCount by finderStorage.pairedClientCount.collectAsState()
     val hasFullStorage = StorageAccess.hasFullAccess(context)
 
     Box(
@@ -73,7 +73,7 @@ fun FinderStorageSettingsOverlay(
             TvToggleRow(
                 label = "Enable Mac Finder Storage",
                 description = if (enabled) {
-                    val port = LocalSendCore.finderServer?.listeningPort ?: 0
+                    val port = finderStorage.listeningPort
                     if (port > 0) "Listening via TLS on port $port" else "Starting Finder TLS server..."
                 } else {
                     "Off — Mac cannot browse this phone wirelessly"
@@ -140,7 +140,7 @@ fun FinderStorageSettingsOverlay(
                         label = "Revoke All",
                         compact = true,
                         containerColor = colors.surface,
-                        onClick = { pairingManager.revokeAll() },
+                        onClick = { finderStorage.revokeAll() },
                     )
                 }
             }

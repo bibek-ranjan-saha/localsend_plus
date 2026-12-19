@@ -70,7 +70,10 @@ fun OnboardingScreen(onFinish: () -> Unit) {
     val context = LocalContext.current
     val theme by ThemeController.config.collectAsState()
 
-    val isTelevision = context.packageManager
+    // The TV flavor is always television (compile-time constant, so R8 strips
+    // the Quick Settings page from the TV APK); the universal bundle still
+    // detects TV devices at runtime.
+    val isTelevision = com.crazylabs.localsendplus.BuildConfig.IS_TV || context.packageManager
         .hasSystemFeature(PackageManager.FEATURE_LEANBACK)
 
     val pages = buildList {

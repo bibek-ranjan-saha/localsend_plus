@@ -74,12 +74,11 @@ fun ScreenScaffold(
                     ) {
                         val backLabel = stringResource(R.string.go_back)
                         TvButton(
-                            label = if (compactHeader) backLabel else "\u2039 $backLabel",
+                            label = backLabel,
                             containerColor = colors.card,
                             contentColor = colors.textPrimary,
                             compact = compactHeader,
-                            filledFocus = true,
-                            icon = if (compactHeader) AppIconKind.BACK else null,
+                            icon = AppIconKind.BACK,
                             iconOnly = compactHeader,
                             onClick = onBack,
                         )

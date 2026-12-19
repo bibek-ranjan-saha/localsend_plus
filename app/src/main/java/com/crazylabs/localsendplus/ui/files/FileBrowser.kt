@@ -30,6 +30,7 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.data.model.formatBytes
+import com.crazylabs.localsendplus.ui.components.RequestInitialFocus
 import com.crazylabs.localsendplus.ui.components.StaggeredAppear
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import java.io.File
@@ -90,7 +91,6 @@ fun FileBrowser(
         }
         searching = term.isNotEmpty() || filter != FileFilter.ALL
         accessRestricted = false
-        entries = emptyList()
         if (term.isNotEmpty()) delay(250)
         val result = withContext(Dispatchers.IO) {
             findEntries(dir, state.currentRoot, searchFromRoot, state::isExplicitLocationOrChild, term, filter, sortMode)
@@ -109,10 +109,10 @@ fun FileBrowser(
     DisposableEffect(dir) {
         onDispose { scrollPositions[dir.absolutePath] = listState.firstVisibleItemIndex }
     }
-    LaunchedEffect(dir, filter, autoFocus, entries.isNotEmpty(), searching) {
-        if (autoFocus && !initialFocusGranted && !searching && (entries.isNotEmpty() || state.canGoUp)) {
-            if (runCatching { firstFocus.requestFocus() }.isSuccess) initialFocusGranted = true
-        }
+    if (autoFocus && !initialFocusGranted && !searching &&
+        (entries.isNotEmpty() || (showBreadcrumbs && state.canGoUp))
+    ) {
+        RequestInitialFocus(firstFocus, onFocused = { initialFocusGranted = true })
     }
 
     Column(modifier = modifier.fillMaxWidth()) {

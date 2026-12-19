@@ -4,9 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +31,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Border
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
@@ -64,8 +61,8 @@ internal fun StepIndicator(currentStep: Int, totalSteps: Int = 3, modifier: Modi
             val fill by animateColorAsState(
                 targetValue = when {
                     current -> colors.accent
-                    done -> colors.accent.copy(alpha = 0.28f)
-                    else -> Color.Transparent
+                    done -> colors.accent.copy(alpha = 0.30f)
+                    else -> colors.track.copy(alpha = 0.55f)
                 },
                 animationSpec = spec,
                 label = "stepFill",
@@ -73,12 +70,7 @@ internal fun StepIndicator(currentStep: Int, totalSteps: Int = 3, modifier: Modi
             Box(
                 modifier = Modifier
                     .size(28.dp)
-                    .background(fill, CircleShape)
-                    .border(
-                        width = 2.dp,
-                        color = if (current || done) colors.accent else colors.cardBorder,
-                        shape = CircleShape,
-                    ),
+                    .background(fill, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -129,7 +121,6 @@ internal fun SelectionBar(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         colors = SurfaceDefaults.colors(containerColor = colors.card),
-        border = Border(BorderStroke(1.dp, colors.cardBorder)),
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val narrow = maxWidth < 520.dp

@@ -168,6 +168,7 @@
     <string name="files_done_label">%1$d / %2$d files</string>
     <string name="cancel_transfer">Cancel</string>
     <string name="skip_checksum_action">Skip checksum</string>
+    <string name="skip_playable_copy_action">Skip copy</string>
     <string name="transfer_checksum_checking">Verifying SHA-256 checksum during transfer</string>
     <string name="transfer_checksum_skipped">Checksum verification skipped</string>
     <string name="done">Done</string>
@@ -301,6 +302,7 @@
     <string name="send_clear_selection">Clear all</string>
     <string name="send_no_files_selected">No files selected</string>
     <string name="send_waiting_peer">Waiting for the device to accept\u2026</string>
+    <string name="send_opening_device">Opening device\u2026</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -326,6 +328,8 @@
     <string name="settings_port_desc">Default: 53317</string>
     <string name="settings_skip_checksum">Skip checksum verification</string>
     <string name="settings_skip_checksum_desc">Faster transfers on trusted local networks. Disable to verify file integrity with SHA-256 on each receive.</string>
+    <string name="settings_playable_copy">Save a playable copy</string>
+    <string name="settings_playable_copy_desc">Copy received media into shared Movies, Music and Pictures so other apps can open it. Turn off to skip the extra copy and save time and storage; LocalSend can still play it.</string>
     <string name="settings_auto_accept">Auto-accept transfers</string>
     <string name="settings_auto_accept_desc">Automatically accept all incoming files without confirmation</string>
     <string name="settings_auto_accept_warning">Only enable if you trust everyone on this network</string>

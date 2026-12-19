@@ -239,7 +239,7 @@ fun SftpScreen(
                 Column(Modifier.fillMaxSize()) {
                     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = if (compactHeader) 14.dp else 24.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val backLabel = stringResource(R.string.go_back)
-                        TvButton(label = if (compactHeader) backLabel else "\u2039 $backLabel", compact = true, filledFocus = true, icon = if (compactHeader) AppIconKind.BACK else null, iconOnly = compactHeader, modifier = Modifier.focusRequester(backFocus), onClick = ::leaveScreen)
+                        TvButton(label = backLabel, compact = true, icon = AppIconKind.BACK, iconOnly = compactHeader, modifier = Modifier.focusRequester(backFocus), onClick = ::leaveScreen)
                         Column(Modifier.weight(1f)) {
                             Text(text = stringResource(if (uploadMode) R.string.sftp_upload_title else R.string.sftp_title), fontSize = if (compactHeader) 18.sp else 22.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (connected) Text(text = currentPath, fontSize = 12.sp, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)

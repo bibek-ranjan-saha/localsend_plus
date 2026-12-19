@@ -20,13 +20,16 @@ LocalSend Plus is an independent client and is **not affiliated with or endorsed
 
 ## Features
 
-**Built for the TV remote — usable by touch too**
+**Built for the TV remote — touch also works in the mobile build**
 
 - D-pad-first interface with clear focus, short navigation and type you can read from the couch
-- Touch works throughout: tap, long lists scroll with a swipe, and media players support tap, double-tap and drag-to-seek
+- Dedicated `tv` build: `leanback` required, TV launcher entry only, landscape, and phone-only code excluded
+- Remote-driven media playback: OK play/pause, left/right seek 10 s, media transport keys, screen stays awake
+- Touch works in the `mobile` build: tap, long lists scroll with a swipe, and media players support tap, double-tap and drag-to-seek
 - First-run onboarding, including a setup page for language, theme and accent before you start
 - Home screen with nearby devices, active transfers and recently received files
 - **Simple UI mode** — strips decorative animation and effects for older or low-power TVs
+- Overscan-safe margins and focus rings designed for 10-foot viewing
 - Dedicated 16:9 TV banner, so the launcher card shows the icon full-size, unclipped
 
 **Sending and receiving**
@@ -54,7 +57,7 @@ LocalSend Plus is an independent client and is **not affiliated with or endorsed
 
 ## Requirements
 
-- **Android TV / Google TV, phones or tablets with Android 7.0 (API 24) or newer** — one bundle serves every form factor, with the same responsive UI
+- **Android TV / Google TV (use the `tv` build)**, or **phones and tablets (use the `mobile` build)**, with Android 7.0 (API 24) or newer
 - Both devices on the same local network (Wi-Fi or Ethernet). No internet connection is required
 
 ## Building from source
@@ -67,34 +70,74 @@ LocalSend Plus is an independent client and is **not affiliated with or endorsed
   `sdk.dir=C\:\\Users\\you\\AppData\\Local\\Android\\Sdk`
   (Android Studio creates this file automatically when you open the project)
 
-### Build commands
+### Build variants
 
-From the project root:
+The app has two product flavors under the `formFactor` dimension, so one
+codebase produces both store artifacts:
+
+| Flavor | What it is | Manifest |
+|---|---|---|
+| `tv` | **Android TV only** — the artifact for Play's **Android TV** track. Requires `android.software.leanback`, declares only `LEANBACK_LAUNCHER`, sets landscape orientation, and does **not** compile touch gestures, Quick Settings tiles or Mac Finder storage. | `src/tv/AndroidManifest.xml` |
+| `mobile` | **Universal** phone / tablet / TV build for Play's mobile tracks. Keeps `android.software.leanback` optional and includes every feature. | `src/mobile/AndroidManifest.xml` |
+
+The `tv` flavor keeps the same package and shared Compose UI, with these
+TV-specific adjustments:
+
+- `android.software.leanback required="true"` and `LEANBACK_LAUNCHER` only —
+  this is the artifact Play's Android TV track accepts
+- Landscape orientation and the 16:9 `tv_banner` for the TV launcher card
+- Touch gestures, Quick Settings tiles and Mac Finder Storage are not compiled
+  into the TV APK (`src/tv/java` provides no-op stubs; `src/mobile/java` holds
+  the real implementations)
+- `BuildConfig.IS_TV = true` hides phone/tablet-only settings rows and the
+  Quick Settings onboarding page at compile time, so R8 removes those paths
+- TV `versionCode` is `defaultConfig.versionCode + 1000` and versionName gets a
+  `-tv` suffix, keeping Play's per-track version codes unique
+
+Build commands from the project root:
 
 ```powershell
-.\gradlew.bat :app:assembleDebug      # debug APKs
-.\gradlew.bat :app:assembleRelease    # release APKs (unsigned)
+# Android TV-only artifact (use this for the Play TV track / TV installs)
+.\gradlew.bat :app:assembleTvDebug      # debug APK
+.\gradlew.bat :app:bundleTvRelease      # release App Bundle
+
+# Universal phone/tablet/TV artifact (use this for Play mobile tracks)
+.\gradlew.bat :app:assembleMobileDebug  # debug APK
+.\gradlew.bat :app:bundleMobileRelease  # release App Bundle
 ```
 
-On macOS/Linux use `./gradlew` instead. The first build may take a while and can download the Java 11 toolchain automatically.
+On macOS/Linux use `./gradlew` instead. `:app:assembleDebug` and
+`:app:assembleRelease` still work and assemble both flavors. The first build
+may take a while and can download the Java 11 toolchain automatically.
 
 Outputs:
 
-- `app/build/outputs/apk/debug/app-<abi>-debug.apk`
-- `app/build/outputs/apk/release/app-<abi>-release-unsigned.apk`
+- `app/build/outputs/apk/tv/debug/app-tv-debug.apk`
+- `app/build/outputs/apk/mobile/debug/app-mobile-debug.apk`
+- `app/build/outputs/bundle/tvRelease/app-tvRelease.aab`
+- `app/build/outputs/bundle/mobileRelease/app-mobileRelease.aab`
 
-The app builds **per-ABI APKs** (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) — there is no universal APK. Release builds are **unsigned**; sign them with your own keystore before distributing (Android Studio → *Build → Generate Signed App Bundle / APK*, or `apksigner`).
+The TV flavor uses `versionCode = 1000 + defaultConfig.versionCode`
+(currently `1009`, versionName `1.4.0-tv`) because Play requires a unique
+versionCode per uploaded artifact. Release builds are **unsigned** in source
+until `keystore.properties` is filled in; sign them with your own keystore
+before distributing (Android Studio → *Build → Generate Signed App Bundle / APK*,
+or `apksigner`).
 
 ### Release symbols and Play Console deobfuscation
 
 Release builds are minified with R8, so two symbol files are needed:
 
 1. **R8 mapping** — stage it after building, then upload it to Play Console
-   (*Release → App bundle explorer → Downloads → Deobfuscation file*):
+   (*Release → App bundle explorer → Downloads → Deobfuscation file*). Each
+   flavor stages its own copy automatically when its bundle task runs:
 
    ```bash
-   ./gradlew :app:bundleRelease :app:copyReleaseMapping
-   # -> app/build/outputs/play/release/mapping.txt
+   ./gradlew :app:bundleTvRelease :app:copyTvReleaseMapping
+   # -> app/build/outputs/play/tvRelease/mapping.txt
+
+   ./gradlew :app:bundleMobileRelease :app:copyMobileReleaseMapping
+   # -> app/build/outputs/play/mobileRelease/mapping.txt
    ```
 
 2. **Native debug symbols** — `debugSymbolLevel = "FULL"` is set in
@@ -108,20 +151,26 @@ keeps crash reports readable there.
 
 ### Install on a TV or emulator
 
+Use the **TV** flavor for TV devices and TV emulators:
+
 ```powershell
-adb install -r app\build\outputs\apk\debug\app-arm64-v8a-debug.apk   # real TV / box
-adb install -r app\build\outputs\apk\debug\app-x86_64-debug.apk     # emulator
+adb install -r app\build\outputs\apk\tv\debug\app-tv-debug.apk
 adb shell am start -n com.crazylabs.localsendplus/.MainActivity
 ```
 
-After (re)installing, the stock TV launcher can keep showing a stale card; `adb shell am force-stop com.google.android.tvlauncher` makes it reload the banner immediately.
+The universal `mobile` flavor also runs on TV, but the `tv` flavor is the one
+that requires leanback and is accepted by Play's Android TV track. After
+(re)installing, the stock TV launcher can keep showing a stale card;
+`adb shell am force-stop com.google.android.tvlauncher` makes it reload the
+banner immediately.
 
 ### Key build facts
 
 | | |
 |---|---|
-| Application ID | `com.crazylabs.localsendplus` |
-| Version | 1.1.1 (versionCode 4) |
+| Application ID | `com.crazylabs.localsendplus` (same on both flavors) |
+| Version | 1.4.0 (versionCode 9 mobile / 1009 TV) |
+| Product flavors | `mobile`, `tv` (dimension `formFactor`) |
 | minSdk / targetSdk / compileSdk | 24 / 36 / 37 |
 | Gradle / AGP / Kotlin | 9.6.0 / 9.4.1 / 2.2.10 |
 | UI toolkit | Jetpack Compose + `androidx.tv` material |
@@ -138,11 +187,14 @@ app/                        the Android app — the only module in the main buil
     data/model/               LocalSend v2 JSON models (Moshi)
     service/                  foreground service + boot receiver
     notification/             channels, notifications, Accept/Reject/Cancel actions
-    tile/                     Quick Settings tiles (receiving toggle, send shortcut)
     appfunctions/             on-device assistant integration (API 36+)
     ui/                       Compose screens: home, send, files, settings, onboarding, components, theme
     util/                     network monitoring
   src/main/res/               drawables, adaptive launcher icon, TV banner, locale resources (English + 43 translations)
+  src/mobile/java/            mobile-only code: touch gestures, Quick Settings tiles, Mac Finder Storage client/server
+  src/mobile/AndroidManifest.xml   LAUNCHER entry + Quick Settings tile services + optional leanback
+  src/tv/java/                TV-only stubs: no-op touch gestures and no-op Finder Storage controller
+  src/tv/AndroidManifest.xml  LEANBACK_LAUNCHER only, leanback required=true, landscape orientation
 gradle/                     version catalog (libs.versions.toml) + wrapper
 store/                      Play Store listing, legal pages and listing translations (not compiled into the app)
 ```
@@ -152,7 +204,8 @@ store/                      Play Store listing, legal pages and listing translat
 - **Single activity, no frameworks by weight.** The back stack is a small saved list in `MainActivity.kt` (no Navigation component), collaborators are created lazily in `core/LocalSendCore.kt` (no DI), and preferences are plain `SharedPreferences` (no DataStore, no Room). This keeps cold start and memory flat on old TV hardware.
 - **Receive side** is a hand-rolled HTTP/1.1 server (`data/network/LocalSendHttpServer.kt`) with a fixed 4-thread pool and 64 KB transfer buffers. **Send side** is an OkHttp client (`data/network/LocalSendClient.kt`). Both stream files from/to disk — a multi-GB video never has to sit in RAM.
 - **`service/LocalSendService`** is a foreground service (`connectedDevice` type) that hosts the server and discovery, returns `START_STICKY`, and can optionally restart after a reboot via `service/BootReceiver.kt`.
-- **One behaviour, four entry points.** The same functions in `core/LocalSendActions.kt` back the on-screen UI, both Quick Settings tiles, the notification actions and the assistant integration, so they cannot drift apart.
+- **One behaviour, four entry points.** The same functions in `core/LocalSendActions.kt` back the on-screen UI, the Quick Settings tiles (mobile flavor only), the notification actions and the assistant integration, so they cannot drift apart.
+- **Device flavors.** `BuildConfig.IS_TV` is a compile-time constant that is `false` in `mobile` and `true` in `tv`; `isTelevisionContext()` combines it with the runtime UI-mode check. TV-only source sets (`src/tv`) replace mobile-only implementations with no-op stubs so the TV artifact carries no touch-gesture, tile, or Finder-storage code.
 - **Appearance** lives in `ui/theme/ThemeController.kt`: theme mode, accent, language and Simple UI are one `StateFlow`, applied instantly. Language uses the platform per-app locale store, so notifications and tiles follow it too.
 
 ### LocalSend v2 protocol support
@@ -232,9 +285,15 @@ Use `Remove-Item -Recurse -Force <path>` in PowerShell. A full `.\gradlew.bat cl
 
 ### Emulator tips
 
-- A 720p Android TV AVD (API 24+) is enough for day-to-day UI work; the x86/x86_64 debug APKs install directly.
-- There is no Quick Settings shade on TV — tiles are for phones/tablets.
-- The AppFunctions (assistant) integration only exists on Android 16+ (API 36+) devices and emulators.
+- A 720p Android TV AVD (API 24+) is enough for day-to-day UI work. Build and
+  install the TV flavor: `./gradlew :app:assembleTvDebug` then
+  `adb install -r app/build/outputs/apk/tv/debug/app-tv-debug.apk`.
+- There is no Quick Settings shade on TV — tiles are compiled only into the
+  `mobile` flavor.
+- The AppFunctions (assistant) integration only exists on Android 16+ (API 36+)
+  devices and emulators.
+- Use the `mobile` flavor on a phone/tablet emulator to test touch gestures and
+  the phone-specific onboarding/settings screens.
 
 ## Limitations
 

@@ -1,6 +1,5 @@
 package com.crazylabs.localsendplus.ui.components
 
-import androidx.compose.animation.Animatable
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.snap
@@ -19,15 +18,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.unit.dp
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -42,7 +38,6 @@ internal data class FocusRingTarget(
     val rect: Rect,
     val cornerRadiusPx: Float,
     val color: Color,
-    val scale: State<Float>,
 )
 
 class FocusRingController {
@@ -51,9 +46,9 @@ class FocusRingController {
     internal var target by mutableStateOf<FocusRingTarget?>(null)
         private set
 
-    internal fun report(id: Any, rect: Rect, cornerRadiusPx: Float, color: Color, scale: State<Float>) {
+    internal fun report(id: Any, rect: Rect, cornerRadiusPx: Float, color: Color) {
         if (rect.width <= 0f || rect.height <= 0f) return
-        target = FocusRingTarget(id, rect, cornerRadiusPx, color, scale)
+        target = FocusRingTarget(id, rect, cornerRadiusPx, color)
         if (activeId != id) activeId = id
     }
 
@@ -112,7 +107,7 @@ private fun MorphFocusOverlay(controller: FocusRingController, hostOriginState: 
     val dh = remember { Animatable(0f) }
     val dr = remember { Animatable(0f) }
     val alpha = remember { Animatable(0f) }
-    val color = remember { Animatable(Color.Transparent) }
+    var lastColor by remember { mutableStateOf(Color.Transparent) }
     val last = remember { RenderedRing() }
     var committedId by remember { mutableStateOf<Any?>(null) }
 
@@ -125,17 +120,16 @@ private fun MorphFocusOverlay(controller: FocusRingController, hostOriginState: 
             committedId = null
             return@LaunchedEffect
         }
+        lastColor = next.color
         val origin = hostOriginState.value
-        val s = next.scale.value
-        val nextW = next.rect.width * s
-        val nextH = next.rect.height * s
-        val nextLeft = (next.rect.center.x - origin.x) - nextW / 2f
-        val nextTop = (next.rect.center.y - origin.y) - nextH / 2f
-        val nextRadius = next.cornerRadiusPx * s
+        val nextW = next.rect.width
+        val nextH = next.rect.height
+        val nextLeft = next.rect.left - origin.x
+        val nextTop = next.rect.top - origin.y
+        val nextRadius = next.cornerRadiusPx
 
         if (!last.hasPlaced || alpha.value < 0.05f || simpleUi) {
             dx.snapTo(0f); dy.snapTo(0f); dw.snapTo(0f); dh.snapTo(0f); dr.snapTo(0f)
-            color.snapTo(next.color)
             last.hasPlaced = true
             committedId = next.id
             alpha.animateTo(1f, if (simpleUi) snap() else tween(FadeInDurationMs))
@@ -153,7 +147,6 @@ private fun MorphFocusOverlay(controller: FocusRingController, hostOriginState: 
             launch { dw.animateTo(0f, spec) }
             launch { dh.animateTo(0f, spec) }
             launch { dr.animateTo(0f, spec) }
-            launch { color.animateTo(next.color, tween(MorphDurationMs)) }
             if (alpha.value < 1f) launch { alpha.animateTo(1f, tween(FadeInDurationMs)) }
         }
     }
@@ -169,16 +162,11 @@ private fun MorphFocusOverlay(controller: FocusRingController, hostOriginState: 
 
         if (current != null && current.id == committedId) {
             val origin = hostOriginState.value
-            val s = current.scale.value
-            val scaledW = current.rect.width * s
-            val scaledH = current.rect.height * s
-            val scaledLeft = (current.rect.center.x - origin.x) - scaledW / 2f
-            val scaledTop = (current.rect.center.y - origin.y) - scaledH / 2f
-            drawLeft = scaledLeft + dx.value
-            drawTop = scaledTop + dy.value
-            drawW = scaledW + dw.value
-            drawH = scaledH + dh.value
-            drawR = current.cornerRadiusPx * s + dr.value
+            drawLeft = current.rect.left - origin.x + dx.value
+            drawTop = current.rect.top - origin.y + dy.value
+            drawW = current.rect.width + dw.value
+            drawH = current.rect.height + dh.value
+            drawR = current.cornerRadiusPx + dr.value
             last.left = drawLeft
             last.top = drawTop
             last.width = drawW
@@ -196,17 +184,7 @@ private fun MorphFocusOverlay(controller: FocusRingController, hostOriginState: 
         }
 
         if (a <= 0.01f || drawW <= 0f || drawH <= 0f) return@Canvas
-        val strokePx = 3.dp.toPx()
-        val half = strokePx / 2f
-        val innerW = (drawW - strokePx).coerceAtLeast(1f)
-        val innerH = (drawH - strokePx).coerceAtLeast(1f)
-        val r = (drawR - half).coerceAtLeast(0f)
-        drawRoundRect(
-            color = color.value.copy(alpha = color.value.alpha * a),
-            topLeft = Offset(drawLeft + half, drawTop + half),
-            size = Size(innerW, innerH),
-            cornerRadius = CornerRadius(r, r),
-            style = Stroke(width = strokePx),
-        )
+        val bounds = Rect(Offset(drawLeft, drawTop), Size(drawW, drawH))
+        drawFocusRing(bounds, drawR, (current?.color ?: lastColor).copy(alpha = a))
     }
 }

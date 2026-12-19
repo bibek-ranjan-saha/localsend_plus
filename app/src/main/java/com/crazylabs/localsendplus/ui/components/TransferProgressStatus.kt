@@ -1,31 +1,19 @@
 package com.crazylabs.localsendplus.ui.components
 
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateIntAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -59,25 +47,28 @@ fun TransferSession.transferBarProgress(): Float? = when (stage) {
     TransferStage.WAITING_FOR_RECEIVER -> null
 }
 
+@Composable
+internal fun TransferSession.progressLabel(): String = when (stage) {
+    TransferStage.TRANSFERRING ->
+        stringResource(
+            R.string.progress_label,
+            formatBytes(transferredBytes),
+            formatBytes(totalBytes),
+        )
+
+    TransferStage.FINALIZING -> stringResource(R.string.transfer_stage_saving)
+    TransferStage.VERIFYING -> stringResource(R.string.transfer_stage_verifying)
+    TransferStage.PUBLISHING -> stringResource(R.string.transfer_stage_publishing)
+    TransferStage.WAITING_FOR_RECEIVER -> stringResource(R.string.transfer_stage_waiting)
+}
+
 /** The one descriptive line that belongs to the progress bar. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun TransferProgressLine(session: TransferSession, compact: Boolean = false) {
     val colors = AppTheme.colors
     val verifying = session.stage == TransferStage.VERIFYING
-    val label = when (session.stage) {
-        TransferStage.TRANSFERRING ->
-            stringResource(
-                R.string.progress_label,
-                formatBytes(session.transferredBytes),
-                formatBytes(session.totalBytes),
-            )
-
-        TransferStage.FINALIZING -> stringResource(R.string.transfer_stage_saving)
-        TransferStage.VERIFYING -> stringResource(R.string.transfer_stage_verifying)
-        TransferStage.PUBLISHING -> stringResource(R.string.transfer_stage_publishing)
-        TransferStage.WAITING_FOR_RECEIVER -> stringResource(R.string.transfer_stage_waiting)
-    }
+    val label = session.progressLabel()
     val percent = when (session.stage) {
         TransferStage.TRANSFERRING -> session.progressPercent
         TransferStage.VERIFYING, TransferStage.PUBLISHING ->
@@ -100,7 +91,7 @@ fun TransferProgressLine(session: TransferSession, compact: Boolean = false) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp),
         ) {
-            if (verifying) VerificationSpinner(color = colors.accentSecondary)
+            if (verifying) AppSpinner(size = 14.dp, color = colors.accentSecondary, strokeWidth = 2.dp)
             Text(
                 text = label,
                 modifier = Modifier.weight(1f),
@@ -138,64 +129,17 @@ fun TransferProgressLine(session: TransferSession, compact: Boolean = false) {
 @Composable
 private fun ProgressPercentBadge(percent: Int, verifying: Boolean, compact: Boolean) {
     val colors = AppTheme.colors
-    val shape = RoundedCornerShape(6.dp)
-    val foreground = if (verifying) colors.success else colors.accent
-    val background = if (verifying) {
-        colors.success.copy(alpha = 0.13f)
-    } else {
-        colors.accent.copy(alpha = 0.11f)
-    }
-    val border = if (verifying) {
-        colors.success.copy(alpha = 0.30f)
-    } else {
-        colors.accent.copy(alpha = 0.24f)
-    }
-
-    Box(
-        modifier = Modifier
-            .background(background, shape)
-            .border(1.dp, border, shape)
-            .padding(horizontal = if (compact) 6.dp else 8.dp, vertical = 2.dp),
-    ) {
-        Text(
-            text = "${percent.coerceIn(0, 100)}%",
-            fontSize = if (compact) 10.sp else 11.sp,
-            fontWeight = FontWeight.Bold,
-            color = foreground,
-        )
-    }
-}
-
-/** A tiny spinner that keeps the checksum phase visibly alive. */
-@Composable
-private fun VerificationSpinner(color: Color) {
-    val rotation = if (AppTheme.simpleUi) {
-        0f
-    } else {
-        val transition = rememberInfiniteTransition(label = "verifySpinner")
-        val angle by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(
-                tween(durationMillis = 900, easing = LinearEasing),
-            ),
-            label = "verifySpinnerAngle",
-        )
-        angle
-    }
-    Canvas(Modifier.size(14.dp)) {
-        drawCircle(
-            color = color.copy(alpha = 0.16f),
-            style = Stroke(width = 2.dp.toPx()),
-        )
-        drawArc(
-            color = color,
-            startAngle = rotation,
-            sweepAngle = 115f,
-            useCenter = false,
-            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
-        )
-    }
+    // Plain tabular numerals: no pill, no fill, no border. The percentage
+    // sits on the same baseline as the status label instead of floating in
+    // its own container.
+    Text(
+        text = "${percent.coerceIn(0, 100)}%",
+        fontSize = if (compact) 16.sp else 18.sp,
+        fontWeight = FontWeight.Bold,
+        color = if (verifying) colors.success else colors.accent,
+        maxLines = 1,
+        style = TextStyle(fontFeatureSettings = "tnum"),
+    )
 }
 
 /**
@@ -209,7 +153,7 @@ fun TransferLiveMetrics(session: TransferSession, compact: Boolean = false) {
     if (session.stage != TransferStage.TRANSFERRING || session.speedBytesPerSecond <= 0L) return
 
     val colors = AppTheme.colors
-    val fontSize = if (compact) 11.sp else 13.sp
+    val fontSize = if (compact) 13.sp else 14.sp
     val speed = session.speedBytesPerSecond
     val expectedSeconds = session.estimatedSecondsRemaining
     val speedValue = stringResource(R.string.transfer_per_second, formatBytes(speed))
