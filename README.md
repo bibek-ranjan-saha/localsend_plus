@@ -2,6 +2,10 @@
   <img src="app/src/main/ic_launcher-playstore.png" width="128" alt="LocalSend Plus icon">
 </p>
 
+# Next prompt:
+```
+Add option to have both focus ring/normal style. the focus ring color is same across all theme so It looks odd. Its blue for all colored theme
+```
 # LocalSend Plus
 
 **Free, open-source file sharing for Android TV, phones and tablets.** LocalSend Plus sends and receives files between your devices on the same Wi-Fi — LocalSend transfers need no internet connection, no accounts, no ads. It also includes an optional SFTP browser for your own NAS or server, a built-in media player and a recycle bin. Firebase Analytics and diagnostics collect limited usage and technical data as described in the privacy policy.
