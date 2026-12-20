@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.provider.MediaStore
 import com.crazylabs.localsendplus.data.files.FileTrash
+import com.crazylabs.localsendplus.core.LocalSendCore
 import java.io.File
 import java.util.Locale
 
@@ -45,7 +46,8 @@ object RecentFilesStore {
         limit: Int = 12,
     ): List<RecentMediaItem> {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val savePrefix = saveDir.absolutePath.trimEnd(File.separatorChar) + File.separator
+        val receiveDirectories = LocalSendCore.settings.receiveDirectories(saveDir)
+        fun isReceived(file: File) = receiveDirectories.any { FileTrash.contains(it, file) }
         val result = ArrayList<RecentMediaItem>(limit)
         val seen = HashSet<String>()
 
@@ -61,13 +63,13 @@ object RecentFilesStore {
             if (result.size >= limit) break
             val file = File(path)
             if (seen.add(file.absolutePath)) {
-                result += RecentMediaItem(file, file.length(), file.lastModified(), openedAt, file.absolutePath.startsWith(savePrefix))
+                result += RecentMediaItem(file, file.length(), file.lastModified(), openedAt, isReceived(file))
             }
         }
 
         if (result.size < limit) {
             val received = runCatching {
-                saveDir.listFiles().orEmpty().asSequence()
+                receiveDirectories.asSequence().flatMap { it.listFiles().orEmpty().asSequence() }
                     .filter { it.isFile && !it.name.startsWith(".") && !FileTrash.contains(trashDirectory, it) && it.extension.lowercase(Locale.US) !in PartialTransferExtensions }
                     .sortedByDescending { it.lastModified() }.toList()
             }.getOrDefault(emptyList())
@@ -81,7 +83,7 @@ object RecentFilesStore {
             for (entry in queryRecentMediaStore(context, limit - result.size)) {
                 if (result.size >= limit) break
                 if (seen.add(entry.file.absolutePath)) {
-                    result += RecentMediaItem(entry.file, entry.size, entry.lastModified, null, entry.file.absolutePath.startsWith(savePrefix))
+                    result += RecentMediaItem(entry.file, entry.size, entry.lastModified, null, isReceived(entry.file))
                 }
             }
         }

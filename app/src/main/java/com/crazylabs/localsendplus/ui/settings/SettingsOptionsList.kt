@@ -60,7 +60,6 @@ internal fun SettingsOptionsList(
     finderFocus: FocusRequester,
     deviceName: String,
     skipChecksum: Boolean,
-    publishSharedCopy: Boolean,
     autoAccept: Boolean,
     startOnBoot: Boolean,
     notifyIncoming: Boolean,
@@ -69,7 +68,6 @@ internal fun SettingsOptionsList(
     aiIntegration: Boolean,
     isTelevision: Boolean,
     onSkipChecksumChange: (Boolean) -> Unit,
-    onPublishSharedCopyChange: (Boolean) -> Unit,
     onAutoAcceptChange: (Boolean) -> Unit,
     onStartOnBootChange: (Boolean) -> Unit,
     onNotifyIncomingChange: (Boolean) -> Unit,
@@ -117,7 +115,7 @@ internal fun SettingsOptionsList(
                     item {
                         NavRow(
                             "Mac Finder Wireless Access",
-                            "Expose shared storage over TLS to Unified Finder Storage on macOS",
+                            "Browse and copy files from your phone in macOS Finder",
                             modifier = Modifier.focusRequester(finderFocus),
                             onClick = onOpenFinderStorage,
                         )
@@ -245,15 +243,6 @@ internal fun SettingsOptionsList(
                         descriptionColor = if (skipChecksum) colors.warning else colors.textMuted,
                         checked = skipChecksum,
                         onCheckedChange = onSkipChecksumChange,
-                    )
-                }
-                item {
-                    TvToggleRow(
-                        label = stringResource(R.string.settings_playable_copy),
-                        description = stringResource(R.string.settings_playable_copy_desc),
-                        descriptionColor = if (!publishSharedCopy) colors.warning else colors.textMuted,
-                        checked = publishSharedCopy,
-                        onCheckedChange = onPublishSharedCopyChange,
                     )
                 }
                 item {

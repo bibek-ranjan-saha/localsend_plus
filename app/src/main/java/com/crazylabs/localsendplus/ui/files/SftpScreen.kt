@@ -3,6 +3,7 @@
 package com.crazylabs.localsendplus.ui.files
 
 import android.media.MediaScannerConnection
+import android.webkit.MimeTypeMap
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -54,14 +55,16 @@ import com.crazylabs.localsendplus.data.sftp.SftpProfileStore
 import com.crazylabs.localsendplus.data.sftp.parentRemote
 import com.crazylabs.localsendplus.ui.components.AppIconKind
 import com.crazylabs.localsendplus.ui.components.LocalControlsFocusable
-import com.crazylabs.localsendplus.ui.components.POPUP_EXIT_DURATION_MS
+import com.crazylabs.localsendplus.ui.components.popupDuration
 import com.crazylabs.localsendplus.ui.components.PopupMotion
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.components.blockFocusWhen
 import com.crazylabs.localsendplus.ui.components.consumeTaps
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -148,21 +151,46 @@ fun SftpScreen(
         val total = entry.size
         progressFlow.value = SftpProgress(entry.name, 0L, total)
         scope.launch {
-            val (target, partial) = withContext(Dispatchers.IO) {
-                val dest = uniqueDestination(LocalSendCore.settings.saveDirectory.apply { mkdirs() }, sanitiseFileName(entry.name))
-                dest to File(dest.parentFile, dest.name + ".part")
-            }
             try {
-                client.download(entry.path, partial) { done -> progressFlow.value = SftpProgress(entry.name, done, total) }
-                withContext(Dispatchers.IO) {
-                    if (!partial.renameTo(target)) { partial.copyTo(target, overwrite = true); partial.delete() }
+                val target = withContext(Dispatchers.IO) {
+                    val name = sanitiseFileName(entry.name)
+                    val mimeType = MimeTypeMap.getSingleton()
+                        .getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase())
+                        ?: "application/octet-stream"
+                    val settings = LocalSendCore.settings
+                    val shared = settings.createSharedDownload(name, mimeType)
+                    val onProgress: (Long) -> Unit = { done -> progressFlow.value = SftpProgress(entry.name, done, total) }
+                    if (shared != null) {
+                        var committed = false
+                        try {
+                            shared.openOutputStream().buffered().use { client.download(entry.path, it, onProgress) }
+                            ensureActive()
+                            shared.commit().also { committed = true }
+                        } finally {
+                            if (!committed) shared.discard()
+                        }
+                    } else {
+                        val directory = settings.prepareSaveDirectory()
+                        val partial = File.createTempFile(".sftp-", ".part", directory)
+                        try {
+                            partial.outputStream().buffered().use { client.download(entry.path, it, onProgress) }
+                            ensureActive()
+                            val destination = uniqueDestination(directory, name)
+                            check(partial.renameTo(destination)) { "Could not finalize the downloaded file" }
+                            MediaScannerConnection.scanFile(context, arrayOf(destination.absolutePath), null, null)
+                            destination
+                        } finally {
+                            partial.delete()
+                        }
+                    }
                 }
-                MediaScannerConnection.scanFile(context, arrayOf(target.absolutePath), null, null)
                 onDownloaded(target)
                 notice = context.getString(R.string.sftp_saved, target.name)
-            } catch (failure: Throwable) {
-                withContext(Dispatchers.IO) { runCatching { partial.delete() } }
-                FirebaseDiagnostics.recordException(failure); error = describeSftpError(context, failure)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                FirebaseDiagnostics.recordException(failure)
+                error = describeSftpError(context, failure)
             } finally { progressFlow.value = null; busy = false }
         }
     }
@@ -190,7 +218,7 @@ fun SftpScreen(
     fun dismiss() {
         if (closing) return
         closing = true; popupVisible = false
-        scope.launch { delay(if (simpleUi) 0L else POPUP_EXIT_DURATION_MS.toLong()); onClose() }
+        scope.launch { delay(popupDuration(simpleUi).toLong()); onClose() }
     }
 
     fun leaveScreen() {

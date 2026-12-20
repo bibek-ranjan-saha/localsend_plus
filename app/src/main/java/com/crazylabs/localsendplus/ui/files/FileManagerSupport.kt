@@ -1,5 +1,6 @@
 package com.crazylabs.localsendplus.ui.files
 
+import com.crazylabs.localsendplus.core.LocalSendCore
 import android.content.Context
 import android.net.Uri
 import android.os.Environment
@@ -35,8 +36,8 @@ fun readStorageStats(directory: File): StorageStats? = runCatching {
 
 data class ReceivedSummary(val itemCount: Int, val latestFileName: String?)
 
-fun readReceivedSummary(saveDir: File, trashDirectory: File): ReceivedSummary = runCatching {
-    val children = saveDir.listFiles().orEmpty()
+fun readReceivedSummary(receiveDirectories: List<File>, trashDirectory: File): ReceivedSummary = runCatching {
+    val children = receiveDirectories.flatMap { it.listFiles().orEmpty().asList() }
         .filter { !FileTrash.contains(trashDirectory, it) && !it.name.startsWith(".") && (it.isDirectory || it.extension.lowercase(Locale.US) !in PartialTransferExtensions) }
     val latestFile = children.filter { it.isFile }.maxByOrNull { it.lastModified() }
     ReceivedSummary(children.size, latestFile?.name)
@@ -125,7 +126,7 @@ object MediaLibrary {
 
     private fun buildScanRoots(saveDir: File, root: File, usbLocations: List<StorageLocation>, hasFull: Boolean): List<File> {
         val roots = LinkedHashSet<File>()
-        roots += saveDir
+        roots += LocalSendCore.settings.receiveDirectories(saveDir)
         if (hasFull) roots += root
         else {
             @Suppress("DEPRECATION")

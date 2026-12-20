@@ -12,6 +12,7 @@ import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.core.FirebaseDiagnostics
+import com.crazylabs.localsendplus.core.LocalSendCore
 import com.crazylabs.localsendplus.data.files.FileTrash
 import com.crazylabs.localsendplus.data.files.TrashedFile
 import com.crazylabs.localsendplus.ui.components.isTelevisionContext
@@ -113,7 +114,7 @@ internal fun loadDashboardSnapshot(
     return DashboardSnapshot(
         readStorageStats(primaryDir),
         usbLocations.associate { it.root.absolutePath to it.root.takeIf(File::isDirectory)?.let(::readStorageStats) },
-        readReceivedSummary(saveDir, FileTrash.directory(context)),
+        readReceivedSummary(LocalSendCore.settings.receiveDirectories(saveDir), FileTrash.directory(context)),
         RecentFilesStore.loadRecentlyUsed(context, saveDir, hasBasic, 10),
         FileTrash.list(context),
     )

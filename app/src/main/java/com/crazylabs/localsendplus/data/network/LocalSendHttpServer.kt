@@ -2,6 +2,7 @@ package com.crazylabs.localsendplus.data.network
 
 import android.util.Log
 import com.crazylabs.localsendplus.core.FirebaseDiagnostics
+import com.crazylabs.localsendplus.data.files.SharedDownload
 import com.crazylabs.localsendplus.data.model.DeviceInfo
 import com.crazylabs.localsendplus.data.model.FileMetadata
 import com.crazylabs.localsendplus.data.model.PrepareUploadRequest
@@ -13,6 +14,7 @@ import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.ServerSocket
@@ -26,9 +28,10 @@ import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-interface LocalSendServerHandler {
+internal interface LocalSendServerHandler {
     fun deviceInfo(): DeviceInfo
     fun saveDirectory(): File
+    fun createSharedDownload(displayName: String, mimeType: String): SharedDownload? = null
     fun skipChecksumVerification(): Boolean
     fun shouldSkipChecksum(sessionId: String): Boolean = skipChecksumVerification()
     fun isSessionCancelled(sessionId: String): Boolean = false
@@ -37,13 +40,13 @@ interface LocalSendServerHandler {
     fun onUploadProgress(sessionId: String, fileId: String, received: Long, total: Long, speedBps: Long)
     fun onUploadStage(sessionId: String, stage: TransferStage)
     fun onUploadVerificationProgress(sessionId: String, checkedBytes: Long, totalBytes: Long)
-    fun onUploadComplete(sessionId: String, fileId: String, localPath: String, verified: Boolean)
+    fun onUploadComplete(sessionId: String, fileId: String, localPath: String)
     fun onUploadIncomplete(sessionId: String, fileId: String, received: Long, total: Long, localPath: String?)
     fun onUploadFailed(sessionId: String, fileId: String, error: String, recoverablePath: String?)
     fun onSessionCancelled(sessionId: String)
 }
 
-class LocalSendHttpServer(
+internal class LocalSendHttpServer(
     private val moshi: Moshi,
     private val handler: LocalSendServerHandler,
     private val port: Int = DeviceInfo.DEFAULT_PORT,
@@ -223,12 +226,14 @@ class LocalSendHttpServer(
             else -> 0L
         }
         activeUploads.computeIfAbsent(sessionId) { ConcurrentHashMap.newKeySet() }.add(client)
-        val dir = handler.saveDirectory().apply { mkdirs() }
         val safeName = sanitiseFileName(metadata.fileName)
-        val tmp = File(dir, "$safeName.${UUID.randomUUID()}.localsend_tmp")
+        var shared: SharedDownload? = null
+        var dir: File? = null
+        var tmp: File? = null
         var finalFile: File? = null
         var received = 0L; var lastTime = System.currentTimeMillis(); var lastBytes = 0L; var speed = 0L
         var uploadCommitted = false
+        var inputInterrupted = false
 
         fun isCancelled(): Boolean = sessionId in cancelledSessions || handler.isSessionCancelled(sessionId)
         fun isChecksumSkipped(): Boolean =
@@ -239,12 +244,25 @@ class LocalSendHttpServer(
         var digest: MessageDigest? =
             if (!isChecksumSkipped() && !metadata.sha256.isNullOrEmpty()) MessageDigest.getInstance("SHA-256") else null
         try {
-            BufferedOutputStream(FileOutputStream(tmp), CHUNK_SIZE).use { fos ->
+            if (isCancelled()) return
+            shared = handler.createSharedDownload(safeName, metadata.fileType)
+            val output = shared?.openOutputStream() ?: run {
+                val directory = handler.saveDirectory()
+                dir = directory
+                File.createTempFile(".receive-", ".localsend_tmp", directory).also { tmp = it }
+                    .let(::FileOutputStream)
+            }
+            BufferedOutputStream(output, CHUNK_SIZE).use { fos ->
                 val buffer = ByteArray(CHUNK_SIZE)
                 while (received < total) {
                     if (isCancelled()) break
                     val toRead = minOf(buffer.size.toLong(), total - received).toInt()
-                    val read = bodyInput.read(buffer, 0, toRead)
+                    val read = try {
+                        bodyInput.read(buffer, 0, toRead)
+                    } catch (error: IOException) {
+                        inputInterrupted = true
+                        throw error
+                    }
                     if (read == -1) break
                     fos.write(buffer, 0, read)
                     if (digest != null) {
@@ -261,20 +279,20 @@ class LocalSendHttpServer(
                 fos.flush()
             }
             if (isCancelled()) { deleteFileQuietly(tmp); return }
+            // Consume the terminal chunk before replying and closing the connection.
+            if (head.isChunked && received == total && bodyInput.read() != -1) {
+                throw IOException("Upload body exceeds the declared file size")
+            }
             handler.onUploadProgress(sessionId, fileId, received, total, speed)
 
             if (total > 0 && received < total) {
-                val savedPath = moveToUniqueDestination(tmp, dir, safeName)?.absolutePath ?: tmp.absolutePath
+                val savedPath = tmp?.let { moveToUniqueDestination(it, checkNotNull(dir), safeName) ?: it }?.absolutePath
                 handler.onUploadIncomplete(sessionId, fileId, received, total, savedPath)
                 return respondJson(out, 500, """{"message":"Transfer incomplete"}""")
             }
 
             if (isCancelled()) { deleteFileQuietly(tmp); return }
             handler.onUploadStage(sessionId, TransferStage.FINALIZING)
-            val destination = moveToUniqueDestination(tmp, dir, safeName) ?: error("Could not finalize uploaded file")
-            finalFile = destination
-            if (isCancelled()) { deleteFileQuietly(destination); return }
-
             val activeDigest = if (isChecksumSkipped()) null else digest
             val verified = if (activeDigest == null) true else {
                 val expected = metadata.sha256.orEmpty().lowercase()
@@ -282,33 +300,51 @@ class LocalSendHttpServer(
                 constantTimeEquals(actual, expected)
             }
 
-            if (isCancelled()) { deleteFileQuietly(destination); return }
-            handler.onUploadComplete(sessionId, fileId, destination.absolutePath, verified)
-            uploadCommitted = verified
-            if (verified) respondJson(out, 200, "{}") else respondJson(out, 422, """{"message":"Checksum verification failed"}""")
+            if (isCancelled()) {
+                deleteFileQuietly(tmp)
+                return
+            }
+            if (!verified) {
+                deleteFileQuietly(tmp)
+                handler.onUploadFailed(sessionId, fileId, "checksum_mismatch", tmp?.takeIf(File::exists)?.absolutePath)
+                return respondJson(out, 422, """{"message":"Checksum verification failed"}""")
+            }
+
+            val destination = shared?.commit()
+                ?: moveToUniqueDestination(checkNotNull(tmp), checkNotNull(dir), safeName)
+                ?: error("Could not finalize uploaded file")
+            finalFile = destination
+            if (isCancelled()) {
+                if (shared == null) deleteFileQuietly(destination)
+                return
+            }
+            handler.onUploadComplete(sessionId, fileId, destination.absolutePath)
+            uploadCommitted = true
+            respondJson(out, 200, "{}")
         } catch (e: Exception) {
             if (isCancelled()) {
                 deleteFileQuietly(tmp)
-                deleteFileQuietly(finalFile)
+                if (shared == null) deleteFileQuietly(finalFile)
             } else if (uploadCommitted) {
                 Log.w(TAG, "upload response failed after commit for $fileId", e)
             } else {
                 Log.e(TAG, "upload failed for $fileId", e); FirebaseDiagnostics.recordException(e)
-                if (received in 1 until total) {
-                    val savedPath = moveToUniqueDestination(tmp, dir, safeName)?.absolutePath ?: tmp.absolutePath
+                if (received in 1 until total && inputInterrupted) {
+                    val savedPath = tmp?.let { moveToUniqueDestination(it, checkNotNull(dir), safeName) ?: it }?.absolutePath
                     handler.onUploadIncomplete(sessionId, fileId, received, total, savedPath)
                 } else {
                     val recoverable = listOfNotNull(
-                        tmp.takeIf { it.exists() && it.length() > 0L },
-                        finalFile?.takeIf { it.exists() && it.length() > 0L },
+                        tmp?.takeIf { it.exists() && it.length() > 0L },
+                        finalFile?.takeIf { shared == null && it.exists() && it.length() > 0L },
                     ).firstOrNull()
-                    if (recoverable != tmp) deleteFileQuietly(tmp)
-                    if (recoverable == null) deleteFileQuietly(finalFile)
+                    if (recoverable == null || recoverable != tmp) deleteFileQuietly(tmp)
+                    if (recoverable == null && shared == null) deleteFileQuietly(finalFile)
                     handler.onUploadFailed(sessionId, fileId, e.message ?: "Upload could not be saved", recoverable?.absolutePath)
                 }
             }
             if (!isCancelled()) runCatching { respondJson(out, 500, """{"message":"Upload failed"}""") }
         } finally {
+            if (!uploadCommitted) shared?.discard()
             activeUploads[sessionId]?.let { uploads ->
                 uploads.remove(client)
                 if (uploads.isEmpty()) {

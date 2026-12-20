@@ -3,6 +3,7 @@
 package com.crazylabs.localsendplus.ui.files
 
 import android.os.Environment
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -36,8 +37,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.tv.material3.Surface
@@ -48,15 +47,18 @@ import com.crazylabs.localsendplus.core.FirebaseEvents
 import com.crazylabs.localsendplus.core.LocalSendCore
 import com.crazylabs.localsendplus.data.files.FileTrash
 import com.crazylabs.localsendplus.data.files.TrashedFile
+import com.crazylabs.localsendplus.ui.components.AnimatedPopupDialog
 import com.crazylabs.localsendplus.ui.components.LocalControlsFocusable
 import com.crazylabs.localsendplus.ui.components.LiveDot
 import com.crazylabs.localsendplus.ui.components.RequestInitialFocus
 import com.crazylabs.localsendplus.ui.components.ScreenScaffold
 import com.crazylabs.localsendplus.ui.components.blockFocusWhen
+import com.crazylabs.localsendplus.ui.components.popupDuration
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -71,11 +73,12 @@ fun FileManagerScreen(
     onFilesChanged: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val simpleUi = AppTheme.simpleUi
     val scope = rememberCoroutineScope()
     val colors = AppTheme.colors
     LaunchedEffect(Unit) { FirebaseEvents.track("file_manager_opened", "received_folder" to startInReceived) }
 
-    val saveDir = remember { LocalSendCore.settings.saveDirectory }
+    var saveDir by remember { mutableStateOf(LocalSendCore.settings.saveDirectory) }
     var hasBasic by remember { mutableStateOf(StorageAccess.hasBasicAccess(context)) }
     var hasFull by remember { mutableStateOf(StorageAccess.hasFullAccess(context)) }
     var permanentlyDenied by remember { mutableStateOf(false) }
@@ -108,6 +111,8 @@ fun FileManagerScreen(
     var clipboard by remember { mutableStateOf<List<File>>(emptyList()) }
     var clipboardMove by remember { mutableStateOf(false) }
     var storageOperationLabel by remember { mutableStateOf<Int?>(null) }
+    var progressLabel by remember { mutableStateOf<Int?>(null) }
+    var showStorageProgress by remember { mutableStateOf(false) }
     val pasteInProgress = storageOperationLabel == R.string.pasting_files
     var showCleanupConfirm by remember { mutableStateOf(false) }
     var showEmptyBinConfirm by remember { mutableStateOf(false) }
@@ -137,7 +142,8 @@ fun FileManagerScreen(
 
     fun refreshAccess() {
         scope.launch {
-            val access = withContext(Dispatchers.IO) { saveDir.mkdirs(); Triple(StorageAccess.hasBasicAccess(context), StorageAccess.hasFullAccess(context), discoverUsbLocations(context)) }
+            saveDir = withContext(Dispatchers.IO) { LocalSendCore.settings.prepareSaveDirectory() }
+            val access = withContext(Dispatchers.IO) { Triple(StorageAccess.hasBasicAccess(context), StorageAccess.hasFullAccess(context), discoverUsbLocations(context)) }
             hasBasic = access.first; hasFull = access.second; usbLocations = access.third; dashboardRefreshVersion++
         }
     }
@@ -186,7 +192,7 @@ fun FileManagerScreen(
     val searchFieldFocus = remember { FocusRequester() }
     val contentFocus = remember { FocusRequester() }
     var returnFromOverlay by remember { mutableStateOf(false) }
-    val controlsAllowed = !anyDialog && previewFile == null && !showSftp && storageOperationLabel == null
+    val controlsAllowed = !anyDialog && previewFile == null && !showSftp && storageOperationLabel == null && !showStorageProgress
     LaunchedEffect(controlsAllowed, returnFromOverlay) {
         if (controlsAllowed && returnFromOverlay) {
             withFrameNanos { }
@@ -201,19 +207,19 @@ fun FileManagerScreen(
     }
     if (showSearchBar) RequestInitialFocus(searchFieldFocus)
 
-    LaunchedEffect(startInReceived) { if (startInReceived) { val ok = withContext(Dispatchers.IO) { saveDir.mkdirs(); saveDir.isDirectory }; state.open(saveDir, verifiedDirectory = ok); state.refresh(); viewMode = FileManagerView.BROWSER; filter = FileFilter.ALL; sortMode = FileSortMode.NEWEST } }
+    LaunchedEffect(startInReceived) { if (startInReceived) { val ok = withContext(Dispatchers.IO) { LocalSendCore.settings.prepareSaveDirectory() == saveDir }; state.open(saveDir, verifiedDirectory = ok); state.refresh(); viewMode = FileManagerView.BROWSER; filter = FileFilter.ALL; sortMode = FileSortMode.NEWEST } }
 
     fun exitSelection() { selectMode = false; selected = emptySet() }
     fun openOverview() { exitSelection(); query = ""; showSearchBar = false; filter = FileFilter.ALL; enteredDirectlyInReceived = false; viewMode = FileManagerView.HUB; dashboardRefreshVersion++ }
     fun openRecycleBin() { exitSelection(); viewMode = FileManagerView.RECYCLE_BIN; dashboardRefreshVersion++ }
-    fun openReceivedFolder() { scope.launch { val ok = withContext(Dispatchers.IO) { saveDir.mkdirs(); saveDir.isDirectory }; exitSelection(); filter = FileFilter.ALL; query = ""; showSearchBar = false; sortMode = FileSortMode.NEWEST; state.open(saveDir, verifiedDirectory = ok); state.refresh(); viewMode = FileManagerView.BROWSER } }
+    fun openReceivedFolder() { scope.launch { val ok = withContext(Dispatchers.IO) { LocalSendCore.settings.prepareSaveDirectory() == saveDir }; exitSelection(); filter = FileFilter.ALL; query = ""; showSearchBar = false; sortMode = FileSortMode.NEWEST; state.open(saveDir, verifiedDirectory = ok); state.refresh(); viewMode = FileManagerView.BROWSER } }
     fun openCategory(f: FileFilter) { exitSelection(); query = ""; showSearchBar = false; filter = f; sortMode = FileSortMode.NEWEST; state.returnToCurrentRoot(); viewMode = FileManagerView.BROWSER }
     fun openFolderRoot(target: File?) { exitSelection(); filter = FileFilter.ALL; query = ""; showSearchBar = false; sortMode = FileSortMode.NAME; if (target == null) state.reset() else state.openLocation(target); viewMode = FileManagerView.BROWSER }
     LaunchedEffect(openReceivedSignal) {
         if (openReceivedSignal > 0) {
             previewFile = null; infoFile = null; showSftp = false; showCleanupConfirm = false; showEmptyBinConfirm = false; message = null; showPermissionPrompt = false; pendingTrashDelete = null; pendingDeleteFiles = emptyList()
             query = ""; showSearchBar = false; filter = FileFilter.ALL; searchFromRoot = false; sortMode = FileSortMode.NEWEST; exitSelection()
-            val ok = withContext(Dispatchers.IO) { saveDir.mkdirs(); saveDir.isDirectory }; state.open(saveDir, verifiedDirectory = ok); state.refresh(); viewMode = FileManagerView.BROWSER; onReceivedSignalHandled()
+            val ok = withContext(Dispatchers.IO) { LocalSendCore.settings.prepareSaveDirectory() == saveDir }; state.open(saveDir, verifiedDirectory = ok); state.refresh(); viewMode = FileManagerView.BROWSER; onReceivedSignalHandled()
         }
     }
 
@@ -244,6 +250,13 @@ fun FileManagerScreen(
         if (storageOperationLabel != null) return
         storageOperationLabel = label
         scope.launch {
+            var shownAt: Long? = null
+            val showProgress = launch {
+                delay(250)
+                shownAt = SystemClock.elapsedRealtime()
+                progressLabel = label
+                showStorageProgress = true
+            }
             try {
                 val result = withContext(Dispatchers.IO) { operation() }
                 onComplete(result)
@@ -261,9 +274,15 @@ fun FileManagerScreen(
                 } catch (_: Exception) {
                     // The version change below retries the dashboard refresh independently.
                 } finally {
+                    showProgress.cancel()
                     state.refresh()
                     dashboardRefreshVersion++
                     onFilesChanged()
+                    shownAt?.let { start ->
+                        delay((500L - (SystemClock.elapsedRealtime() - start)).coerceAtLeast(0L))
+                        showStorageProgress = false
+                        delay(popupDuration(simpleUi).toLong())
+                    }
                     storageOperationLabel = null
                 }
             }
@@ -291,7 +310,7 @@ fun FileManagerScreen(
                 else -> context.getString(R.string.file_remove_partial, removed.size, files.size)
             }
             val sharedStorage = Environment.getExternalStorageDirectory()
-            if (!hasFull && remaining.any { FileTrash.contains(sharedStorage, it) }) {
+            if (!hasFull && remaining.any { FileTrash.contains(sharedStorage, it) && !FileTrash.contains(saveDir, it) }) {
                 showPermissionPrompt = true
             }
             FirebaseEvents.track("file_operation_completed", "operation" to if (permanent) "delete_forever" else "trash", "success" to remaining.isEmpty(), "file_count" to files.size)
@@ -434,10 +453,11 @@ fun FileManagerScreen(
             onOpenPreviewSibling = { sibling -> markFileUsed(sibling); previewFile = sibling },
             onRequestDeletePreview = { f -> pendingDeleteFiles = listOf(f) },
         )
-        storageOperationLabel?.let { label ->
-            Dialog(
+        progressLabel?.let { label ->
+            AnimatedPopupDialog(
+                visible = showStorageProgress,
                 onDismissRequest = {},
-                properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+                dismissOnBackPress = false,
             ) {
                 Surface(shape = RoundedCornerShape(16.dp), colors = SurfaceDefaults.colors(containerColor = colors.card)) {
                     Row(

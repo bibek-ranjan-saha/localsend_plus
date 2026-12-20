@@ -60,6 +60,7 @@ fun FileBrowser(
     sortMode: FileSortMode = FileSortMode.NAME,
     showBreadcrumbs: Boolean = true,
     showFolderInSubtitle: Boolean = false,
+    additionalRoots: List<File> = emptyList(),
     externalEntries: List<BrowserEntry>? = null,
     externalLoading: Boolean = false,
     onLongPressFile: ((File) -> Unit)? = null,
@@ -82,7 +83,7 @@ fun FileBrowser(
     var initialFocusGranted by remember(dir, filter) { mutableStateOf(false) }
 
     val searchRoot = state.currentRoot
-    LaunchedEffect(dir, searchRoot, searchFromRoot, version, query, filter, sortMode, externalEntries, externalLoading) {
+    LaunchedEffect(dir, searchRoot, searchFromRoot, version, query, filter, sortMode, additionalRoots, externalEntries, externalLoading) {
         val term = query.trim()
         if (externalEntries != null) {
             searching = externalLoading
@@ -103,7 +104,11 @@ fun FileBrowser(
         accessRestricted = false
         if (term.isNotEmpty()) delay(250)
         val result = withContext(Dispatchers.IO) {
-            findEntries(dir, searchRoot, searchFromRoot, state::isExplicitLocationOrChild, term, filter, sortMode, trashDirectory)
+            val primary = findEntries(dir, searchRoot, searchFromRoot, state::isExplicitLocationOrChild, term, filter, sortMode, trashDirectory)
+            val olderFiles = additionalRoots.flatMap { folder ->
+                findEntries(folder, folder, false, { false }, term, filter, sortMode, trashDirectory).entries
+            }
+            primary.copy(entries = sortBrowserEntries((primary.entries + olderFiles).distinctBy { it.file }, sortMode))
         }
         entries = result.entries
         loadedVersion = version

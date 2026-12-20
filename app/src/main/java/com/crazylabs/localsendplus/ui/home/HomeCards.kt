@@ -59,7 +59,6 @@ internal fun TopRow(
     onReject: () -> Unit,
     onCancelTransfer: (TransferSession) -> Unit,
     onSkipChecksum: (TransferSession) -> Unit,
-    onSkipPublish: (TransferSession) -> Unit,
 ) {
     val simpleUi = AppTheme.simpleUi
     AnimatedContent(
@@ -102,9 +101,6 @@ internal fun TopRow(
                     compact = compact,
                     onClick = { onCancelTransfer(session) },
                 )
-                if (session.stage == TransferStage.PUBLISHING && session.direction == TransferDirection.RECEIVING) {
-                    TvButton(stringResource(R.string.skip_playable_copy_action), compact = true, onClick = { onSkipPublish(session) })
-                }
                 if (session.hasPendingChecksum) {
                     TvButton(stringResource(R.string.skip_checksum_action), compact = true, onClick = { onSkipChecksum(session) })
                 }

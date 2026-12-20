@@ -47,7 +47,6 @@ fun SettingsScreen(onBack: () -> Unit) {
 
     var deviceName by remember { mutableStateOf(prefs.getString("device_name", Build.MODEL) ?: Build.MODEL) }
     var skipChecksum by remember { mutableStateOf(prefs.getBoolean("skip_checksum_verification", false)) }
-    var publishSharedCopy by remember { mutableStateOf(prefs.getBoolean("publish_shared_copy", true)) }
     var autoAccept by remember { mutableStateOf(prefs.getBoolean("auto_accept", false)) }
     var startOnBoot by remember { mutableStateOf(prefs.getBoolean("start_on_boot", false)) }
     var notifyIncoming by remember { mutableStateOf(prefs.getBoolean("notify_incoming", true)) }
@@ -85,7 +84,6 @@ fun SettingsScreen(onBack: () -> Unit) {
         prefs.edit()
             .putString("device_name", deviceName)
             .putBoolean("skip_checksum_verification", skipChecksum)
-            .putBoolean("publish_shared_copy", publishSharedCopy)
             .putBoolean("auto_accept", autoAccept)
             .putBoolean("start_on_boot", startOnBoot)
             .putBoolean("notify_incoming", notifyIncoming)
@@ -125,7 +123,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                     finderFocus = finderFocus,
                     deviceName = deviceName,
                     skipChecksum = skipChecksum,
-                    publishSharedCopy = publishSharedCopy,
                     autoAccept = autoAccept,
                     startOnBoot = startOnBoot,
                     notifyIncoming = notifyIncoming,
@@ -136,10 +133,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                     onSkipChecksumChange = {
                         skipChecksum = it
                         com.crazylabs.localsendplus.core.LocalSendCore.settings.skipChecksumVerification = it
-                    },
-                    onPublishSharedCopyChange = {
-                        publishSharedCopy = it
-                        com.crazylabs.localsendplus.core.LocalSendCore.settings.publishSharedCopy = it
                     },
                     onAutoAcceptChange = { autoAccept = it; savePrefs() },
                     onStartOnBootChange = { startOnBoot = it; savePrefs() },

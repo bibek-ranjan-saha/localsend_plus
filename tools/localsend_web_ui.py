@@ -76,7 +76,7 @@ pre{margin:0;background:#0b0e14;border:1px solid var(--line);border-radius:8px;p
 const TOKEN="__TOKEN__",g=id=>document.getElementById(id);let creating=false;
 async function api(p,b={}){const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":TOKEN},body:JSON.stringify(b)});return r.json()}
 function params(){return{host:g("host").value.trim(),port:parseInt(g("port").value||"53317",10),alias:g("alias").value.trim(),file:g("file").value.trim(),mode:g("mode").value,chunk_kb:parseInt(g("chunk_kb").value||"64",10),throttle:parseInt(g("throttle").value||"0",10)}}
-async function adbForward(){const r=await api("/api/adb",params());if(r.host)g("host").value=r.host;refresh()}
+async function adbForward(){const r=await api("/api/adb",params());if(r.host){g("host").value=r.host;g("port").value=r.port}refresh()}
 async function checkReceiver(){await api("/api/check",params());refresh()}
 async function createSample(){creating=true;g("sampleBtn").disabled=true;try{const size_mb=parseInt(g("sample_mb").value||"16",10);const r=await api("/api/sample",{size_mb});if(r.file){g("file").value=r.file;g("fileInfo").textContent=r.info||r.file}}finally{creating=false;refresh()}}
 async function pickFile(){const r=await api("/api/pick",{});if(r.file){g("file").value=r.file;g("fileInfo").textContent=r.info||r.file}refresh()}
@@ -153,11 +153,11 @@ def run_web_ui(args: Any, sender_mod: Any) -> int:
 
             if self.path == "/api/adb":
                 try:
-                    adb = sender_mod.setup_adb_forward(port)
-                    add_log(f"adb forward tcp:{port} ready via {adb}")
+                    forward = sender_mod.setup_adb_forward(port, args.serial)
+                    add_log(f"adb forward: 127.0.0.1:{forward.local_port} → {forward.serial}:{sender_mod.DEFAULT_PORT}")
                     with lock:
                         state["status"] = "Emulator forwarded."
-                    return self._send_json({"host": "127.0.0.1"})
+                    return self._send_json({"host": "127.0.0.1", "port": forward.local_port})
                 except Exception as exc:
                     add_log(f"ERROR: {exc}")
                     with lock:

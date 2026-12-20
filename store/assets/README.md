@@ -17,8 +17,7 @@ All Play Store artwork for LocalSend Plus, generated from real app captures.
 Play accepts PNG or JPEG for screenshots and the banner. Each file must be under
 8 MB. The generated files are tuned to stay well below that.
 
-`tv-banner-320x180-preview.png` is only a preview of the in-app launcher tile
-(`res/drawable/tv_banner.xml`). Play's listing form asks for **1280×720**, so
+`tv-banner-320x180-preview.png` shows how the store banner reads at a smaller size. Play's listing form asks for **1280×720**, so
 upload `tv-banner-1280x720.png`, not the preview.
 
 ## Screenshot order and message

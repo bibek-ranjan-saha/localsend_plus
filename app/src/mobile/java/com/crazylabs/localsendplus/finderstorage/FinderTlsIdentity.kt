@@ -5,10 +5,10 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.math.BigInteger
+import java.net.Inet4Address
 import java.security.KeyPair
 import java.security.KeyPairGenerator
 import java.security.KeyStore
-import java.security.MessageDigest
 import java.security.PrivateKey
 import java.security.SecureRandom
 import java.security.Signature
@@ -25,18 +25,19 @@ import javax.net.ssl.SSLServerSocketFactory
 
 /**
  * Generates and persists a per-install self-signed EC P-256 X.509 certificate in PKCS12 format
- * for TLS transport between the mobile device and macOS Unified Finder Storage.
+ * for HTTPS WebDAV between the mobile device and macOS Finder.
  */
 class FinderTlsIdentity private constructor(
     val serverSocketFactory: SSLServerSocketFactory,
-    val certSha256: String,
+    val certificate: X509Certificate,
 ) {
     companion object {
-        private const val KEYSTORE_NAME = "finder_storage_tls.p12"
+        private const val KEYSTORE_NAME = "finder_webdav_tls.p12"
         private const val ALIAS = "finder"
         private val STORE_PASS = "localsend-finder-tls".toCharArray()
 
-        fun loadOrCreate(context: Context): FinderTlsIdentity {
+        @Synchronized
+        fun loadOrCreate(context: Context, address: Inet4Address): FinderTlsIdentity {
             val file = File(context.filesDir, KEYSTORE_NAME)
             val keyStore = KeyStore.getInstance("PKCS12")
 
@@ -45,7 +46,10 @@ class FinderTlsIdentity private constructor(
                     file.inputStream().use { keyStore.load(it, STORE_PASS) }
                     val cert = keyStore.getCertificate(ALIAS) as? X509Certificate
                     val key = keyStore.getKey(ALIAS, STORE_PASS) as? PrivateKey
-                    if (cert != null && key != null && cert.notAfter.after(Date())) {
+                    if (cert != null && key != null &&
+                        cert.notAfter.after(Date(System.currentTimeMillis() + 86_400_000L)) &&
+                        cert.subjectAlternativeNames?.any { it == listOf(7, address.hostAddress) } == true
+                    ) {
                         return buildIdentity(keyStore, cert)
                     }
                 }
@@ -54,7 +58,7 @@ class FinderTlsIdentity private constructor(
             val kpGen = KeyPairGenerator.getInstance("EC")
             kpGen.initialize(ECGenParameterSpec("secp256r1"), SecureRandom())
             val keyPair = kpGen.generateKeyPair()
-            val cert = generateSelfSignedCertificate(keyPair)
+            val cert = generateSelfSignedCertificate(keyPair, address)
 
             keyStore.load(null, null)
             keyStore.setKeyEntry(ALIAS, keyPair.private, STORE_PASS, arrayOf(cert))
@@ -68,23 +72,20 @@ class FinderTlsIdentity private constructor(
             val ssl = SSLContext.getInstance("TLS")
             ssl.init(kmf.keyManagers, null, SecureRandom())
 
-            val sha256 = MessageDigest.getInstance("SHA-256")
-                .digest(cert.encoded)
-                .joinToString("") { "%02x".format(it) }
-            return FinderTlsIdentity(ssl.serverSocketFactory, sha256)
+            return FinderTlsIdentity(ssl.serverSocketFactory, cert)
         }
 
-        internal fun generateSelfSignedCertificate(keyPair: KeyPair): X509Certificate {
+        internal fun generateSelfSignedCertificate(keyPair: KeyPair, address: Inet4Address): X509Certificate {
             val now = System.currentTimeMillis()
             val notBefore = Date(now - 60_000L)
-            val notAfter = Date(now + 3650L * 24L * 3600L * 1000L)
+            val notAfter = Date(now + 365L * 24L * 3600L * 1000L)
             val serial = BigInteger(64, SecureRandom()).abs().max(BigInteger.ONE)
 
             val cn = derSequence(
                 derSet(
                     derSequence(
                         derOid(intArrayOf(2, 5, 4, 3)), // CN
-                        derUtf8String("LocalSendPlus Finder"),
+                        derUtf8String(address.hostAddress ?: error("Missing WebDAV address")),
                     )
                 )
             )
@@ -102,6 +103,14 @@ class FinderTlsIdentity private constructor(
                 validity,
                 cn, // subject
                 keyPair.public.encoded, // SubjectPublicKeyInfo already DER encoded
+                derExplicitTag(3, derSequence(
+                    // The TLS endpoint is opened by its IPv4 address, which must match the SAN.
+                    derSequence(derOid(intArrayOf(2, 5, 29, 17)),
+                        derTag(0x04, derSequence(derTag(0x87, address.address)))),
+                    // Extended Key Usage: TLS server authentication.
+                    derSequence(derOid(intArrayOf(2, 5, 29, 37)),
+                        derTag(0x04, derSequence(derOid(intArrayOf(1, 3, 6, 1, 5, 5, 7, 3, 1))))),
+                )),
             )
 
             val signature = Signature.getInstance("SHA256withECDSA").apply {

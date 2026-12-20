@@ -46,7 +46,7 @@ fun TvProgressBar(
     val colors = AppTheme.colors
     val simpleUi = AppTheme.simpleUi
     val verifying = stage == TransferStage.VERIFYING
-    val postTransfer = verifying || stage == TransferStage.PUBLISHING
+    val postTransfer = verifying
     val target = progress.coerceIn(0f, 1f)
 
     val animated by key(stage) {

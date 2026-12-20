@@ -45,13 +45,13 @@ object LocalSendCore {
         private set
     lateinit var client: LocalSendClient
         private set
-    lateinit var receive: ReceiveManager
+    internal lateinit var receive: ReceiveManager
         private set
     lateinit var send: SendManager
         private set
     lateinit var discovery: DiscoveryManager
         private set
-    lateinit var server: LocalSendHttpServer
+    internal lateinit var server: LocalSendHttpServer
         private set
     /** Mobile-only Mac Finder Storage; a no-op controller in the TV flavor. */
     lateinit var finderStorage: FinderStorageController
@@ -72,7 +72,7 @@ object LocalSendCore {
         send = SendManager(settings, client)
         server = LocalSendHttpServer(moshi, receive)
         receive.attachServer(server)
-        finderStorage = createFinderStorageController(app, settings, moshi)
+        finderStorage = createFinderStorageController(app, settings)
     }
 
     /** Begin listening for incoming transfers and announcing our presence off the main thread. */
@@ -85,6 +85,11 @@ object LocalSendCore {
         }
     }
 
+    fun startFinderStorage() {
+        if (!initialized.get()) return
+        networkScope.launch { finderStorage.start() }
+    }
+
     /** Mobile-only toggle for Mac Finder wireless storage server (no-op on TV). */
     fun setFinderStorageEnabled(enabled: Boolean) {
         if (!initialized.get()) return
@@ -94,11 +99,11 @@ object LocalSendCore {
         }
     }
 
-    /** Stop all networking off the main thread, serialized after any prior start. */
-    fun stop() {
+    /** Stop receiving transfers. Finder sharing only stops on explicit app exit or its own toggle. */
+    fun stop(stopFinderStorage: Boolean = false) {
         if (!initialized.get()) return
         networkScope.launch {
-            finderStorage.stop()
+            if (stopFinderStorage) finderStorage.stop()
             server.stop()
             discovery.stop()
         }

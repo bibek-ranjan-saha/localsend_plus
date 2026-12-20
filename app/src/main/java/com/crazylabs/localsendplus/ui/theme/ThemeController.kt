@@ -25,7 +25,7 @@ enum class FocusStyle(val key: String) {
     NORMAL("normal");
 
     companion object {
-        fun fromKey(key: String?): FocusStyle = entries.firstOrNull { it.key == key } ?: RING
+        fun fromKey(key: String?): FocusStyle = entries.firstOrNull { it.key == key } ?: NORMAL
     }
 }
 
@@ -41,7 +41,7 @@ data class ThemeConfig(
      * otherwise spend every frame animating decorations nobody is watching.
      */
     val simpleUi: Boolean = false,
-    val focusStyle: FocusStyle = FocusStyle.RING,
+    val focusStyle: FocusStyle = FocusStyle.NORMAL,
     /**
      * Enables the Prime-Video-style shared focus ring that morphs across
      * controls. Disabled by default.

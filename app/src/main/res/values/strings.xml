@@ -51,7 +51,6 @@
     <string name="transfer_stage_saving">Saving file\u2026</string>
     <string name="transfer_stage_verifying">Verifying checksum\u2026</string>
     <string name="transfer_verifying_hint">Checking the file against its SHA-256 checksum\u2026</string>
-    <string name="transfer_stage_publishing">Saving a playable copy\u2026</string>
     <string name="transfer_stage_waiting">Waiting for the receiver to finish saving and verifying\u2026</string>
     <string name="transfer_file_received">File received · %1$d%%</string>
     <string name="transfer_speed_eta">%1$s/s · ETA %2$s</string>
@@ -77,7 +76,6 @@
     <string name="notif_failed_title">File transfer problem</string>
     <string name="notif_checksum_failed_text">Checksum verification failed for %1$s. The invalid file was removed where possible.</string>
     <string name="notif_save_failed_text">Could not save %1$s. Check the available storage and destination permissions.</string>
-    <string name="notif_shared_copy_failed_text">Could not create a shared playable copy of %1$s. The received file remains in the app.</string>
     <string name="action_recycle_bin">Recycle bin</string>
     <string name="recycle_bin_title">Recycle bin</string>
     <string name="recycle_bin_description">Items deleted here stay recoverable until restored or permanently deleted.</string>
@@ -176,7 +174,6 @@
     <string name="files_done_label">%1$d / %2$d files</string>
     <string name="cancel_transfer">Cancel</string>
     <string name="skip_checksum_action">Skip checksum</string>
-    <string name="skip_playable_copy_action">Skip copy</string>
     <string name="transfer_checksum_checking">Verifying SHA-256 checksum during transfer</string>
     <string name="transfer_checksum_skipped">Checksum verification skipped</string>
     <string name="done">Done</string>
@@ -336,8 +333,6 @@
     <string name="settings_port_desc">Default: 53317</string>
     <string name="settings_skip_checksum">Skip checksum verification</string>
     <string name="settings_skip_checksum_desc">Faster transfers on trusted local networks. Disable to verify file integrity with SHA-256 on each receive.</string>
-    <string name="settings_playable_copy">Save a playable copy</string>
-    <string name="settings_playable_copy_desc">Copy received media into shared Movies, Music and Pictures so other apps can open it. Turn off to skip the extra copy and save time and storage; LocalSend can still play it.</string>
     <string name="settings_auto_accept">Auto-accept transfers</string>
     <string name="settings_auto_accept_desc">Automatically accept all incoming files without confirmation</string>
     <string name="settings_auto_accept_warning">Only enable if you trust everyone on this network</string>
@@ -411,7 +406,7 @@
     <string name="feedback_later">Not now</string>
     <string name="transfer_feedback_title">Transfer complete</string>
     <string name="transfer_feedback_message">Your files were transferred successfully. Would you like to help others find LocalSend Plus or share feedback?</string>
-    <string name="about_privacy_body">LocalSend Plus is free and open source, with no ads or accounts. Firebase Analytics records limited app-use events such as screens opened and send/receive actions. Firebase Crashlytics and Performance Monitoring collect crash and performance diagnostics. These services do not receive file names, file contents or peer names; Performance Monitoring processes IP addresses only to derive country-level metrics.\n\nLocalSend files you send or receive travel directly between your devices over your local network. They are never uploaded to a cloud service. The optional SFTP browser connects only to the server you enter, and its password is stored encrypted on this device.\n\nThe app stores your preferences and received files locally. Permissions are used to browse and transfer files and connect to nearby devices.\n\nSee the full Privacy Policy for details about Firebase data processing and how to contact us with privacy requests.</string>
+    <string name="about_privacy_body">LocalSend files travel directly between your devices over the local network. The SFTP browser connects to the server you choose and stores saved passwords encrypted on this device.\n\nOn phones and tablets, optional Mac Finder access lets an authenticated Mac browse and copy readable files over HTTPS. You can turn this share off in Settings.\n\nFirebase Analytics records app-use events. Crashlytics and Performance Monitoring send technical diagnostics to Google to help improve reliability. Error reports may include details such as a file path or network endpoint.\n\nSee the full Privacy Policy for data retention and privacy requests. Contact bibeksahabiki@gmail.com.</string>
     <string name="about_licenses_body">LocalSend Plus is free software for personal and non-commercial use, provided as is and without warranty.\n\nIt is built with open-source software, including: AndroidX and Jetpack Compose (Apache License 2.0), Kotlin and Kotlin Coroutines (Apache License 2.0), Moshi (Apache License 2.0), OkHttp (Apache License 2.0), and androidx.tv material components (Apache License 2.0).\n\nThe LocalSend protocol is an open protocol created by the LocalSend project. This app is an independent client and is not affiliated with or endorsed by that project.\n\nA copy of the Apache License 2.0 is available at apache.org/licenses/LICENSE-2.0.</string>
     <string name="about_faq_body">Why can\u2019t the other device see my TV?\nMake sure both devices are on the same Wi-Fi network and that receiving is on. Some routers isolate devices from each other (AP isolation) — try turning that off.\n\nDo I need an internet connection?\nNo. Everything works over your local network, even with the internet down.\n\nWhere do received files go?\nTo the folder set in Settings. You can change it any time.\n\nIs it really free?\nYes — free, open source, no ads, no accounts.\n\nWhy does the app ask for storage access?\nAndroid TV needs it to read the files you pick and to save the files you receive.\n\nHow do I turn receiving on or off?\nFrom the Home screen, or by asking the TV assistant on supported devices.</string>
     <string name="about_faq_body_device">Why can\u2019t the other device see my device?\nMake sure both devices are on the same Wi-Fi network and that receiving is on. Some routers isolate devices from each other (AP isolation) — try turning that off.\n\nDo I need an internet connection?\nNo. Everything works over your local network, even with the internet down.\n\nWhere do received files go?\nTo the folder set in Settings. You can change it any time.\n\nIs it really free?\nYes — free, open source, no ads, no accounts.\n\nWhy does the app ask for storage access?\nAndroid needs it to read the files you pick and to save the files you receive.\n\nHow do I turn receiving on or off?\nFrom the Home screen, or by asking your device\u2019s assistant on supported devices.</string>

@@ -54,7 +54,7 @@ internal fun BottomNavBar(
     settingsFocus: FocusRequester?,
 ) {
     val colors = AppTheme.colors
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth().background(colors.surface)) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val showLabel = maxWidth >= 310.dp
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(colors.divider))

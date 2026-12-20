@@ -1,9 +1,12 @@
 package com.crazylabs.localsendplus.data
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.SharedPreferences
 import android.os.Build
 import android.os.Environment
+import com.crazylabs.localsendplus.data.files.SharedDownload
 import com.crazylabs.localsendplus.data.model.DeviceInfo
 import java.io.File
 import java.util.UUID
@@ -19,14 +22,6 @@ class SettingsStore(private val appContext: Context) {
 
     private val prefs: SharedPreferences =
         appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-
-    /**
-     * The save location is consulted from several screens and from the HTTP
-     * receive server. Resolve it once (and create it on an IO thread at app
-     * start) instead of asking the storage manager every time a screen opens.
-     */
-    @Volatile
-    private var cachedSaveDirectory: File? = null
 
     // ── Identity ──────────────────────────────────────────────────────────────
 
@@ -81,60 +76,50 @@ class SettingsStore(private val appContext: Context) {
 
     // ── Files ─────────────────────────────────────────────────────────────────
 
-    /**
-     * Where received files land.
-     *
-     * Prefer shared Downloads when Android grants all-files access so received
-     * media is visible to other apps. Fall back to the app folder otherwise.
-     */
+    @Suppress("DEPRECATION")
+    val publicReceiveDirectory: File
+        get() = File(Environment.getExternalStorageDirectory(), SharedDownload.relativePath)
+
+    val legacyReceiveDirectory: File
+        get() = appContext.getExternalFilesDir("LocalSend") ?: File(appContext.filesDir, "LocalSend")
+
+    val receivesThroughMediaStore: Boolean
+        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && savePathOverride.isNullOrBlank()
+
+    internal fun createSharedDownload(displayName: String, mimeType: String): SharedDownload? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && receivesThroughMediaStore) {
+            SharedDownload.create(appContext, displayName, mimeType)
+        } else null
+
     val saveDirectory: File
-        get() = cachedSaveDirectory ?: synchronized(this) {
-            cachedSaveDirectory ?: resolveSaveDirectory().also { cachedSaveDirectory = it }
+        get() {
+            val custom = savePathOverride
+            if (!custom.isNullOrBlank()) return File(custom)
+            val canWriteShared = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ||
+                appContext.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+            return if (canWriteShared) publicReceiveDirectory else legacyReceiveDirectory
         }
 
-    /** Resolve and create the receive folder. Call from a background scope. */
-    fun prepareSaveDirectory(): File = saveDirectory.apply { mkdirs() }
-
-    private fun resolveSaveDirectory(): File {
-        val custom = prefs.getString(KEY_SAVE_PATH, null)
-        if (!custom.isNullOrBlank()) return File(custom)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()) {
-            @Suppress("DEPRECATION")
-            return File(
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                "LocalSend",
-            )
-        }
-        val external = appContext.getExternalFilesDir("LocalSend")
-        return external ?: File(appContext.filesDir, "LocalSend")
-    }
+    /** MediaStore creates the shared folder with its first insertion. */
+    fun prepareSaveDirectory(): File = saveDirectory.apply { if (!receivesThroughMediaStore) mkdirs() }
 
     var savePathOverride: String?
         get() = prefs.getString(KEY_SAVE_PATH, null)
-        set(value) {
-            prefs.edit().putString(KEY_SAVE_PATH, value).apply()
-            cachedSaveDirectory = null
-        }
+        set(value) = prefs.edit().putString(KEY_SAVE_PATH, value).apply()
+
+    fun receiveDirectories(primary: File = saveDirectory): List<File> =
+        listOf(primary, legacyReceiveDirectory).distinct()
 
     /** Skip SHA-256 checksum verification on receive for faster transfers on trusted LANs. */
     var skipChecksumVerification: Boolean
         get() = prefs.getBoolean(KEY_SKIP_CHECKSUM, false)
         set(value) = prefs.edit().putBoolean(KEY_SKIP_CHECKSUM, value).apply()
 
-    /**
-     * Copy received media from the app's private folder into shared
-     * Movies/Music/Pictures/Downloads so other apps can open it. Turning this
-     * off skips the extra full-file copy, saving time and storage.
-     */
-    var publishSharedCopy: Boolean
-        get() = prefs.getBoolean(KEY_PUBLISH_SHARED_COPY, true)
-        set(value) = prefs.edit().putBoolean(KEY_PUBLISH_SHARED_COPY, value).apply()
-
     var firstLaunchDone: Boolean
         get() = prefs.getBoolean(KEY_FIRST_LAUNCH, false)
         set(value) = prefs.edit().putBoolean(KEY_FIRST_LAUNCH, value).apply()
 
-    /** Mobile-only: exposes shared storage via TLS + mDNS to Unified Finder Storage on macOS. */
+    /** Mobile-only: shares readable storage with macOS Finder over HTTPS WebDAV. */
     var finderStorageEnabled: Boolean
         get() = prefs.getBoolean(KEY_FINDER_STORAGE_ENABLED, false)
         set(value) = prefs.edit().putBoolean(KEY_FINDER_STORAGE_ENABLED, value).apply()
@@ -158,7 +143,6 @@ class SettingsStore(private val appContext: Context) {
         private const val KEY_SAVE_PATH = "save_path"
         private const val KEY_FIRST_LAUNCH = "first_launch_done"
         private const val KEY_SKIP_CHECKSUM = "skip_checksum_verification"
-        private const val KEY_PUBLISH_SHARED_COPY = "publish_shared_copy"
         private const val KEY_FINDER_STORAGE_ENABLED = "finder_storage_enabled"
     }
 }

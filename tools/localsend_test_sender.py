@@ -61,6 +61,7 @@ except ImportError:  # pragma: no cover - only used when tkinter is unavailable
 
 APP_TITLE = "LocalSend Plus — Test Sender"
 DEFAULT_PORT = 53317
+APPROVAL_TIMEOUT_SECONDS = 75
 PROTOCOL_VERSION = "2.1"
 FINGERPRINT = uuid.uuid4().hex
 CHUNK_SIZE_DEFAULT_KB = 64
@@ -196,7 +197,7 @@ def prepare_upload(
     file_path: str,
     digest: str,
     alias: str,
-    timeout: float = 45.0,
+    timeout: float = APPROVAL_TIMEOUT_SECONDS,
 ) -> tuple[str, str, str]:
     file_id = uuid.uuid4().hex
     file_name = os.path.basename(file_path)
@@ -238,7 +239,17 @@ def prepare_upload(
         )
         response = conn.getresponse()
         response_body = response.read()
+        if response.status == 403:
+            raise SenderError(
+                "The TV declined or timed out (HTTP 403). On the TV, enable incoming "
+                "notifications, return to Home, then select Accept when the request arrives."
+            )
         data = _parse_json_response(response.status, response_body, "Prepare upload")
+    except TimeoutError as error:
+        raise SenderError(
+            f"The TV did not answer the approval request within {timeout:g} seconds. "
+            "Keep the TV app on Home and select Accept."
+        ) from error
     except (OSError, http.client.HTTPException) as error:
         raise SenderError(f"Prepare upload connection failed: {error}") from error
     finally:
@@ -450,34 +461,17 @@ def _adb_candidates() -> list[str]:
     which = shutil.which("adb")
     if which:
         candidates.append(which)
-    candidates.extend(
-        [
-            os.path.join(
-                os.environ.get("LOCALAPPDATA", ""),
-                "Android",
-                "Sdk",
-                "platform-tools",
-                "adb.exe",
-            ),
-            os.path.join(
-                os.environ.get("LOCALAPPDATA", ""),
-                "Android",
-                "Sdk",
-                "platform-tools",
-                "adb",
-            ),
-            os.path.join(
-                os.environ.get("ANDROID_HOME", ""),
-                "platform-tools",
-                "adb.exe",
-            ),
-            os.path.join(
-                os.environ.get("ANDROID_SDK_ROOT", ""),
-                "platform-tools",
-                "adb.exe",
-            ),
-        ]
-    )
+    for key in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
+        if os.environ.get(key):
+            sdk = Path(os.environ[key])
+            candidates.extend(str(sdk / "platform-tools" / name) for name in ("adb", "adb.exe"))
+    if os.environ.get("LOCALAPPDATA"):
+        sdk = Path(os.environ["LOCALAPPDATA"]) / "Android" / "Sdk"
+        candidates.append(str(sdk / "platform-tools" / "adb.exe"))
+    candidates.extend(str(sdk / "platform-tools" / "adb") for sdk in (
+        Path.home() / "Library" / "Android" / "sdk",
+        Path.home() / "Android" / "Sdk",
+    ))
 
     # local.properties is the most reliable source for the SDK path on this
     # machine, including the escaped Windows path syntax used by Gradle.
@@ -504,51 +498,88 @@ def _adb_candidates() -> list[str]:
     return result
 
 
-def setup_adb_forward(port: int) -> str:
+@dataclass(frozen=True)
+class EmulatorForward:
+    serial: str
+    local_port: int
+
+
+def _run_adb(adb: str, *args: str) -> str:
+    try:
+        result = subprocess.run(
+            [adb, *args], capture_output=True, text=True, timeout=20,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        raise SenderError(f"Could not run adb {' '.join(args)}: {error}") from error
+    if result.returncode != 0:
+        details = (result.stderr or result.stdout).strip()
+        raise SenderError(f"adb {' '.join(args)} failed: {details or 'No details.'}")
+    return result.stdout.strip()
+
+
+def _emulator_serial(adb: str, requested: Optional[str] = None) -> str:
+    devices = _run_adb(adb, "devices")
+    online = [fields[0] for line in devices.splitlines()
+              if len(fields := line.split()) >= 2 and fields[1] == "device"]
+    if requested:
+        if requested not in online:
+            raise SenderError(f"ADB device {requested} is not online. Check `adb devices`.")
+        return requested
+
+    emulators = [serial for serial in online if serial.startswith("emulator-")]
+    if not emulators:
+        raise SenderError("No Android emulator is online. Start the TV emulator in Android Studio.")
+    if len(emulators) == 1:
+        return emulators[0]
+
+    tvs = []
+    for serial in emulators:
+        try:
+            features = _run_adb(adb, "-s", serial, "shell", "pm", "list", "features")
+        except SenderError:
+            continue
+        if any(feature in features.splitlines() for feature in (
+            "feature:android.software.leanback", "feature:android.hardware.type.television",
+        )):
+            tvs.append(serial)
+    if len(tvs) == 1:
+        return tvs[0]
+    choices = ", ".join(tvs or emulators)
+    raise SenderError(f"More than one emulator is online ({choices}). Restart the sender with --serial SERIAL.")
+
+
+def setup_adb_forward(port: int, serial: Optional[str] = None) -> EmulatorForward:
     candidates = _adb_candidates()
     if not candidates:
-        raise SenderError(
-            "adb was not found. Install Android Studio/platform-tools, or run:\n"
-            f"  adb forward tcp:{port} tcp:{port}"
-        )
+        raise SenderError("adb was not found. Install Android Studio platform-tools or set ANDROID_HOME.")
     adb = candidates[0]
-    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    result = subprocess.run(
-        [adb, "forward", f"tcp:{port}", f"tcp:{port}"],
-        capture_output=True,
-        text=True,
-        timeout=20,
-        creationflags=creationflags,
-    )
-    if result.returncode != 0:
-        details = (result.stderr or result.stdout or "").strip()
-        raise SenderError(
-            f"adb forward failed. Is the emulator running?\n{details or 'No details.'}\n"
-            f"Manual command: adb forward tcp:{port} tcp:{port}"
-        )
+    serial = _emulator_serial(adb, serial)
+    target = f"tcp:{DEFAULT_PORT}"
+    existing_ports = []
+    for line in _run_adb(adb, "forward", "--list").splitlines():
+        fields = line.split()
+        if len(fields) != 3:
+            continue
+        owner, local, remote = fields
+        if owner == serial and remote == target and local.startswith("tcp:") and local[4:].isdigit():
+            existing_ports.append(int(local[4:]))
 
-    # Installing a new debug build stops the app/service. Bring the TV app
-    # back to the foreground so a test can run immediately after an update.
     try:
-        subprocess.run(
-            [
-                adb,
-                "shell",
-                "am",
-                "start",
-                "-n",
-                "com.crazylabs.localsendplus/.MainActivity",
-            ],
-            capture_output=True,
-            text=True,
-            timeout=20,
-            creationflags=creationflags,
-        )
-    except (OSError, subprocess.SubprocessError):
-        # The port forward is what matters. If the app is not installed yet,
-        # leave it to the user to install/open it.
-        pass
-    return adb
+        _run_adb(adb, "-s", serial, "shell", "am", "start", "-n", "com.crazylabs.localsendplus/.MainActivity")
+    except SenderError as error:
+        raise SenderError(f"Could not open LocalSend Plus on {serial}. Install the build on that emulator. {error}") from error
+
+    if existing_ports:
+        return EmulatorForward(serial, port if port in existing_ports else existing_ports[0])
+    try:
+        _run_adb(adb, "-s", serial, "forward", "--no-rebind", f"tcp:{port}", target)
+        return EmulatorForward(serial, port)
+    except SenderError:
+        allocated = _run_adb(adb, "-s", serial, "forward", "tcp:0", target)
+        if not allocated.isdecimal() or int(allocated) <= 0:
+            raise SenderError(f"ADB did not return an available host port for {serial}.")
+        return EmulatorForward(serial, int(allocated))
 
 
 # ── GUI ─────────────────────────────────────────────────────────────────────
@@ -564,6 +595,7 @@ class TestSenderApp:
 
         self.host_var = tk.StringVar(value=args.host)
         self.port_var = tk.StringVar(value=str(args.port))
+        self.emulator_serial = args.serial
         self.alias_var = tk.StringVar(value=args.alias)
         self.file_var = tk.StringVar(value=args.file or "")
         self.sample_size_var = tk.StringVar(value=str(args.sample_mb or 16))
@@ -839,12 +871,12 @@ class TestSenderApp:
 
         def work() -> None:
             try:
-                adb = setup_adb_forward(port)
+                forward = setup_adb_forward(port, self.emulator_serial)
                 self._post(lambda: self.host_var.set("127.0.0.1"))
-                self._post(lambda: self.port_var.set(str(port)))
+                self._post(lambda: self.port_var.set(str(forward.local_port)))
                 self._post(lambda: self.receiver_var.set("adb forward is set — click Check receiver"))
                 self._post(lambda: self._append_log(
-                    f"adb forward ready: tcp:{port} → emulator tcp:{port}\n    {adb}"
+                    f"adb forward ready: 127.0.0.1:{forward.local_port} → {forward.serial}:{DEFAULT_PORT}"
                 ))
                 self._post(lambda: self._set_status(
                     "Emulator port forwarded. Click Check receiver.", "#1b7f3a"
@@ -1005,6 +1037,8 @@ def create_arg_parser() -> argparse.ArgumentParser:
         default=UPLOAD_CHUNKED,
         help="Upload wire format",
     )
+    parser.add_argument("--emulator", action="store_true", help="Set up ADB forwarding before a headless send")
+    parser.add_argument("--serial", help="ADB serial to use for emulator forwarding")
     parser.add_argument("--headless", action="store_true", help="Send once and exit (no GUI)")
     parser.add_argument("--sample-mb", type=int, default=None, help="Sample file size in MB (1-10240)")
     parser.add_argument("--web", action="store_true", help="Open local browser UI instead of tkinter")
@@ -1015,7 +1049,20 @@ def main() -> int:
     parser = create_arg_parser()
     args = parser.parse_args()
 
+    if not 1 <= args.port <= 65535:
+        parser.error("--port must be between 1 and 65535")
+    if args.emulator and not args.headless:
+        parser.error("--emulator is for --headless; use the emulator button in the UI")
+
     if args.headless:
+        if args.emulator:
+            try:
+                forward = setup_adb_forward(args.port, args.serial)
+            except SenderError as error:
+                print(f"ERROR: {error}", file=sys.stderr)
+                return 2
+            args.host, args.port = "127.0.0.1", forward.local_port
+            print(f"Forwarded {args.host}:{args.port} to {forward.serial}:{DEFAULT_PORT}")
         file_path = args.file
         if not file_path:
             if args.sample_mb is None:

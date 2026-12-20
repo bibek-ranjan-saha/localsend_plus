@@ -28,6 +28,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
+import com.crazylabs.localsendplus.core.LocalSendCore
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import java.io.File
@@ -156,6 +157,7 @@ internal fun FileManagerBrowserView(
                 sortMode = sortMode,
                 showBreadcrumbs = filter == FileFilter.ALL,
                 showFolderInSubtitle = filter != FileFilter.ALL || browsingReceived,
+                additionalRoots = if (browsingReceived) LocalSendCore.settings.receiveDirectories(saveDir).filter { it != saveDir } else emptyList(),
                 externalEntries = if (isMediaCategory) categoryEntries else null,
                 externalLoading = categoryLoading,
                 onLongPressFile = onLongPressFile,

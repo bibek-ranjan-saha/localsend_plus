@@ -27,9 +27,9 @@ android {
         // minSdk 24 = Android 7.0. Required by androidx.appfunctions (API 36+),
         // and covers every Android TV in practice (TV boxes on 6.0 are extinct).
         minSdk = 24
-        targetSdk = 36
-        versionCode = 10
-        versionName = "1.4.1"
+        targetSdk = 37
+        versionCode = 11
+        versionName = "2.0.0"
     }
 
     /**

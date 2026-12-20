@@ -41,7 +41,6 @@ import kotlin.math.roundToInt
 fun TransferSession.transferBarProgress(): Float? = when (stage) {
     TransferStage.TRANSFERRING -> (progressPercent / 100f).coerceIn(0f, 1f)
     TransferStage.VERIFYING,
-    TransferStage.PUBLISHING -> stageProgress.coerceIn(0f, 1f)
 
     TransferStage.FINALIZING,
     TransferStage.WAITING_FOR_RECEIVER -> null
@@ -58,7 +57,6 @@ internal fun TransferSession.progressLabel(): String = when (stage) {
 
     TransferStage.FINALIZING -> stringResource(R.string.transfer_stage_saving)
     TransferStage.VERIFYING -> stringResource(R.string.transfer_stage_verifying)
-    TransferStage.PUBLISHING -> stringResource(R.string.transfer_stage_publishing)
     TransferStage.WAITING_FOR_RECEIVER -> stringResource(R.string.transfer_stage_waiting)
 }
 
@@ -71,7 +69,7 @@ fun TransferProgressLine(session: TransferSession, compact: Boolean = false) {
     val label = session.progressLabel()
     val percent = when (session.stage) {
         TransferStage.TRANSFERRING -> session.progressPercent
-        TransferStage.VERIFYING, TransferStage.PUBLISHING ->
+        TransferStage.VERIFYING ->
             (session.stageProgress * 100f).roundToInt().coerceIn(0, 100)
         else -> null
     }

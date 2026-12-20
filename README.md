@@ -47,13 +47,32 @@ LocalSend Plus is an independent client and is **not affiliated with or endorsed
 - Open received files, share them on, or send them to another device
 - Play videos and music, and restore accidental deletes from the recycle bin
 - Optional SFTP browser for a NAS or server: download, upload and stream without leaving the TV
-- Received files are saved to the folder you choose (app-specific external storage by default)
+- Incoming files and SFTP downloads save directly to Downloads → LocalSend on Android 11 and later. On older Android versions, shared Downloads requires storage permission.
 
 **Make it yours**
 
 - 44 languages (English plus 43 translations)
 - Light / dark / system theme and 8 accent colours
 - Custom device name
+
+## Browse Android storage in macOS Finder
+
+On Android, open **Settings → Device → Mac Finder Wireless Access** and enable
+the share. Grant **All Files Access** to browse Android shared storage. The
+LocalSend folder is available with limited access. Android protects app-private
+data, including restricted folders under `Android/data` and `Android/obb`.
+
+Connect the phone and Mac to the same network. In Finder, press **⌘K** and
+enter the HTTPS address from the Android settings. Choose **Registered User**
+and enter the username and password shown on the phone. If macOS reports that
+the certificate is untrusted, use **Share server certificate** on the phone,
+import that public certificate into Keychain Access on the Mac, and trust it
+for SSL. The address can change when the phone joins a different network, so
+restart the share and use the displayed address and certificate again. The
+password changes each time the share starts.
+
+Finder can browse, open, and copy files from the phone. Use the existing
+LocalSend **Send Files** flow to send files to the phone.
 
 ## Requirements
 
@@ -191,7 +210,7 @@ app/                        the Android app — the only module in the main buil
     ui/                       Compose screens: home, send, files, settings, onboarding, components, theme
     util/                     network monitoring
   src/main/res/               drawables, adaptive launcher icon, TV banner, locale resources (English + 43 translations)
-  src/mobile/java/            mobile-only code: touch gestures, Quick Settings tiles, Mac Finder Storage client/server
+  src/mobile/java/            mobile-only code: touch gestures, Quick Settings tiles, Finder WebDAV server
   src/mobile/AndroidManifest.xml   LAUNCHER entry + Quick Settings tile services + optional leanback
   src/tv/java/                TV-only stubs: no-op touch gestures and no-op Finder Storage controller
   src/tv/AndroidManifest.xml  LEANBACK_LAUNCHER only, leanback required=true, landscape orientation

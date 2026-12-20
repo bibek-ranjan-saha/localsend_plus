@@ -5,14 +5,20 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.LocaleList
 import android.view.WindowManager
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -21,6 +27,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.crazylabs.localsendplus.core.FirebaseEvents
@@ -66,7 +73,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            enableEdgeToEdge(
+                navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+            )
+        } else {
+            enableEdgeToEdge()
+        }
         super.onCreate(savedInstanceState)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -86,6 +99,8 @@ class MainActivity : AppCompatActivity() {
             LocalSendService.start(this)
         }
 
+        LocalSendCore.startFinderStorage()
+
         val startOnFiles = intent?.requestsFileManager() == true
         val startOnSend = intent?.requestsSend() == true
 
@@ -93,6 +108,9 @@ class MainActivity : AppCompatActivity() {
             LocalSendPlusTheme {
                 val lightSystemBars = AppTheme.colors.isLight
                 SideEffect {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        window.isNavigationBarContrastEnforced = false
+                    }
                     WindowCompat.getInsetsController(window, window.decorView).apply {
                         isAppearanceLightStatusBars = lightSystemBars
                         isAppearanceLightNavigationBars = lightSystemBars
@@ -108,14 +126,16 @@ class MainActivity : AppCompatActivity() {
                     if (showOnboarding) {
                         LaunchedEffect(Unit) { FirebaseEvents.track("screen_opened", "screen_name" to "onboarding") }
                         TrackScreenTime("onboarding", this@MainActivity)
-                        OnboardingScreen(
-                            onFinish = {
-                                FirebaseEvents.track("onboarding_completed")
-                                prefs.edit().putBoolean("first_launch_done", true).apply()
-                                showOnboarding = false
-                                if (!LocalSendService.isRunning.get()) LocalSendService.start(this@MainActivity)
-                            },
-                        )
+                        Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+                            OnboardingScreen(
+                                onFinish = {
+                                    FirebaseEvents.track("onboarding_completed")
+                                    prefs.edit().putBoolean("first_launch_done", true).apply()
+                                    showOnboarding = false
+                                    if (!LocalSendService.isRunning.get()) LocalSendService.start(this@MainActivity)
+                                },
+                            )
+                        }
                     } else {
                         MainContentHost(
                             prefs = prefs,
@@ -129,7 +149,7 @@ class MainActivity : AppCompatActivity() {
                                 LocalSendCore.send.cancelAll()
                                 LocalSendCore.receive.cancelAll()
                                 LocalSendService.stop(this@MainActivity)
-                                LocalSendCore.stop()
+                                LocalSendCore.stop(stopFinderStorage = true)
                                 finishAndRemoveTask()
                             },
                         )

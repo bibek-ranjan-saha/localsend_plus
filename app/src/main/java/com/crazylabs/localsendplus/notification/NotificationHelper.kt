@@ -202,7 +202,6 @@ object NotificationHelper {
         val text = when {
             reason == "insufficient_storage" -> context.getString(R.string.notif_insufficient_storage_text, fileName)
             reason.startsWith("checksum_mismatch") -> context.getString(R.string.notif_checksum_failed_text, fileName)
-            reason == "shared_copy_failed" -> context.getString(R.string.notif_shared_copy_failed_text, fileName)
             else -> context.getString(R.string.notif_save_failed_text, fileName)
         }
         val notification = NotificationCompat.Builder(context, CHANNEL_TRANSFERS)

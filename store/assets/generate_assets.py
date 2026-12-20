@@ -4,7 +4,7 @@
 Outputs (all in store/assets/):
   screenshots/01-home.png ... 08-private.png   1920x1080 TV screenshots
   feature-graphic-1024x500.png                  Play feature graphic (uses the real app icon)
-  tv-banner-320x180.png                         Android TV banner
+  tv-banner-1280x720.png                       Android TV store banner
   brand/app-icon-512.png                        (copied, verified)
 
 The screenshots are composed from real app captures in screenshots/raw/.
@@ -451,37 +451,34 @@ def build_feature_graphic() -> None:
 
 
 def build_tv_banner() -> None:
-    """Play Store TV banner: 1280x720 (Play requirement), plus a 320x180 preview.
+    """Compose the TV listing banner from the existing icon and wordmark."""
+    width, height = 1280, 720
+    banner = Image.new("RGB", (width * SS, height * SS), "#131918")
+    draw = ImageDraw.Draw(banner)
+    draw.rectangle((0, 0, 360 * SS - 1, height * SS), fill="#152923")
 
-    The in-app launcher banner (res/drawable/tv_banner.xml) stays 320x180dp;
-    this is the listing artwork Play asks for.
-    """
-    W, H = 1280 * SS, 720 * SS
-    img = vertical_gradient(W, H, (26, 30, 30), (13, 15, 15)).convert("RGBA")
-    add_glow(img, int(W * 0.22), int(H * 0.45), 420 * SS, (0, 120, 110), 100)
+    icon_size = 192 * SS
+    with Image.open(OUT / "brand" / "app-icon-512.png") as source:
+        icon = source.convert("RGBA").resize((icon_size, icon_size), Image.LANCZOS)
+    mask = Image.new("L", icon.size)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, icon_size - 1, icon_size - 1), radius=38 * SS, fill=255)
+    banner.paste(icon, (84 * SS, 264 * SS), mask)
 
-    draw_mark(img, 300 * SS, 370 * SS, 250 * SS)
-
-    d = ImageDraw.Draw(img)
-    d.text((520 * SS, 250 * SS), "LocalSend Plus", font=font(84 * SS, bold=True), fill=WHITE)
-    d.text(
-        (522 * SS, 352 * SS),
-        "File sharing for Android TV",
-        font=font(34 * SS),
-        fill=TEAL,
+    draw.text(
+        (436 * SS, 329 * SS), "LocalSend Plus", anchor="ls",
+        font=font(86 * SS, bold=True), fill="#F4F8F6",
     )
-    d.text(
-        (522 * SS, 418 * SS),
-        "Offline  •  Private  •  No account",
-        font=font(26 * SS),
-        fill=(176, 192, 190),
+    draw.text(
+        (440 * SS, 404 * SS), "Wi-Fi file sharing for Android TV", anchor="ls",
+        font=font(37 * SS), fill="#B9CAC4",
     )
 
-    banner = img.convert("RGB")
-    banner.resize((1280, 720), Image.LANCZOS).save(OUT / "tv-banner-1280x720.png", optimize=True)
-    banner.resize((320, 180), Image.LANCZOS).save(
-        OUT / "tv-banner-320x180-preview.png", optimize=True
-    )
+    listing = banner.resize((width, height), Image.LANCZOS)
+    listing.save(OUT / "tv-banner-1280x720.png", optimize=True)
+    listing.resize((320, 180), Image.LANCZOS).save(OUT / "tv-banner-320x180-preview.png", optimize=True)
+    refresh = OUT / "store-refresh"
+    if refresh.is_dir():
+        listing.save(refresh / "tv-banner-1280x720.png", optimize=True)
     print("tv banner 1280x720")
 
 

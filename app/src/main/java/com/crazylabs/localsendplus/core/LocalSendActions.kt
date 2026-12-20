@@ -65,8 +65,7 @@ object LocalSendActions {
 
     fun listReceivedFiles(context: Context): ReceivedFilesResult {
         LocalSendCore.init(context)
-        val dir = LocalSendCore.settings.saveDirectory
-        val files = collectFiles(dir)
+        val files = LocalSendCore.settings.receiveDirectories().flatMap(::collectFiles)
             .sortedByDescending { it.lastModified() }
             .take(MAX_LISTED_FILES)
             .map { ReceivedFileInfo(it.name, it.length(), it.absolutePath) }
@@ -105,7 +104,7 @@ object LocalSendActions {
         LocalSendCore.init(context)
         LocalSendService.start(context)
 
-        val file = findFileByName(LocalSendCore.settings.saveDirectory, fileName)
+        val file = findFileByName(LocalSendCore.settings.receiveDirectories(), fileName)
             ?: return ActionResult(
                 false,
                 "There is no received file matching '$fileName' on this TV.",
@@ -185,10 +184,11 @@ object LocalSendActions {
         return out
     }
 
-    private fun findFileByName(dir: File, name: String): File? {
+    private fun findFileByName(directories: List<File>, name: String): File? {
         val wanted = name.trim().lowercase()
-        return collectFiles(dir).firstOrNull { it.name.lowercase() == wanted }
-            ?: collectFiles(dir).firstOrNull { it.name.lowercase().contains(wanted) }
+        val received = directories.flatMap(::collectFiles)
+        return received.firstOrNull { it.name.lowercase() == wanted }
+            ?: received.firstOrNull { it.name.lowercase().contains(wanted) }
     }
 }
 

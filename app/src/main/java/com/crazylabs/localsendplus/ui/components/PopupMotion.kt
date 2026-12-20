@@ -6,6 +6,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -44,13 +45,26 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
-private val popupEnter: EnterTransition
-    @Composable get() = fadeIn(tween(MotionTokens.PopupDurationMs, easing = FastOutSlowInEasing)) +
-        scaleIn(animationSpec = tween(MotionTokens.PopupDurationMs, easing = FastOutSlowInEasing), initialScale = MotionTokens.PopupScale)
+private const val SIMPLE_POPUP_DURATION_MS = 120
 
-private val popupExit: ExitTransition
-    @Composable get() = fadeOut(tween(MotionTokens.ComponentExitMs, easing = FastOutSlowInEasing)) +
-        scaleOut(animationSpec = tween(MotionTokens.ComponentExitMs, easing = FastOutSlowInEasing), targetScale = MotionTokens.PopupScale)
+internal fun popupDuration(simpleUi: Boolean) =
+    if (simpleUi) SIMPLE_POPUP_DURATION_MS else MotionTokens.PopupDurationMs
+
+private fun popupEnter(simpleUi: Boolean): EnterTransition {
+    val fade = fadeIn(tween(popupDuration(simpleUi), easing = LinearEasing))
+    return if (simpleUi) fade else fade + scaleIn(
+        animationSpec = tween(MotionTokens.PopupDurationMs, easing = FastOutSlowInEasing),
+        initialScale = MotionTokens.PopupScale,
+    )
+}
+
+private fun popupExit(simpleUi: Boolean): ExitTransition {
+    val fade = fadeOut(tween(popupDuration(simpleUi), easing = LinearEasing))
+    return if (simpleUi) fade else fade + scaleOut(
+        animationSpec = tween(MotionTokens.PopupDurationMs, easing = FastOutSlowInEasing),
+        targetScale = MotionTokens.PopupScale,
+    )
+}
 
 @Composable
 fun RequestInitialFocus(target: FocusRequester?, key: Any? = Unit, onFocused: () -> Unit = {}) {
@@ -75,19 +89,29 @@ fun AnimatedPopupDialog(
     visible: Boolean,
     onDismissRequest: () -> Unit,
     initialFocus: FocusRequester? = null,
+    dismissOnBackPress: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val transition = remember { MutableTransitionState(false) }
     LaunchedEffect(visible) { transition.targetState = visible }
 
-    if (transition.currentState || transition.targetState) {
-        val scrimAlpha by animateFloatAsState(if (transition.targetState) DEFAULT_SCRIM_ALPHA else 0f, label = "animPopupScrim")
+    val simpleUi = AppTheme.simpleUi
+    if (transition.currentState || transition.targetState || !transition.isIdle) {
+        val scrimAlpha by animateFloatAsState(
+            if (transition.targetState) DEFAULT_SCRIM_ALPHA else 0f,
+            animationSpec = tween(popupDuration(simpleUi), easing = LinearEasing),
+            label = "animPopupScrim",
+        )
         Dialog(
             onDismissRequest = onDismissRequest,
-            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+            properties = DialogProperties(
+                dismissOnBackPress = dismissOnBackPress,
+                dismissOnClickOutside = false,
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
         ) {
             ClearDialogPlatformDim()
-            val simpleUi = AppTheme.simpleUi
             CompositionLocalProvider(LocalControlsFocusable provides true) {
                 FocusRingHost {
                     Box(
@@ -99,10 +123,10 @@ fun AnimatedPopupDialog(
                     ) {
                         AnimatedVisibility(
                             visibleState = transition,
-                            enter = if (simpleUi) EnterTransition.None else popupEnter,
-                            exit = if (simpleUi) ExitTransition.None else popupExit,
+                            enter = popupEnter(simpleUi),
+                            exit = popupExit(simpleUi),
                         ) {
-                            RequestInitialFocus(initialFocus, transition.targetState)
+                            if (transition.targetState) RequestInitialFocus(initialFocus)
                             content()
                         }
                     }
@@ -124,7 +148,11 @@ fun ModalOverlayDialog(
     val scope = rememberCoroutineScope()
     var visible by remember { mutableStateOf(false) }
     var closing by remember { mutableStateOf(false) }
-    val scrimAlpha by animateFloatAsState(if (visible) scrimTargetAlpha else 0f, label = "modalScrim")
+    val scrimAlpha by animateFloatAsState(
+        if (visible) scrimTargetAlpha else 0f,
+        animationSpec = tween(popupDuration(simpleUi), easing = LinearEasing),
+        label = "modalScrim",
+    )
 
     LaunchedEffect(Unit) { visible = true }
     fun closeThen(action: () -> Unit) {
@@ -132,7 +160,7 @@ fun ModalOverlayDialog(
         closing = true
         visible = false
         scope.launch {
-            delay((if (simpleUi) 0L else POPUP_EXIT_DURATION_MS.toLong()).milliseconds)
+            delay(popupDuration(simpleUi).toLong().milliseconds)
             action()
         }
     }
@@ -153,7 +181,7 @@ fun ModalOverlayDialog(
                     contentAlignment = Alignment.Center,
                 ) {
                     PopupMotion(visible = visible) {
-                        RequestInitialFocus(initialFocus, visible)
+                        if (visible) RequestInitialFocus(initialFocus)
                         Box(modifier = Modifier.consumeTaps()) {
                             content(::closeThen)
                         }
@@ -174,14 +202,13 @@ fun PopupMotion(
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = if (simpleUi) EnterTransition.None else popupEnter,
-        exit = if (simpleUi) ExitTransition.None else popupExit,
+        enter = popupEnter(simpleUi),
+        exit = popupExit(simpleUi),
     ) {
         content()
     }
 }
 
-const val POPUP_EXIT_DURATION_MS = MotionTokens.PopupDurationMs
 private const val DEFAULT_SCRIM_ALPHA = 0.56f
 
 @Composable

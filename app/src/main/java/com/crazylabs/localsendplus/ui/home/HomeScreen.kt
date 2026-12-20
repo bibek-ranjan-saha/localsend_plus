@@ -10,10 +10,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -34,6 +38,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -98,7 +103,7 @@ internal fun HomeScreen(
     var recentFiles by remember { mutableStateOf<List<RecentFile>>(emptyList()) }
     var recentRefresh by remember { mutableIntStateOf(0) }
     LaunchedEffect(completedReceives, filesVersion, recentRefresh) {
-        recentFiles = withContext(Dispatchers.IO) { loadRecentFiles(LocalSendCore.settings.saveDirectory, limit = 4) }
+        recentFiles = withContext(Dispatchers.IO) { loadRecentFiles(LocalSendCore.settings.receiveDirectories(), limit = 4) }
     }
 
     LaunchedEffect(Unit) { refreshNetwork() }
@@ -194,9 +199,6 @@ internal fun HomeScreen(
             onSkipChecksum = { session ->
                 if (session.direction == TransferDirection.RECEIVING) LocalSendCore.receive.skipChecksum(session.sessionId)
             },
-            onSkipPublish = { session ->
-                if (session.direction == TransferDirection.RECEIVING) LocalSendCore.receive.skipPublish(session.sessionId)
-            },
         )
     }
 }
@@ -219,14 +221,24 @@ internal fun HomeLayout(
     status: @Composable (compact: Boolean) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val window = windowClassFor(maxWidth)
+        val safeDrawing = WindowInsets.safeDrawing
+        val layoutDirection = LocalLayoutDirection.current
+        val safePadding = safeDrawing.asPaddingValues()
+        val contentWidth = maxWidth - safePadding.calculateLeftPadding(layoutDirection) -
+            safePadding.calculateRightPadding(layoutDirection)
+        val window = windowClassFor(contentWidth)
         val compact = window == WindowClass.COMPACT
         val split = window == WindowClass.EXPANDED && showNearby
-        val insets = screenInsetsFor(maxWidth)
-        Column(Modifier.fillMaxSize().homeBackdrop(AppTheme.colors, compact)) {
+        val insets = screenInsetsFor(contentWidth)
+        Column(
+            Modifier
+                .fillMaxSize()
+                .homeBackdrop(AppTheme.colors, compact)
+                .windowInsetsPadding(safeDrawing),
+        ) {
             if (!compact) {
                 HomeTopBar(
-                    tight = this@BoxWithConstraints.maxWidth < 760.dp, onFiles = onFiles, onSettings = onSettings,
+                    tight = contentWidth < 760.dp, onFiles = onFiles, onSettings = onSettings,
                     filesFocus = filesFocus, settingsFocus = settingsFocus,
                     modifier = Modifier.padding(start = insets.horizontal, end = insets.horizontal, top = insets.vertical),
                 )

@@ -13,7 +13,7 @@ enum class TransferStatus {
 }
 
 /** Work that can continue after the byte stream itself has reached 100%. */
-enum class TransferStage { TRANSFERRING, FINALIZING, VERIFYING, PUBLISHING, WAITING_FOR_RECEIVER }
+enum class TransferStage { TRANSFERRING, FINALIZING, VERIFYING, WAITING_FOR_RECEIVER }
 
 /** Per-file progress, kept cheap: plain immutable data, recomputed on change. */
 data class FileTransferState(

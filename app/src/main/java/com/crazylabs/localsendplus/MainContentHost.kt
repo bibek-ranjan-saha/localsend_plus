@@ -17,10 +17,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -55,7 +58,7 @@ import com.crazylabs.localsendplus.core.LocalSendCore
 import com.crazylabs.localsendplus.data.model.TransferSession
 import com.crazylabs.localsendplus.data.model.TransferStatus
 import com.crazylabs.localsendplus.ui.components.AnimatedPopupDialog
-import com.crazylabs.localsendplus.ui.components.POPUP_EXIT_DURATION_MS
+import com.crazylabs.localsendplus.ui.components.popupDuration
 import com.crazylabs.localsendplus.ui.components.TransferResultPopup
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.components.blockFocusWhen
@@ -153,7 +156,7 @@ internal fun MainContentHost(
     }
     LaunchedEffect(showResultPrompt, resultPrompt?.sessionId) {
         if (!showResultPrompt && resultPrompt != null) {
-            delay(if (simpleUi) 0L else POPUP_EXIT_DURATION_MS.toLong())
+            delay(popupDuration(simpleUi).toLong())
             resultPrompt = null
         }
     }
@@ -182,8 +185,9 @@ internal fun MainContentHost(
         // These prompts use separate dialog windows. Leaving the active page's
         // focus intact lets Android hand it back when the dialog closes.
         val screenActive = screen == current
+        val contentInsets = if (screen == AppScreen.HOME) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
         CompositionLocalProvider(LocalControlsFocusable provides screenActive) {
-            Box(Modifier.fillMaxSize().blockFocusWhen(!screenActive)) {
+            Box(Modifier.fillMaxSize().then(contentInsets).blockFocusWhen(!screenActive)) {
                 when (screen) {
                     AppScreen.HOME -> HomeScreen(
                         initialDestination = homeDestination,
@@ -220,7 +224,7 @@ internal fun MainContentHost(
         onDismiss = { showResultPrompt = false },
         onViewReceivedFiles = {
             exitScope.launch {
-                delay(if (simpleUi) 0L else POPUP_EXIT_DURATION_MS.toLong())
+                delay(popupDuration(simpleUi).toLong())
                 if (backStack.lastOrNull() == AppScreen.FILES) fileReceivedSignal++
                 else { filesStartReceived = true; open(AppScreen.FILES) }
             }

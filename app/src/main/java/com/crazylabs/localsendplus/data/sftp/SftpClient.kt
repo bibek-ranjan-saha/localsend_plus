@@ -9,6 +9,7 @@ import com.jcraft.jsch.UserInfo
 import java.io.Closeable
 import java.io.File
 import java.io.FileInputStream
+import java.io.OutputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -126,11 +127,17 @@ class SftpClient(context: Context) : Closeable {
         target: File,
         onProgress: (Long) -> Unit = {},
     ): Unit = withContext(Dispatchers.IO) {
+        target.parentFile?.mkdirs()
+        target.outputStream().buffered().use { download(remotePath, it, onProgress) }
+    }
+
+    suspend fun download(
+        remotePath: String,
+        output: OutputStream,
+        onProgress: (Long) -> Unit = {},
+    ): Unit = withContext(Dispatchers.IO) {
         mutex.withLock {
-            val active = requireChannel()
-            target.parentFile?.mkdirs()
-            val monitor = progressMonitor(onProgress)
-            active.get(remotePath, target.absolutePath, monitor)
+            requireChannel().get(remotePath, output, progressMonitor(onProgress))
         }
     }
 

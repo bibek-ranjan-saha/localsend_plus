@@ -62,11 +62,11 @@ PAGES = [
     {
         "source": "privacy-policy.md",
         "output": "privacy-policy.html",
-        "title": "LocalSend Plus Privacy Policy | Android TV File Sharing",
+        "title": "LocalSend Plus Privacy Policy | Android and Android TV",
         "description": (
             "Privacy policy for LocalSend Plus, a LocalSend-compatible file sharing app for "
-            "Android TV. Learn how local transfers, optional SFTP, Firebase analytics and "
-            "diagnostics handle data."
+            "Android and Android TV. Learn how LocalSend transfers, SFTP, Finder access and "
+            "Firebase analytics and diagnostics handle data."
         ),
         "keywords": (
             "LocalSend Plus privacy policy, LocalSend Android TV, Android TV file transfer, "

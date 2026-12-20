@@ -143,9 +143,8 @@ private fun deviceTypeLabel(peer: Peer): String {
 
 internal data class RecentFile(val file: File, val sizeBytes: Long, val kind: AppIconKind)
 
-internal fun loadRecentFiles(directory: File, limit: Int): List<RecentFile> = runCatching {
-    directory.listFiles().orEmpty()
-        .asSequence()
+internal fun loadRecentFiles(directories: List<File>, limit: Int): List<RecentFile> = runCatching {
+    directories.asSequence().flatMap { it.listFiles().orEmpty().asSequence() }
         .filter { it.isFile && !it.name.startsWith(".") && it.extension.lowercase() !in PartialTransferExtensions }
         .sortedByDescending { it.lastModified() }
         .take(limit)
