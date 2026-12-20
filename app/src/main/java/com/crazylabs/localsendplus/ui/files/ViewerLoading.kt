@@ -60,7 +60,7 @@ internal fun ViewerSurface(onClose: () -> Unit, content: @Composable () -> Unit)
     }
 }
 
-/** Initial load and errors replace the controls. Buffering stays non-modal. */
+/** Passing an onClose action makes this a standalone loading or error view. */
 @Composable
 internal fun ViewerStatus(
     label: String,

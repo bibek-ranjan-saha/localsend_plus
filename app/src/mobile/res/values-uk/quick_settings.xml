@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Плитка швидких налаштувань</string>
+    <string name="settings_quick_tile_desc">Додайте плитку до шторки сповіщень, щоб перемикати прийом</string>
+    <string name="tile_label_active">Отримання увімкнено</string>
+    <string name="tile_label_inactive">Отримання вимкнено</string>
+    <string name="tile_subtitle_active">Готовий приймати файли</string>
+    <string name="tile_subtitle_inactive">Торкніться, щоб увімкнути</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Отримання %1$d файлу\u2026</item>
+        <item quantity="few">Отримання %1$d файлів\u2026</item>
+        <item quantity="many">Отримання %1$d файлів\u2026</item>
+        <item quantity="other">Отримання %1$d файлу\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Надіслати файли</string>
+    <string name="tile_subtitle_send">Виберіть пристрій і файли</string>
+    <string name="onboard_title_3">Плитка швидких налаштувань</string>
+    <string name="onboard_body_3">Додайте плитку до шторки сповіщень для керування прийомом одним дотиком, навіть коли застосунок закрито.</string>
+</resources>

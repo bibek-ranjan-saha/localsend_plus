@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">快捷设置磁贴</string>
+    <string name="settings_quick_tile_desc">在通知栏添加磁贴以切换接收开关</string>
+    <string name="tile_label_active">接收中</string>
+    <string name="tile_label_inactive">接收已关闭</string>
+    <string name="tile_subtitle_active">准备接收文件</string>
+    <string name="tile_subtitle_inactive">点击以启用</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="other">正在接收 %1$d 个文件\u2026</item>
+    </plurals>
+    <string name="tile_label_send">发送文件</string>
+    <string name="tile_subtitle_send">选择设备和文件</string>
+    <string name="onboard_title_3">快捷设置磁贴</string>
+    <string name="onboard_body_3">在通知栏添加磁贴，即使应用关闭也能一键控制接收。</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">אריח הגדרות מהירות</string>
+    <string name="settings_quick_tile_desc">הוספת אריח לווילון ההתראות להפעלה או כיבוי של הקבלה</string>
+    <string name="tile_label_active">הקבלה פעילה</string>
+    <string name="tile_label_inactive">הקבלה כבויה</string>
+    <string name="tile_subtitle_active">מוכן לקבל קבצים</string>
+    <string name="tile_subtitle_inactive">הקישו להפעלה</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">מתקבל %1$d קובץ\u2026</item>
+        <item quantity="two">מתקבלים %1$d קבצים\u2026</item>
+        <item quantity="many">מתקבלים %1$d קבצים\u2026</item>
+        <item quantity="other">מתקבלים %1$d קבצים\u2026</item>
+    </plurals>
+    <string name="tile_label_send">שליחת קבצים</string>
+    <string name="tile_subtitle_send">בחירת מכשיר וקבצים</string>
+    <string name="onboard_title_3">אריח הגדרות מהירות</string>
+    <string name="onboard_body_3">הוסיפו את האריח לווילון ההתראות לשליטה בקבלה בלחיצה אחת, גם כשהאפליקציה סגורה.</string>
+</resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Tuile de réglages rapides</string>
+    <string name="settings_quick_tile_desc">Ajouter une tuile au panneau de notifications pour activer la réception</string>
+    <string name="tile_label_active">Réception active</string>
+    <string name="tile_label_inactive">Réception inactive</string>
+    <string name="tile_subtitle_active">Prêt à recevoir des fichiers</string>
+    <string name="tile_subtitle_inactive">Touchez pour activer</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Réception de %1$d fichier\u2026</item>
+        <item quantity="other">Réception de %1$d fichiers\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Envoyer des fichiers</string>
+    <string name="tile_subtitle_send">Choisir appareil et fichiers</string>
+    <string name="onboard_title_3">Tuile de réglages rapides</string>
+    <string name="onboard_body_3">Ajoutez la tuile au panneau de notifications pour contrôler la réception en un toucher, même app fermée.</string>
+</resources>

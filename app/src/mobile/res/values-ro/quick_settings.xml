@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Placă Setări rapide</string>
+    <string name="settings_quick_tile_desc">Adăugați o placă în panoul de notificări pentru a comuta primirea</string>
+    <string name="tile_label_active">Recepție activă</string>
+    <string name="tile_label_inactive">Recepție dezactivată</string>
+    <string name="tile_subtitle_active">Gata să primească fișiere</string>
+    <string name="tile_subtitle_inactive">Atingeți pentru activare</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Se primesc %1$d fișier\u2026</item>
+        <item quantity="few">Se primesc %1$d fișiere\u2026</item>
+        <item quantity="other">Se primesc %1$d de fișiere\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Trimite fișiere</string>
+    <string name="tile_subtitle_send">Alegeți un dispozitiv și fișiere</string>
+    <string name="onboard_title_3">Placă Setări rapide</string>
+    <string name="onboard_body_3">Adăugați placa în panoul de notificări pentru controlul primirii cu o atingere, chiar și când aplicația e închisă.</string>
+</resources>

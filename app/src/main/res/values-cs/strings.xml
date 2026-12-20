@@ -183,23 +183,9 @@
     <string name="settings_fingerprint">Otisk zařízení</string>
     <string name="settings_fingerprint_desc">Jedinečný identifikátor tohoto zařízení v síti</string>
     <string name="settings_protocol_info">Protokol: LocalSend v2.0 · Port: %1$d · Multicast: 224.0.0.167</string>
-    <string name="settings_quick_tile">Dlaždice Rychlého nastavení</string>
-    <string name="settings_quick_tile_desc">Přidejte dlaždici do oznamovací lišty pro přepínání příjmu</string>
     <string name="settings_save">Uložit</string>
     <string name="saved">Uloženo</string>
     <string name="reset_to_default">Obnovit výchozí</string>
-    <string name="tile_label_active">Příjem zapnut</string>
-    <string name="tile_label_inactive">Příjem vypnut</string>
-    <string name="tile_subtitle_active">Připraveno k příjmu souborů</string>
-    <string name="tile_subtitle_inactive">Klepněte pro zapnutí</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="one">Přijímání %1$d souboru\u2026</item>
-        <item quantity="few">Přijímání %1$d souborů\u2026</item>
-        <item quantity="many">Přijímání %1$d souborů\u2026</item>
-        <item quantity="other">Přijímání %1$d souboru\u2026</item>
-    </plurals>
-    <string name="tile_label_send">Odeslat soubory</string>
-    <string name="tile_subtitle_send">Vyberte zařízení a soubory</string>
     <string name="notif_channel_service">Služba na pozadí</string>
     <string name="notif_channel_transfers">Přenosy souborů</string>
     <string name="notif_channel_service_desc">Udržuje toto zařízení viditelné v síti</string>
@@ -242,8 +228,6 @@
     <string name="onboard_body_1">Sdílejte soubory mezi telefony, počítači a touto TV — bez internetu a bez účtu.</string>
     <string name="onboard_title_2">Jak to funguje</string>
     <string name="onboard_body_2">Otevřete LocalSend na jiném zařízení ve stejné Wi-Fi síti. Vaše TV se automaticky objeví v seznamu zařízení.</string>
-    <string name="onboard_title_3">Dlaždice Rychlého nastavení</string>
-    <string name="onboard_body_3">Přidejte dlaždici do oznamovací lišty pro ovládání příjmu jedním klepnutím, i když je aplikace zavřená.</string>
     <string name="onboard_title_4">Hotovo!</string>
     <string name="onboard_body_4">Vaše TV je nyní viditelná. Odešlete soubor z jakéhokoli zařízení kompatibilního s LocalSend a začněte.</string>
     <string name="onboard_body_send">Vyberte zařízení v okolí, zvolte soubory v této TV a sledujte odesílání — s živým průběhem pro každý soubor.</string>

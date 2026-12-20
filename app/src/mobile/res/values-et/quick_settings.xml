@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Kiirseadete paan</string>
+    <string name="settings_quick_tile_desc">Lisage teavitusribale paan vastuvõtu lülitamiseks</string>
+    <string name="tile_label_active">Vastuvõtt sees</string>
+    <string name="tile_label_inactive">Vastuvõtt väljas</string>
+    <string name="tile_subtitle_active">Valmis faile vastu võtma</string>
+    <string name="tile_subtitle_inactive">Lülitamiseks puudutage</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Vastuvõtmine: %1$d fail\u2026</item>
+        <item quantity="other">Vastuvõtmine: %1$d faili\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Saada failid</string>
+    <string name="tile_subtitle_send">Valige seade ja failid</string>
+    <string name="onboard_title_3">Kiirseadete paan</string>
+    <string name="onboard_body_3">Lisage paan teavitusribale vastuvõtu juhtimiseks ühe puudutusega, isegi kui rakendus on suletud.</string>
+</resources>

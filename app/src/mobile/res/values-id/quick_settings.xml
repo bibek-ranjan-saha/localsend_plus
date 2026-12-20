@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Ubin Pengaturan Cepat</string>
+    <string name="settings_quick_tile_desc">Tambahkan ubin ke panel notifikasi untuk mengaktifkan/menonaktifkan penerimaan</string>
+    <string name="tile_label_active">Penerimaan Aktif</string>
+    <string name="tile_label_inactive">Penerimaan Nonaktif</string>
+    <string name="tile_subtitle_active">Siap menerima file</string>
+    <string name="tile_subtitle_inactive">Ketuk untuk mengaktifkan</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="other">Menerima %1$d file\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Kirim File</string>
+    <string name="tile_subtitle_send">Pilih perangkat dan file</string>
+    <string name="onboard_title_3">Ubin Pengaturan Cepat</string>
+    <string name="onboard_body_3">Tambahkan ubin ke panel notifikasi untuk kontrol penerimaan sekali ketuk, bahkan saat aplikasi ditutup.</string>
+</resources>

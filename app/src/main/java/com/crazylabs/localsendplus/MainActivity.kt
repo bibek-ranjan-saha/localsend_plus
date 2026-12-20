@@ -45,7 +45,20 @@ class MainActivity : AppCompatActivity() {
 
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { granted -> FirebaseEvents.track("permission_result", "permission" to "notifications", "granted" to granted) }
+    ) { granted ->
+        FirebaseEvents.track("permission_result", "permission" to "notifications", "granted" to granted)
+        requestStartupPermission()
+    }
+
+    private val localNetworkPermLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        FirebaseEvents.track("permission_result", "permission" to "local_network", "granted" to granted)
+        refreshLocalNetworkAccess()
+        requestStartupPermission()
+    }
+
+    private var hadLocalNetworkAccess = false
 
     private val storagePermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -88,8 +101,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        requestNotificationPermissionIfNeeded()
-        requestStoragePermissionIfNeeded()
+        hadLocalNetworkAccess = hasLocalNetworkAccess()
+        requestStartupPermission()
 
         val prefs = getSharedPreferences("localsend_prefs", MODE_PRIVATE)
         val firstLaunchDone = prefs.getBoolean("first_launch_done", false)
@@ -169,21 +182,43 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (isFinishing || isDestroyed) return
+        refreshLocalNetworkAccess()
         val prefs = getSharedPreferences("localsend_prefs", MODE_PRIVATE)
         if (prefs.getBoolean("first_launch_done", false) && prefs.getBoolean("receive_enabled", true) && !LocalSendService.isRunning.get()) {
             LocalSendService.start(this)
         }
     }
 
-    private fun requestNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    private fun hasLocalNetworkAccess(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
+
+    private fun refreshLocalNetworkAccess() {
+        val allowed = hasLocalNetworkAccess()
+        if (allowed && !hadLocalNetworkAccess && LocalSendService.isRunning.get()) {
+            LocalSendCore.refreshDiscovery()
+        }
+        hadLocalNetworkAccess = allowed
+    }
+
+    private fun requestStartupPermission() {
         val prefs = getSharedPreferences("localsend_prefs", MODE_PRIVATE)
-        if (prefs.getBoolean("notif_permission_asked", false)) return
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+        if (!hasLocalNetworkAccess() && !prefs.getBoolean("local_network_permission_asked", false)) {
+            prefs.edit().putBoolean("local_network_permission_asked", true).apply()
+            FirebaseEvents.track("permission_requested", "permission" to "local_network")
+            localNetworkPermLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !prefs.getBoolean("notif_permission_asked", false) &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
             prefs.edit().putBoolean("notif_permission_asked", true).apply()
             FirebaseEvents.track("permission_requested", "permission" to "notifications")
             notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            return
         }
+        requestStoragePermissionIfNeeded()
     }
 
     private fun requestStoragePermissionIfNeeded() {

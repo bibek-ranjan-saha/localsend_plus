@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Acceso rápido de ajustes</string>
+    <string name="settings_quick_tile_desc">Añade un acceso a la barra de notificaciones para activar la recepción</string>
+    <string name="tile_label_active">Recepción activa</string>
+    <string name="tile_label_inactive">Recepción desactivada</string>
+    <string name="tile_subtitle_active">Listo para recibir archivos</string>
+    <string name="tile_subtitle_inactive">Toca para activar</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Recibiendo %1$d archivo\u2026</item>
+        <item quantity="other">Recibiendo %1$d archivos\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Enviar archivos</string>
+    <string name="tile_subtitle_send">Elige dispositivo y archivos</string>
+    <string name="onboard_title_3">Acceso rápido de ajustes</string>
+    <string name="onboard_body_3">Añade el acceso a la barra de notificaciones para controlar la recepción con un toque, incluso con la app cerrada.</string>
+</resources>

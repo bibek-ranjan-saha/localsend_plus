@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Tegel Snelle instellingen</string>
+    <string name="settings_quick_tile_desc">Voeg een tegel toe aan je meldingenpaneel om ontvangen in of uit te schakelen</string>
+    <string name="tile_label_active">Ontvangen actief</string>
+    <string name="tile_label_inactive">Ontvangen uitgeschakeld</string>
+    <string name="tile_subtitle_active">Klaar om bestanden te ontvangen</string>
+    <string name="tile_subtitle_inactive">Tik om in te schakelen</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">%1$d bestand ontvangen\u2026</item>
+        <item quantity="other">%1$d bestanden ontvangen\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Bestanden verzenden</string>
+    <string name="tile_subtitle_send">Kies een apparaat en bestanden</string>
+    <string name="onboard_title_3">Tegel Snelle instellingen</string>
+    <string name="onboard_body_3">Voeg de tegel toe aan je meldingenpaneel voor ontvangstbediening met één tik, zelfs als de app is gesloten.</string>
+</resources>

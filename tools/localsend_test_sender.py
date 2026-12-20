@@ -193,7 +193,6 @@ def fetch_receiver_info(host: str, port: int, timeout: float = 5.0) -> ReceiverI
 def prepare_upload(
     host: str,
     port: int,
-    receiver: ReceiverInfo,
     file_path: str,
     digest: str,
     alias: str,
@@ -428,7 +427,6 @@ def send_file(
     session_id, file_id, token = prepare_upload(
         options.host,
         options.port,
-        receiver,
         options.file_path,
         digest,
         options.alias,
@@ -566,7 +564,9 @@ def setup_adb_forward(port: int, serial: Optional[str] = None) -> EmulatorForwar
             existing_ports.append(int(local[4:]))
 
     try:
-        _run_adb(adb, "-s", serial, "shell", "am", "start", "-n", "com.crazylabs.localsendplus/.MainActivity")
+        launch = _run_adb(adb, "-s", serial, "shell", "am", "start", "-W", "-n", "com.crazylabs.localsendplus/.MainActivity")
+        if any(line.startswith(("Error", "Status: timeout")) for line in launch.splitlines()):
+            raise SenderError(launch)
     except SenderError as error:
         raise SenderError(f"Could not open LocalSend Plus on {serial}. Install the build on that emulator. {error}") from error
 
@@ -1055,6 +1055,12 @@ def main() -> int:
         parser.error("--emulator is for --headless; use the emulator button in the UI")
 
     if args.headless:
+        file_path = args.file
+        if not file_path:
+            if args.sample_mb is None:
+                parser.error("--headless requires --file or --sample-mb")
+            file_path = str(create_sample_file(args.sample_mb))
+            print(f"Created sample file: {file_path}")
         if args.emulator:
             try:
                 forward = setup_adb_forward(args.port, args.serial)
@@ -1063,12 +1069,6 @@ def main() -> int:
                 return 2
             args.host, args.port = "127.0.0.1", forward.local_port
             print(f"Forwarded {args.host}:{args.port} to {forward.serial}:{DEFAULT_PORT}")
-        file_path = args.file
-        if not file_path:
-            if args.sample_mb is None:
-                parser.error("--headless requires --file or --sample-mb")
-            file_path = str(create_sample_file(args.sample_mb))
-            print(f"Created sample file: {file_path}")
         options = SendOptions(
             host=args.host,
             port=args.port,

@@ -177,20 +177,9 @@
     <string name="settings_fingerprint">Cap jari peranti</string>
     <string name="settings_fingerprint_desc">Pengecam unik untuk peranti ini di rangkaian</string>
     <string name="settings_protocol_info">Protokol: LocalSend v2.0 · Port: %1$d · Multicast: 224.0.0.167</string>
-    <string name="settings_quick_tile">Jubin Tetapan Pantas</string>
-    <string name="settings_quick_tile_desc">Tambah jubin pada teduhan pemberitahuan untuk menghidupkan atau mematikan penerimaan</string>
     <string name="settings_save">Simpan</string>
     <string name="saved">Disimpan</string>
     <string name="reset_to_default">Tetap semula kepada lalai</string>
-    <string name="tile_label_active">Penerimaan Hidup</string>
-    <string name="tile_label_inactive">Penerimaan Mati</string>
-    <string name="tile_subtitle_active">Bersedia untuk menerima fail</string>
-    <string name="tile_subtitle_inactive">Ketik untuk hidupkan</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="other">Menerima %1$d fail\u2026</item>
-    </plurals>
-    <string name="tile_label_send">Hantar Fail</string>
-    <string name="tile_subtitle_send">Pilih peranti dan fail</string>
     <string name="notif_channel_service">Perkhidmatan latar</string>
     <string name="notif_channel_transfers">Pemindahan fail</string>
     <string name="notif_channel_service_desc">Mengekalkan peranti ini boleh ditemui di rangkaian</string>
@@ -230,8 +219,6 @@
     <string name="onboard_body_1">Kongsi fail antara telefon, komputer dan TV ini — tanpa internet, tanpa akaun.</string>
     <string name="onboard_title_2">Cara ia berfungsi</string>
     <string name="onboard_body_2">Buka LocalSend pada peranti lain di rangkaian Wi-Fi yang sama. TV anda akan muncul secara automatik dalam senarai peranti.</string>
-    <string name="onboard_title_3">Jubin Tetapan Pantas</string>
-    <string name="onboard_body_3">Tambah jubin pada teduhan pemberitahuan untuk kawalan terima satu ketikan, walaupun aplikasi ditutup.</string>
     <string name="onboard_title_4">Bersedia!</string>
     <string name="onboard_body_4">TV anda kini boleh ditemui. Hantar fail daripada mana-mana peranti yang serasi dengan LocalSend untuk bermula.</string>
     <string name="onboard_body_send">Pilih peranti berdekatan, pilih fail di TV ini, dan lihat ia dihantar — dengan kemajuan langsung untuk setiap fail.</string>

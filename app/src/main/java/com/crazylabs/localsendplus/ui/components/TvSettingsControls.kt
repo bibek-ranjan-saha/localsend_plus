@@ -33,6 +33,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -40,6 +41,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
@@ -139,34 +142,55 @@ fun AccentSwatch(
     var focused by remember { mutableStateOf(false) }
     val clickSound = rememberClickSound()
     val activate = { clickSound(); onClick() }
-    TvFocusFrame(
-        focused = focused,
-        cornerRadius = 20.dp,
-        ringGap = 5.dp,
+    Column(
         modifier = modifier,
-    ) { highlighted ->
-        val fill = if (highlighted) colors.focusedColor(color) else color
-        Surface(
-            onClick = activate,
-            modifier = Modifier
-                .semantics {
-                    role = Role.Button
-                    this.selected = selected
-                    if (label != null) contentDescription = label
-                }
-                .touchClickable(enabled = focusable && gate, onClick = activate)
-                .focusProperties { canFocus = focusable && gate }
-                .onFocusChanged { focused = it.isFocused },
-            shape = ClickableSurfaceDefaults.shape(CircleShape),
-            colors = ClickableSurfaceDefaults.colors(containerColor = color, focusedContainerColor = fill),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.985f),
-        ) {
-            Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                if (selected) {
-                    val tint = if (highlighted) focusFillContentColor(fill) else Color.White
-                    AppIcon(AppIconKind.CHECK, tint = tint, size = 18.dp)
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        TvFocusFrame(
+            focused = focused,
+            cornerRadius = 12.dp,
+            ringGap = 4.dp,
+        ) { highlighted ->
+            Surface(
+                onClick = activate,
+                modifier = Modifier
+                    .semantics {
+                        role = Role.Button
+                        this.selected = selected
+                        if (label != null) contentDescription = label
+                    }
+                    .touchClickable(enabled = focusable && gate, onClick = activate)
+                    .focusProperties { canFocus = focusable && gate }
+                    .onFocusChanged { focused = it.isFocused },
+                shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
+                colors = ClickableSurfaceDefaults.colors(
+                    containerColor = Color.Transparent,
+                    focusedContainerColor = if (highlighted) colors.textPrimary else Color.Transparent,
+                ),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 0.985f),
+            ) {
+                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier.size(32.dp).background(color, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (selected) AppIcon(AppIconKind.CHECK, tint = focusFillContentColor(color), size = 18.dp)
+                    }
                 }
             }
+        }
+        if (label != null) {
+            Text(
+                text = label,
+                modifier = Modifier.width(62.dp).clearAndSetSemantics {},
+                color = if (selected) colors.textPrimary else colors.textSecondary,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                textAlign = TextAlign.Center,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

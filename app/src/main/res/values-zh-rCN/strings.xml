@@ -177,20 +177,9 @@
     <string name="settings_fingerprint">设备指纹</string>
     <string name="settings_fingerprint_desc">此设备在网络上的唯一标识符</string>
     <string name="settings_protocol_info">协议：LocalSend v2.0 · 端口：%1$d · 组播：224.0.0.167</string>
-    <string name="settings_quick_tile">快捷设置磁贴</string>
-    <string name="settings_quick_tile_desc">在通知栏添加磁贴以切换接收开关</string>
     <string name="settings_save">保存</string>
     <string name="saved">已保存</string>
     <string name="reset_to_default">恢复默认</string>
-    <string name="tile_label_active">接收中</string>
-    <string name="tile_label_inactive">接收已关闭</string>
-    <string name="tile_subtitle_active">准备接收文件</string>
-    <string name="tile_subtitle_inactive">点击以启用</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="other">正在接收 %1$d 个文件\u2026</item>
-    </plurals>
-    <string name="tile_label_send">发送文件</string>
-    <string name="tile_subtitle_send">选择设备和文件</string>
     <string name="notif_channel_service">后台服务</string>
     <string name="notif_channel_transfers">文件传输</string>
     <string name="notif_channel_service_desc">使此设备在网络上保持可发现</string>
@@ -230,8 +219,6 @@
     <string name="onboard_body_1">无需互联网、无需账户，即可在手机、电脑和电视之间共享文件。</string>
     <string name="onboard_title_2">工作原理</string>
     <string name="onboard_body_2">在同一 Wi-Fi 网络的另一台设备上打开 LocalSend。您的电视会自动出现在设备列表中。</string>
-    <string name="onboard_title_3">快捷设置磁贴</string>
-    <string name="onboard_body_3">在通知栏添加磁贴，即使应用关闭也能一键控制接收。</string>
     <string name="onboard_title_4">准备就绪！</string>
     <string name="onboard_body_4">您的电视现在可被发现。从任何兼容 LocalSend 的设备发送文件即可开始。</string>
     <string name="onboard_body_send">选择附近的设备，在本电视上挑选文件，然后看着它们发送出去 — 每个文件都有实时进度显示。</string>

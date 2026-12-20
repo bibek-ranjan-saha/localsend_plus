@@ -183,23 +183,9 @@
     <string name="settings_fingerprint">Отпечаток устройства</string>
     <string name="settings_fingerprint_desc">Уникальный идентификатор этого устройства в сети</string>
     <string name="settings_protocol_info">Протокол: LocalSend v2.0 · Порт: %1$d · Multicast: 224.0.0.167</string>
-    <string name="settings_quick_tile">Плитка быстрых настроек</string>
-    <string name="settings_quick_tile_desc">Добавьте плитку в панель уведомлений для переключения приёма</string>
     <string name="settings_save">Сохранить</string>
     <string name="saved">Сохранено</string>
     <string name="reset_to_default">Сбросить по умолчанию</string>
-    <string name="tile_label_active">Приём включён</string>
-    <string name="tile_label_inactive">Приём выключен</string>
-    <string name="tile_subtitle_active">Готово к приёму файлов</string>
-    <string name="tile_subtitle_inactive">Нажмите, чтобы включить</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="one">Получение: %1$d файла\u2026</item>
-        <item quantity="few">Получение: %1$d файлов\u2026</item>
-        <item quantity="many">Получение: %1$d файлов\u2026</item>
-        <item quantity="other">Получение: %1$d файла\u2026</item>
-    </plurals>
-    <string name="tile_label_send">Отправить файлы</string>
-    <string name="tile_subtitle_send">Выберите устройство и файлы</string>
     <string name="notif_channel_service">Фоновая служба</string>
     <string name="notif_channel_transfers">Передачи файлов</string>
     <string name="notif_channel_service_desc">Держит устройство видимым в сети</string>
@@ -242,8 +228,6 @@
     <string name="onboard_body_1">Делитесь файлами между телефонами, компьютерами и телевизором — без интернета, без аккаунта.</string>
     <string name="onboard_title_2">Как это работает</string>
     <string name="onboard_body_2">Откройте LocalSend на другом устройстве в той же сети Wi-Fi. Ваш ТВ автоматически появится в списке устройств.</string>
-    <string name="onboard_title_3">Плитка быстрых настроек</string>
-    <string name="onboard_body_3">Добавьте плитку в панель уведомлений для управления приёмом в одно касание, даже когда приложение закрыто.</string>
     <string name="onboard_title_4">Готово!</string>
     <string name="onboard_body_4">Ваш ТВ теперь виден. Отправьте файл с любого совместимого с LocalSend устройства, чтобы начать.</string>
     <string name="onboard_body_send">Выберите устройство рядом, выберите файлы на этом ТВ и наблюдайте отправку — с живым прогрессом для каждого файла.</string>

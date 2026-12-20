@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Riquadro Impostazioni rapide</string>
+    <string name="settings_quick_tile_desc">Aggiungi un riquadro all\u2019area notifiche per attivare/disattivare la ricezione</string>
+    <string name="tile_label_active">Ricezione attiva</string>
+    <string name="tile_label_inactive">Ricezione disattivata</string>
+    <string name="tile_subtitle_active">Pronto a ricevere file</string>
+    <string name="tile_subtitle_inactive">Tocca per attivare</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Ricezione di %1$d file\u2026</item>
+        <item quantity="other">Ricezione di %1$d file\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Invia file</string>
+    <string name="tile_subtitle_send">Scegli un dispositivo e i file</string>
+    <string name="onboard_title_3">Riquadro Impostazioni rapide</string>
+    <string name="onboard_body_3">Aggiungi il riquadro all\u2019area notifiche per controllare la ricezione con un tocco, anche ad app chiusa.</string>
+</resources>

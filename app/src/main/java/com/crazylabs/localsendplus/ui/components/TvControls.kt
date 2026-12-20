@@ -124,10 +124,14 @@ fun TvButton(
     ) { highlighted ->
         val fill = when {
             !highlighted -> bg
-            destructive -> colors.focusedColor(colors.error)
+            destructive -> colors.destructiveFocus
             else -> colors.textPrimary
         }
-        val fg = if (highlighted) focusFillContentColor(fill) else baseContentColor
+        val fg = when {
+            !highlighted -> baseContentColor
+            destructive -> colors.onDestructiveFocus
+            else -> focusFillContentColor(fill)
+        }
         Surface(
             onClick = activate,
             modifier = Modifier

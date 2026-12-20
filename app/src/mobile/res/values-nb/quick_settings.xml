@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Hurtiginnstilling-flis</string>
+    <string name="settings_quick_tile_desc">Legg til en flis i varslingspanelet for å slå mottak av og på</string>
+    <string name="tile_label_active">Mottak aktivt</string>
+    <string name="tile_label_inactive">Mottak inaktivert</string>
+    <string name="tile_subtitle_active">Klar til å motta filer</string>
+    <string name="tile_subtitle_inactive">Trykk for å aktivere</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Mottar %1$d fil\u2026</item>
+        <item quantity="other">Mottar %1$d filer\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Send filer</string>
+    <string name="tile_subtitle_send">Velg en enhet og filer</string>
+    <string name="onboard_title_3">Hurtiginnstilling-flis</string>
+    <string name="onboard_body_3">Legg til flisen i varslingspanelet for mottakskontroll med ett trykk, selv når appen er lukket.</string>
+</resources>

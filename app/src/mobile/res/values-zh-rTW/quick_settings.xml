@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">快速設定圖塊</string>
+    <string name="settings_quick_tile_desc">在通知欄新增圖塊以切換接收開關</string>
+    <string name="tile_label_active">接收中</string>
+    <string name="tile_label_inactive">接收已關閉</string>
+    <string name="tile_subtitle_active">準備好接收檔案</string>
+    <string name="tile_subtitle_inactive">輕觸以啟用</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="other">正在接收 %1$d 個檔案\u2026</item>
+    </plurals>
+    <string name="tile_label_send">傳送檔案</string>
+    <string name="tile_subtitle_send">選擇裝置和檔案</string>
+    <string name="onboard_title_3">快速設定圖塊</string>
+    <string name="onboard_body_3">在通知欄新增圖塊，即使應用程式關閉也能一鍵控制接收。</string>
+</resources>

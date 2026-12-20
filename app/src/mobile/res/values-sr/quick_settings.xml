@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Плочица брзих подешавања</string>
+    <string name="settings_quick_tile_desc">Додајте плочицу у панел са обавештењима за укључивање/искључивање пријема</string>
+    <string name="tile_label_active">Примање активно</string>
+    <string name="tile_label_inactive">Примање неактивно</string>
+    <string name="tile_subtitle_active">Спремно за пријем датотека</string>
+    <string name="tile_subtitle_inactive">Додирните за укључивање</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Примање %1$d датотеке\u2026</item>
+        <item quantity="few">Примање %1$d датотека\u2026</item>
+        <item quantity="other">Примање %1$d датотека\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Пошаљи датотеке</string>
+    <string name="tile_subtitle_send">Изаберите уређај и датотеке</string>
+    <string name="onboard_title_3">Плочица брзих подешавања</string>
+    <string name="onboard_body_3">Додајте плочицу у панел са обавештењима за контролу пријема једним додиром, чак и када је апликација затворена.</string>
+</resources>

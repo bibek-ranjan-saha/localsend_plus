@@ -181,22 +181,9 @@
     <string name="settings_fingerprint">Otisak uređaja</string>
     <string name="settings_fingerprint_desc">Jedinstveni identifikator ovog uređaja na mreži</string>
     <string name="settings_protocol_info">Protokol: LocalSend v2.0 · Priključak: %1$d · Multicast: 224.0.0.167</string>
-    <string name="settings_quick_tile">Pločica brzih postavki</string>
-    <string name="settings_quick_tile_desc">Dodajte pločicu u ladicu obavijesti za uključivanje/isključivanje primanja</string>
     <string name="settings_save">Spremi</string>
     <string name="saved">Spremljeno</string>
     <string name="reset_to_default">Vrati na zadano</string>
-    <string name="tile_label_active">Primanje uključeno</string>
-    <string name="tile_label_inactive">Primanje isključeno</string>
-    <string name="tile_subtitle_active">Spremno za primanje datoteka</string>
-    <string name="tile_subtitle_inactive">Dodirnite za uključivanje</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="one">Primanje %1$d datoteke\u2026</item>
-        <item quantity="few">Primanje %1$d datoteka\u2026</item>
-        <item quantity="other">Primanje %1$d datoteka\u2026</item>
-    </plurals>
-    <string name="tile_label_send">Slanje datoteka</string>
-    <string name="tile_subtitle_send">Odaberite uređaj i datoteke</string>
     <string name="notif_channel_service">Pozadinska usluga</string>
     <string name="notif_channel_transfers">Prijenosi datoteka</string>
     <string name="notif_channel_service_desc">Održava ovaj uređaj vidljivim na mreži</string>
@@ -238,8 +225,6 @@
     <string name="onboard_body_1">Dijelite datoteke između telefona, računala i ovog TV-a — bez interneta i bez računa.</string>
     <string name="onboard_title_2">Kako radi</string>
     <string name="onboard_body_2">Otvorite LocalSend na drugom uređaju na istoj Wi-Fi mreži. Vaš TV automatski će se pojaviti na popisu uređaja.</string>
-    <string name="onboard_title_3">Pločica brzih postavki</string>
-    <string name="onboard_body_3">Dodajte pločicu u ladicu obavijesti za upravljanje primanjem jednim dodirom, čak i kad je aplikacija zatvorena.</string>
     <string name="onboard_title_4">Spremno!</string>
     <string name="onboard_body_4">Vaš TV sada je vidljiv. Pošaljite datoteku s bilo kojeg uređaja kompatibilnog s LocalSendom za početak.</string>
     <string name="onboard_body_send">Odaberite uređaj u blizini, odaberite datoteke na ovom TV-u i gledajte kako odlaze — s napretkom uživo za svaku datoteku.</string>

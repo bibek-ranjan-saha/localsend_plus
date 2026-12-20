@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Snabbinställningspanel</string>
+    <string name="settings_quick_tile_desc">Lägg till en panel i aviseringarna för att växla mottagning</string>
+    <string name="tile_label_active">Mottagning aktiv</string>
+    <string name="tile_label_inactive">Mottagning inaktiv</string>
+    <string name="tile_subtitle_active">Redo att ta emot filer</string>
+    <string name="tile_subtitle_inactive">Tryck för att aktivera</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Tar emot %1$d fil\u2026</item>
+        <item quantity="other">Tar emot %1$d filer\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Skicka filer</string>
+    <string name="tile_subtitle_send">Välj enhet och filer</string>
+    <string name="onboard_title_3">Snabbinställningspanel</string>
+    <string name="onboard_body_3">Lägg till panelen i aviseringarna för mottagningskontroll med ett tryck, även när appen är stängd.</string>
+</resources>

@@ -183,23 +183,9 @@
     <string name="settings_fingerprint">טביעת אצבע של המכשיר</string>
     <string name="settings_fingerprint_desc">מזהה ייחודי של מכשיר זה ברשת</string>
     <string name="settings_protocol_info">פרוטוקול: LocalSend v2.0 · יציאה: %1$d · Multicast: 224.0.0.167</string>
-    <string name="settings_quick_tile">אריח הגדרות מהירות</string>
-    <string name="settings_quick_tile_desc">הוספת אריח לווילון ההתראות להפעלה או כיבוי של הקבלה</string>
     <string name="settings_save">שמירה</string>
     <string name="saved">נשמר</string>
     <string name="reset_to_default">איפוס לברירת מחדל</string>
-    <string name="tile_label_active">הקבלה פעילה</string>
-    <string name="tile_label_inactive">הקבלה כבויה</string>
-    <string name="tile_subtitle_active">מוכן לקבל קבצים</string>
-    <string name="tile_subtitle_inactive">הקישו להפעלה</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="one">מתקבל %1$d קובץ\u2026</item>
-        <item quantity="two">מתקבלים %1$d קבצים\u2026</item>
-        <item quantity="many">מתקבלים %1$d קבצים\u2026</item>
-        <item quantity="other">מתקבלים %1$d קבצים\u2026</item>
-    </plurals>
-    <string name="tile_label_send">שליחת קבצים</string>
-    <string name="tile_subtitle_send">בחירת מכשיר וקבצים</string>
     <string name="notif_channel_service">שירות רקע</string>
     <string name="notif_channel_transfers">העברות קבצים</string>
     <string name="notif_channel_service_desc">משאיר מכשיר זה גלוי ברשת</string>
@@ -242,8 +228,6 @@
     <string name="onboard_body_1">שתפו קבצים בין טלפונים, מחשבים וטלוויזיה זו — בלי אינטרנט ובלי חשבון.</string>
     <string name="onboard_title_2">איך זה עובד</string>
     <string name="onboard_body_2">פתחו את LocalSend במכשיר אחר על אותה רשת Wi-Fi. הטלוויזיה תופיע אוטומטית ברשימת המכשירים.</string>
-    <string name="onboard_title_3">אריח הגדרות מהירות</string>
-    <string name="onboard_body_3">הוסיפו את האריח לווילון ההתראות לשליטה בקבלה בלחיצה אחת, גם כשהאפליקציה סגורה.</string>
     <string name="onboard_title_4">מוכן!</string>
     <string name="onboard_body_4">הטלוויזיה גלויה כעת. שלחו קובץ מכל מכשיר תואם LocalSend כדי להתחיל.</string>
     <string name="onboard_body_send">בחרו מכשיר בקרבת מקום, בחרו קבצים בטלוויזיה זו וצפו בהם נשלחים — עם התקדמות חיה לכל קובץ.</string>

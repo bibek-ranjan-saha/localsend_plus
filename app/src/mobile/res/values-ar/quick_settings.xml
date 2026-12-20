@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">بلاطة الإعدادات السريعة</string>
+    <string name="settings_quick_tile_desc">أضف بلاطة إلى ستارة الإشعارات لتبديل الاستقبال</string>
+    <string name="tile_label_active">الاستقبال مفعّل</string>
+    <string name="tile_label_inactive">الاستقبال معطّل</string>
+    <string name="tile_subtitle_active">جاهز لاستقبال الملفات</string>
+    <string name="tile_subtitle_inactive">انقر للتفعيل</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="zero">جارٍ استقبال %1$d ملفات\u2026</item>
+        <item quantity="one">جارٍ استقبال %1$d ملف\u2026</item>
+        <item quantity="two">جارٍ استقبال %1$d ملفين\u2026</item>
+        <item quantity="few">جارٍ استقبال %1$d ملفات\u2026</item>
+        <item quantity="many">جارٍ استقبال %1$d ملفًا\u2026</item>
+        <item quantity="other">جارٍ استقبال %1$d ملف\u2026</item>
+    </plurals>
+    <string name="tile_label_send">إرسال الملفات</string>
+    <string name="tile_subtitle_send">اختر جهازاً وملفات</string>
+    <string name="onboard_title_3">بلاطة الإعدادات السريعة</string>
+    <string name="onboard_body_3">أضف البلاطة إلى ستارة الإشعارات للتحكم في الاستقبال بنقرة واحدة، حتى عندما يكون التطبيق مغلقاً.</string>
+</resources>

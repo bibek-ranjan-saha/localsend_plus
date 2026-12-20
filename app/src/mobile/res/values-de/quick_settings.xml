@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Schnelleinstellungs-Kachel</string>
+    <string name="settings_quick_tile_desc">Kachel zur Benachrichtigungsleiste hinzufügen, um den Empfang umzuschalten</string>
+    <string name="tile_label_active">Empfang aktiv</string>
+    <string name="tile_label_inactive">Empfang inaktiv</string>
+    <string name="tile_subtitle_active">Bereit zum Empfangen</string>
+    <string name="tile_subtitle_inactive">Zum Aktivieren tippen</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Empfange %1$d Datei\u2026</item>
+        <item quantity="other">Empfange %1$d Dateien\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Dateien senden</string>
+    <string name="tile_subtitle_send">Gerät und Dateien wählen</string>
+    <string name="onboard_title_3">Schnelleinstellungs-Kachel</string>
+    <string name="onboard_body_3">Füge die Kachel zur Benachrichtigungsleiste hinzu für Empfangssteuerung per Fingertipp, auch bei geschlossener App.</string>
+</resources>

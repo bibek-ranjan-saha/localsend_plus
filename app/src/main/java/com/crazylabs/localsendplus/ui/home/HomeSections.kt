@@ -187,7 +187,7 @@ private fun RecentFileTile(recent: RecentFile, onClick: () -> Unit, modifier: Mo
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(recent.kind)
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = recent.file.name, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                HomeFileName(recent.file.name, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = colors.textPrimary)
                 Text(text = formatBytes(recent.sizeBytes), fontSize = 14.sp, color = colors.textSecondary, maxLines = 1)
             }
         }

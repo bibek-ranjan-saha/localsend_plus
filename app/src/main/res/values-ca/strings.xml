@@ -179,21 +179,9 @@
     <string name="settings_fingerprint">Empremta del dispositiu</string>
     <string name="settings_fingerprint_desc">Identificador únic d\'aquest dispositiu a la xarxa</string>
     <string name="settings_protocol_info">Protocol: LocalSend v2.0 · Port: %1$d · Multicast: 224.0.0.167</string>
-    <string name="settings_quick_tile">Rajola de Configuració ràpida</string>
-    <string name="settings_quick_tile_desc">Afegeix una rajola al panell de notificacions per activar la recepció</string>
     <string name="settings_save">Desa</string>
     <string name="saved">Desat</string>
     <string name="reset_to_default">Restableix el valor per defecte</string>
-    <string name="tile_label_active">Recepció activa</string>
-    <string name="tile_label_inactive">Recepció desactivada</string>
-    <string name="tile_subtitle_active">A punt per rebre fitxers</string>
-    <string name="tile_subtitle_inactive">Toca per activar</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="one">Rebent %1$d fitxer\u2026</item>
-        <item quantity="other">Rebent %1$d fitxers\u2026</item>
-    </plurals>
-    <string name="tile_label_send">Envia fitxers</string>
-    <string name="tile_subtitle_send">Tria un dispositiu i els fitxers</string>
     <string name="notif_channel_service">Servei en segon pla</string>
     <string name="notif_channel_transfers">Transferències de fitxers</string>
     <string name="notif_channel_service_desc">Manté aquest dispositiu visible a la xarxa</string>
@@ -234,8 +222,6 @@
     <string name="onboard_body_1">Comparteix fitxers entre telèfons, ordinadors i aquest TV — sense internet ni cap compte.</string>
     <string name="onboard_title_2">Com funciona</string>
     <string name="onboard_body_2">Obre LocalSend en un altre dispositiu de la mateixa Wi-Fi. El teu TV apareixerà automàticament a la llista de dispositius.</string>
-    <string name="onboard_title_3">Rajola de Configuració ràpida</string>
-    <string name="onboard_body_3">Afegeix la rajola al panell de notificacions per controlar la recepció amb un toc, fins i tot amb l\'app tancada.</string>
     <string name="onboard_title_4">A punt!</string>
     <string name="onboard_body_4">El teu TV ja és visible. Envia un fitxer des de qualsevol dispositiu compatible amb LocalSend per començar.</string>
     <string name="onboard_body_send">Tria un dispositiu proper, tria fitxers d\'aquest TV i mira com s\'envien — amb progrés en directe per a cada fitxer.</string>

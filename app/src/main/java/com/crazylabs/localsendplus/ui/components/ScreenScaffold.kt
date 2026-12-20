@@ -49,13 +49,14 @@ fun ScreenScaffold(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
+    dense: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = AppTheme.colors
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val compact = windowClassFor(maxWidth) == WindowClass.COMPACT
-        val compactHeader = maxWidth < 640.dp
+        val compactHeader = maxWidth < 640.dp || dense
         val insets = screenInsetsFor(maxWidth)
         CompositionLocalProvider(LocalCompactHeader provides compactHeader) {
             Column(modifier = Modifier.fillMaxSize()) {
@@ -66,8 +67,8 @@ fun ScreenScaffold(
                             .padding(
                                 start = insets.horizontal,
                                 end = insets.horizontal,
-                                top = insets.vertical,
-                                bottom = if (compact) 6.dp else 10.dp,
+                                top = if (dense) 6.dp else insets.vertical,
+                                bottom = if (compact || dense) 6.dp else 10.dp,
                             ),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(if (compactHeader) 8.dp else 12.dp),
@@ -104,8 +105,8 @@ fun ScreenScaffold(
                             .padding(
                                 start = insets.horizontal,
                                 end = insets.horizontal,
-                                top = if (compact) 8.dp else 16.dp,
-                                bottom = insets.vertical,
+                                top = if (dense) 4.dp else if (compact) 8.dp else 16.dp,
+                                bottom = if (dense) 4.dp else insets.vertical,
                             ),
                     ) {
                         content()

@@ -17,6 +17,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.security.MessageDigest
@@ -26,7 +27,6 @@ import java.util.concurrent.Semaphore
 import java.util.concurrent.SynchronousQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 
 internal interface LocalSendServerHandler {
     fun deviceInfo(): DeviceInfo
@@ -62,8 +62,7 @@ internal class LocalSendHttpServer(
         private const val MAX_UNDECLARED_UPLOAD_BYTES = 100L * 1024 * 1024
     }
 
-    private val isRunning = AtomicBoolean(false)
-    private var serverSocket: ServerSocket? = null
+    @Volatile private var serverSocket: ServerSocket? = null
     private val deviceAdapter = moshi.adapter(DeviceInfo::class.java)
     private val mapAdapter = moshi.adapter<Map<String, String>>(Types.newParameterizedType(Map::class.java, String::class.java, String::class.java))
     private val pool = ThreadPoolExecutor(4, 24, 30L, TimeUnit.SECONDS, SynchronousQueue()) { r -> Thread(r, "ls-http").apply { isDaemon = true } }
@@ -78,36 +77,64 @@ internal class LocalSendHttpServer(
     private val activeUploads = ConcurrentHashMap<String, MutableSet<Socket>>()
     private val destinationLock = Any()
 
+    @Synchronized
     fun start() {
-        if (isRunning.getAndSet(true)) return
+        if (serverSocket != null) return
+        val listener = runCatching { ServerSocket() }.getOrElse { error ->
+            Log.e(TAG, "could not create the receive socket", error)
+            return
+        }
+        try {
+            listener.reuseAddress = true
+            listener.receiveBufferSize = SOCKET_BUFFER_SIZE
+            listener.bind(InetSocketAddress(port))
+        } catch (error: IOException) {
+            runCatching { listener.close() }
+            Log.e(TAG, "could not listen on port $port", error)
+            return
+        }
+        serverSocket = listener
         Thread({
             try {
-                serverSocket = ServerSocket(port).apply { receiveBufferSize = SOCKET_BUFFER_SIZE }
-                Log.i(TAG, "HTTP server listening on port $port")
-                while (isRunning.get()) {
-                    val client = try { serverSocket!!.accept() } catch (e: Exception) {
-                        if (isRunning.get()) Log.e(TAG, "accept failed", e)
+                Log.i(TAG, "HTTP server listening on port ${listener.localPort}")
+                while (serverSocket === listener) {
+                    val client = listener.accept()
+                    activeClients += client
+                    if (serverSocket !== listener) {
+                        activeClients.remove(client)
+                        client.close()
                         break
                     }
-                    activeClients += client
                     try {
-                        pool.execute { try { handleConnection(client) } finally { activeClients.remove(client) } }
-                    } catch (error: Exception) {
+                        pool.execute {
+                            try {
+                                handleConnection(client)
+                            } finally {
+                                activeClients.remove(client)
+                            }
+                        }
+                    } catch (error: java.util.concurrent.RejectedExecutionException) {
                         activeClients.remove(client)
                         runCatching { respondJson(client.getOutputStream(), 503, """{"message":"Server busy"}""") }
                         runCatching { client.close() }
-                        if (isRunning.get()) Log.e(TAG, "could not schedule client", error)
                     }
                 }
-            } catch (e: Exception) {
-                Log.e(TAG, "server error", e); isRunning.set(false)
+            } catch (error: IOException) {
+                if (serverSocket === listener) Log.e(TAG, "accept failed", error)
+            } finally {
+                runCatching { listener.close() }
+                synchronized(this) {
+                    if (serverSocket === listener) serverSocket = null
+                }
             }
         }, "ls-http-accept").apply { isDaemon = true }.start()
     }
 
+    @Synchronized
     fun stop() {
-        isRunning.set(false)
-        runCatching { serverSocket?.close() }; serverSocket = null
+        val listener = serverSocket
+        serverSocket = null
+        runCatching { listener?.close() }
         cancelledSessions.addAll(activeUploads.keys)
         activeClients.forEach { runCatching { it.close() } }; activeClients.clear()
         sessions.keys.toList().forEach { handler.onSessionCancelled(it) }

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Gyorsbeállítás csempe</string>
+    <string name="settings_quick_tile_desc">Csempe hozzáadása az értesítési sávhoz a fogadás ki- és bekapcsolásához</string>
+    <string name="tile_label_active">Fogadás bekapcsolva</string>
+    <string name="tile_label_inactive">Fogadás kikapcsolva</string>
+    <string name="tile_subtitle_active">Kész a fájlok fogadására</string>
+    <string name="tile_subtitle_inactive">Koppintson a bekapcsoláshoz</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">%1$d fájl fogadása\u2026</item>
+        <item quantity="other">%1$d fájl fogadása\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Fájlok küldése</string>
+    <string name="tile_subtitle_send">Válasszon eszközt és fájlokat</string>
+    <string name="onboard_title_3">Gyorsbeállítás csempe</string>
+    <string name="onboard_body_3">Adja hozzá a csempét az értesítési sávhoz az egykoppintásos fogadásvezérléshez, még zárt alkalmazásnál is.</string>
+</resources>

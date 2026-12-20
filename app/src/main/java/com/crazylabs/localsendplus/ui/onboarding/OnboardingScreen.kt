@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
+import com.crazylabs.localsendplus.tile.quickSettingsCopy
 import com.crazylabs.localsendplus.ui.components.AnimatedAppear
 import com.crazylabs.localsendplus.ui.components.AppIconKind
 import com.crazylabs.localsendplus.ui.components.LanguagePickerOverlay
@@ -98,15 +99,16 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                 bodyRes = R.string.onboard_body_send,
             )
         )
-        // Quick Settings tiles exist on phones/tablets, not on Android TV.
         if (!isTelevision) {
-            add(
-                OnboardingPage(
-                    icon = AppIconKind.FOLDER,
-                    titleRes = R.string.onboard_title_3,
-                    bodyRes = R.string.onboard_body_3,
+            quickSettingsCopy?.let { copy ->
+                add(
+                    OnboardingPage(
+                        icon = AppIconKind.FOLDER,
+                        titleRes = copy.onboardingTitle,
+                        bodyRes = copy.onboardingDescription,
+                    )
                 )
-            )
+            }
         }
         add(
             OnboardingPage(

@@ -179,21 +179,9 @@
     <string name="settings_fingerprint">Apparaatvingerafdruk</string>
     <string name="settings_fingerprint_desc">Unieke identificatie van dit apparaat op het netwerk</string>
     <string name="settings_protocol_info">Protocol: LocalSend v2.0 · Poort: %1$d · Multicast: 224.0.0.167</string>
-    <string name="settings_quick_tile">Tegel Snelle instellingen</string>
-    <string name="settings_quick_tile_desc">Voeg een tegel toe aan je meldingenpaneel om ontvangen in of uit te schakelen</string>
     <string name="settings_save">Opslaan</string>
     <string name="saved">Opgeslagen</string>
     <string name="reset_to_default">Terugzetten op standaard</string>
-    <string name="tile_label_active">Ontvangen actief</string>
-    <string name="tile_label_inactive">Ontvangen uitgeschakeld</string>
-    <string name="tile_subtitle_active">Klaar om bestanden te ontvangen</string>
-    <string name="tile_subtitle_inactive">Tik om in te schakelen</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="one">%1$d bestand ontvangen\u2026</item>
-        <item quantity="other">%1$d bestanden ontvangen\u2026</item>
-    </plurals>
-    <string name="tile_label_send">Bestanden verzenden</string>
-    <string name="tile_subtitle_send">Kies een apparaat en bestanden</string>
     <string name="notif_channel_service">Achtergrondservice</string>
     <string name="notif_channel_transfers">Bestandsoverdrachten</string>
     <string name="notif_channel_service_desc">Houdt dit apparaat vindbaar op het netwerk</string>
@@ -234,8 +222,6 @@
     <string name="onboard_body_1">Deel bestanden tussen telefoons, computers en deze tv — geen internet nodig, geen account vereist.</string>
     <string name="onboard_title_2">Hoe het werkt</string>
     <string name="onboard_body_2">Open LocalSend op een ander apparaat op hetzelfde wifi-netwerk. Je tv verschijnt automatisch in de apparatenlijst.</string>
-    <string name="onboard_title_3">Tegel Snelle instellingen</string>
-    <string name="onboard_body_3">Voeg de tegel toe aan je meldingenpaneel voor ontvangstbediening met één tik, zelfs als de app is gesloten.</string>
     <string name="onboard_title_4">Klaar!</string>
     <string name="onboard_body_4">Je tv is nu vindbaar. Verzend een bestand vanaf een LocalSend-compatibel apparaat om te beginnen.</string>
     <string name="onboard_body_send">Kies een apparaat in de buurt, kies bestanden op deze tv en zie ze vertrekken — met live voortgang voor elk bestand.</string>

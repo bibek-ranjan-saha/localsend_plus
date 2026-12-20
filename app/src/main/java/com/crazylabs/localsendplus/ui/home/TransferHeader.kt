@@ -6,14 +6,19 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -22,21 +27,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
+import com.crazylabs.localsendplus.data.model.FileTransferState
 import com.crazylabs.localsendplus.data.model.TransferDirection
 import com.crazylabs.localsendplus.data.model.TransferSession
 import com.crazylabs.localsendplus.data.model.TransferStage
@@ -48,7 +60,10 @@ import com.crazylabs.localsendplus.ui.components.AppSpinner
 import com.crazylabs.localsendplus.ui.components.friendlyDurationText
 import com.crazylabs.localsendplus.ui.components.progressLabel
 import com.crazylabs.localsendplus.ui.components.transferBarProgress
+import com.crazylabs.localsendplus.ui.files.FileThumbnail
+import com.crazylabs.localsendplus.ui.files.fileFallbackIcon
 import com.crazylabs.localsendplus.ui.theme.AppTheme
+import java.io.File
 import kotlin.math.roundToInt
 
 @Composable
@@ -63,9 +78,9 @@ internal fun TransferHeader(
     val receiving = session.direction == TransferDirection.RECEIVING
     val files = session.files.values
     val file = files.firstOrNull { it.status == TransferStatus.IN_PROGRESS } ?: files.firstOrNull()
-    val title = if (file == null || (pending && files.size > 1)) {
-        pluralStringResource(R.plurals.file_count_plural, files.size, files.size)
-    } else file.fileName
+    val shownFiles = if (file == null) emptyList() else {
+        listOf(file) + files.asSequence().filter { it.fileId != file.fileId }.take(2).toList()
+    }
     val speed = if (!pending && session.stage == TransferStage.TRANSFERRING && session.speedBytesPerSecond > 0) {
         stringResource(R.string.transfer_speed_eta, formatBytes(session.speedBytesPerSecond),
             friendlyDurationText(session.estimatedSecondsRemaining))
@@ -96,12 +111,37 @@ internal fun TransferHeader(
                         fontSize = if (compact) 14.sp else 17.sp, fontWeight = FontWeight.Medium,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                Text(title, color = colors.textPrimary, fontWeight = FontWeight.SemiBold,
-                    fontSize = if (compact) 25.sp else 38.sp, letterSpacing = (-0.7).sp,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (pending && files.size > 1) {
-                    files.take(3).forEach { Text(it.fileName, color = colors.textPrimary, fontSize = 16.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                val headingSize = if (compact) 25.sp else 38.sp
+                if (files.size == 1 && file != null) {
+                    HomeFileName(
+                        name = file.fileName,
+                        fontSize = headingSize,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textPrimary,
+                        letterSpacing = (-0.7).sp,
+                    )
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (shownFiles.isNotEmpty()) TransferFileStack(shownFiles)
+                        Text(
+                            text = pluralStringResource(R.plurals.file_count_plural, files.size, files.size),
+                            color = colors.textPrimary, fontWeight = FontWeight.SemiBold,
+                            fontSize = if (compact) 22.sp else 29.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    shownFiles.forEach { item ->
+                        key(item.fileId) {
+                            HomeFileName(
+                                name = item.fileName,
+                                color = colors.textPrimary,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                    }
                 }
                 val details = when {
                     pending -> stringResource(R.string.total_size, formatBytes(session.totalBytes))
@@ -127,6 +167,67 @@ internal fun TransferHeader(
         }
         if (extraCount > 0) Text(stringResource(R.string.transfers_running, extraCount + 1), color = colors.textSecondary)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { actions() }
+    }
+}
+
+@Composable
+private fun TransferFileStack(files: List<FileTransferState>) {
+    val colors = AppTheme.colors
+    val shape = RoundedCornerShape(10.dp)
+    Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
+        files.forEachIndexed { index, file ->
+            key(file.fileId) {
+                val tile = Modifier
+                    .size(36.dp)
+                    .zIndex((files.lastIndex - index).toFloat())
+                    .border(2.dp, colors.background, shape)
+                    .padding(2.dp)
+                val path = file.localPath
+                if (path != null) {
+                    FileThumbnail(File(path), modifier = tile, cornerRadius = 8.dp, knownSize = file.totalBytes)
+                } else {
+                    Box(
+                        modifier = tile.background(colors.card, RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AppIcon(fileFallbackIcon(file.fileName, file.fileType), colors.accent, size = 17.dp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Reserve the end of the line for the extension while the basename ellipsizes. */
+@Composable
+internal fun HomeFileName(
+    name: String,
+    fontSize: TextUnit,
+    fontWeight: FontWeight,
+    color: Color,
+    letterSpacing: TextUnit = TextUnit.Unspecified,
+) {
+    val filename = name.replace('\n', ' ').replace('\r', ' ').replace('\t', ' ')
+    val dot = filename.lastIndexOf('.')
+    val extension = if (dot in 1 until filename.lastIndex) filename.substring(dot) else ""
+    val base = filename.removeSuffix(extension)
+    val style = TextStyle(fontSize = fontSize, fontWeight = fontWeight, letterSpacing = letterSpacing)
+    if (extension.isEmpty()) {
+        Text(filename, color = color, style = style, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        return
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val maxExtensionWidth = maxWidth * 0.45f
+        Row(Modifier.clearAndSetSemantics { text = AnnotatedString(filename) }) {
+            Text(
+                text = base, modifier = Modifier.weight(1f, fill = false), color = color, style = style,
+                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = extension, modifier = Modifier.widthIn(max = maxExtensionWidth), color = color, style = style,
+                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

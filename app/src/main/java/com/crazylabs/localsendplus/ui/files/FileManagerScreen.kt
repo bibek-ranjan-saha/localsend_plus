@@ -95,6 +95,7 @@ fun FileManagerScreen(
         usbLocations.forEach { put(it.root.absolutePath, it.label) }
     }
     val state = rememberFileBrowserState(root)
+    var gridView by remember { mutableStateOf(LocalSendCore.settings.fileManagerGridView) }
     var viewMode by remember { mutableStateOf(if (startInReceived) FileManagerView.BROWSER else FileManagerView.HUB) }
     var enteredDirectlyInReceived by remember { mutableStateOf(startInReceived) }
     var selectMode by remember { mutableStateOf(false) }
@@ -150,7 +151,7 @@ fun FileManagerScreen(
 
     LaunchedEffect(Unit) { refreshAccess() }
     LaunchedEffect(hasBasic, hasFull) { FirebaseEvents.track("storage_access_state", "basic" to hasBasic, "full" to hasFull) }
-    LaunchedEffect(dashboardRefreshVersion, hasBasic, usbLocations, storageOperationLabel) {
+    LaunchedEffect(dashboardRefreshVersion, saveDir, hasBasic, usbLocations, storageOperationLabel) {
         if (storageOperationLabel != null) return@LaunchedEffect
         applyDashboardSnapshot(withContext(Dispatchers.IO) { loadDashboardSnapshot(context, saveDir, usbLocations, hasBasic) })
     }
@@ -265,24 +266,18 @@ fun FileManagerScreen(
             } catch (_: Exception) {
                 message = context.getString(R.string.error_storage)
             } finally {
+                showProgress.cancel()
+                state.refresh()
+                dashboardRefreshVersion++
+                onFilesChanged()
                 try {
-                    applyDashboardSnapshot(withContext(Dispatchers.IO) {
-                        loadDashboardSnapshot(context, saveDir, usbLocations, hasBasic)
-                    })
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    // The version change below retries the dashboard refresh independently.
-                } finally {
-                    showProgress.cancel()
-                    state.refresh()
-                    dashboardRefreshVersion++
-                    onFilesChanged()
                     shownAt?.let { start ->
                         delay((500L - (SystemClock.elapsedRealtime() - start)).coerceAtLeast(0L))
                         showStorageProgress = false
                         delay(popupDuration(simpleUi).toLong())
                     }
+                } finally {
+                    showStorageProgress = false
                     storageOperationLabel = null
                 }
             }
@@ -353,6 +348,7 @@ fun FileManagerScreen(
                 title = stringResource(R.string.file_manager_title),
                 onBack = handleScreenBack,
                 modifier = Modifier.blockFocusWhen(!controlsAllowed),
+                dense = viewMode == FileManagerView.BROWSER,
                 actions = {
                     FileManagerHeaderActions(
                         viewMode = viewMode, selectMode = selectMode, showSearchBar = showSearchBar,
@@ -367,7 +363,7 @@ fun FileManagerScreen(
                     if (!hasBasic) {
                         PermissionBanner(stringResource(R.string.perm_desc), stringResource(if (permanentlyDenied) R.string.perm_full_action else R.string.perm_grant), onAction = { if (permanentlyDenied) StorageAccess.openAppSettings(context) else permissionLauncher.launch(StorageAccess.basicPermissions()) }, actionModifier = Modifier.focusRequester(permissionFocus))
                         Spacer(Modifier.height(10.dp))
-                    } else if (!hasFull) {
+                    } else if (!hasFull && viewMode != FileManagerView.BROWSER) {
                         CompactPermissionStrip(stringResource(R.string.perm_full_desc), stringResource(R.string.perm_full_action)) { StorageAccess.openFullAccessSettings(context) }
                         Spacer(Modifier.height(8.dp))
                     }
@@ -405,7 +401,83 @@ fun FileManagerScreen(
                             FileManagerView.RECYCLE_BIN -> Surface(Modifier.fillMaxSize(), shape = RoundedCornerShape(14.dp), colors = SurfaceDefaults.colors(containerColor = colors.card.copy(alpha = 0.8f))) {
                                 RecycleBinView(recycleBinEntries, onRestore = ::restoreFromBin, onDeletePermanently = { pendingTrashDelete = it }, onEmptyAll = { showEmptyBinConfirm = true })
                             }
-                            FileManagerView.BROWSER -> FileManagerBrowserView(state, saveDir, root, usbLocations, crumbLabels, filter, sortMode, showSearchBar, query, searchFromRoot, searchResultCount, selectMode, selected, clipboard, pasteInProgress, anyDialog, isMediaCategory, categoryEntries, categoryLoading, searchFieldFocus, ::openOverview, ::openReceivedFolder, ::openCategory, { openFolderRoot(null) }, { openFolderRoot(it.root) }, { v -> query = v; if (v.isBlank() && filter != FileFilter.ALL) state.returnToCurrentRoot() }, { searchFromRoot = !searchFromRoot }, { sortMode = when (sortMode) { FileSortMode.NEWEST -> FileSortMode.NAME; FileSortMode.NAME -> FileSortMode.SIZE; FileSortMode.SIZE -> FileSortMode.NEWEST } }, ::pasteClipboard, { searchResultCount = it }, { f -> val p = f.absolutePath; selected = if (p in selected) selected - p else selected + p }, ::requestOpenFile, { f -> selectMode = true; selected = setOf(f.absolutePath) }, { infoFile = File(selected.first()) }, { clipboard = selected.map(::File); clipboardMove = false; exitSelection(); message = context.getString(R.string.files_copied) }, { clipboard = selected.map(::File); clipboardMove = true; exitSelection(); message = context.getString(R.string.files_ready_to_move) }, { shareFilesList(selected.map(::File)); exitSelection() }, { sftpUploads = selected.map(::File); showSftp = true }, { pendingDeleteFiles = selected.map(::File) })
+                            FileManagerView.BROWSER -> FileManagerBrowserView(
+                                state = state,
+                                saveDir = saveDir,
+                                root = root,
+                                usbLocations = usbLocations,
+                                crumbLabels = crumbLabels,
+                                filter = filter,
+                                sortMode = sortMode,
+                                showSearchBar = showSearchBar,
+                                query = query,
+                                searchFromRoot = searchFromRoot,
+                                searchResultCount = searchResultCount,
+                                selectMode = selectMode,
+                                selected = selected,
+                                clipboard = clipboard,
+                                pasteInProgress = pasteInProgress,
+                                anyDialog = anyDialog,
+                                isMediaCategory = isMediaCategory,
+                                categoryEntries = categoryEntries,
+                                categoryLoading = categoryLoading,
+                                searchFieldFocus = searchFieldFocus,
+                                gridView = gridView,
+                                onToggleGridView = {
+                                    gridView = !gridView
+                                    LocalSendCore.settings.fileManagerGridView = gridView
+                                },
+                                onOpenOverview = ::openOverview,
+                                onOpenReceived = ::openReceivedFolder,
+                                onOpenCategory = ::openCategory,
+                                onOpenStorage = { openFolderRoot(null) },
+                                onOpenUsb = { openFolderRoot(it.root) },
+                                onUpdateQuery = {
+                                    query = it
+                                    if (it.isBlank() && filter != FileFilter.ALL) state.returnToCurrentRoot()
+                                },
+                                onToggleSearchScope = { searchFromRoot = !searchFromRoot },
+                                onCycleSort = {
+                                    sortMode = when (sortMode) {
+                                        FileSortMode.NEWEST -> FileSortMode.NAME
+                                        FileSortMode.NAME -> FileSortMode.SIZE
+                                        FileSortMode.SIZE -> FileSortMode.NEWEST
+                                    }
+                                },
+                                onPaste = ::pasteClipboard,
+                                onResultsChanged = { searchResultCount = it },
+                                onToggleSelect = { file ->
+                                    val path = file.absolutePath
+                                    selected = if (path in selected) selected - path else selected + path
+                                },
+                                onOpenFile = ::requestOpenFile,
+                                onLongPressFile = { file ->
+                                    selectMode = true
+                                    selected = setOf(file.absolutePath)
+                                },
+                                onShowDetails = { infoFile = File(selected.first()) },
+                                onCopySelected = {
+                                    clipboard = selected.map(::File)
+                                    clipboardMove = false
+                                    exitSelection()
+                                    message = context.getString(R.string.files_copied)
+                                },
+                                onMoveSelected = {
+                                    clipboard = selected.map(::File)
+                                    clipboardMove = true
+                                    exitSelection()
+                                    message = context.getString(R.string.files_ready_to_move)
+                                },
+                                onShareSelected = {
+                                    shareFilesList(selected.map(::File))
+                                    exitSelection()
+                                },
+                                onUploadSelected = {
+                                    sftpUploads = selected.map(::File)
+                                    showSftp = true
+                                },
+                                onDeleteSelected = { pendingDeleteFiles = selected.map(::File) },
+                            )
                         }
                     }
                 }

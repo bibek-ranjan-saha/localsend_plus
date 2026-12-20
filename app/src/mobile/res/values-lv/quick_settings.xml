@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Ātro iestatījumu flīze</string>
+    <string name="settings_quick_tile_desc">Pievienojiet flīzi paziņojumu panelim, lai ieslēgtu vai izslēgtu saņemšanu</string>
+    <string name="tile_label_active">Saņemšana ieslēgta</string>
+    <string name="tile_label_inactive">Saņemšana izslēgta</string>
+    <string name="tile_subtitle_active">Gatavs saņemt failus</string>
+    <string name="tile_subtitle_inactive">Pieskarieties, lai ieslēgtu</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="zero">Saņem %1$d failu\u2026</item>
+        <item quantity="one">Saņem %1$d failu\u2026</item>
+        <item quantity="other">Saņem %1$d failus\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Sūtīt failus</string>
+    <string name="tile_subtitle_send">Izvēlieties ierīci un failus</string>
+    <string name="onboard_title_3">Ātro iestatījumu flīze</string>
+    <string name="onboard_body_3">Pievienojiet flīzi paziņojumu panelim, lai vadītu saņemšanu ar vienu pieskārienu pat tad, ja lietotne ir aizvērta.</string>
+</resources>

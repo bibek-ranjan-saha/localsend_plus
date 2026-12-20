@@ -4,12 +4,12 @@ package com.crazylabs.localsendplus.ui.files
 
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
-import android.media.audiofx.LoudnessEnhancer
 import android.view.KeyEvent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,12 +37,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +52,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -77,6 +82,8 @@ internal fun ExoPlayerHost(
     subtitle: String,
     isVideo: Boolean,
     previewLoader: (suspend (Long) -> Bitmap?)? = null,
+    startupPreview: (suspend () -> Bitmap?)? = null,
+    fallbackArt: Bitmap? = null,
     audioArtwork: (@Composable (playing: Boolean) -> Unit)? = null,
     shareLabel: String? = null,
     primaryErrorLabel: String? = null,
@@ -87,7 +94,6 @@ internal fun ExoPlayerHost(
     onPrevious: (() -> Unit)? = null,
     onNext: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
-    allowVolumeBoost: Boolean = false,
 ) {
     val accent = AppTheme.colors.accent
     var durationMs by remember(playerKey) { mutableLongStateOf(0L) }
@@ -95,6 +101,10 @@ internal fun ExoPlayerHost(
     val bufferedState = remember(playerKey) { mutableFloatStateOf(0f) }
     var playing by remember(playerKey) { mutableStateOf(false) }
     var prepared by remember(playerKey) { mutableStateOf(false) }
+    var playRequested by remember(player) { mutableStateOf(player.playWhenReady) }
+    var ended by remember(player) { mutableStateOf(false) }
+    var firstFrameRendered by remember(player) { mutableStateOf(false) }
+    var thumbnail by remember(player) { mutableStateOf<Bitmap?>(null) }
     var buffering by remember(playerKey) { mutableStateOf(false) }
     var failed by remember(playerKey) { mutableStateOf(false) }
     var controlsVisible by remember(playerKey) { mutableStateOf(true) }
@@ -102,16 +112,21 @@ internal fun ExoPlayerHost(
     var interaction by remember(playerKey) { mutableIntStateOf(0) }
     var seekToast by remember(playerKey) { mutableStateOf<Pair<Long, Long>?>(null) }
     var seekToastKey by remember(playerKey) { mutableIntStateOf(0) }
-    var volumeBoost by remember(playerKey) { mutableStateOf(false) }
-    var enhancer by remember(player) { mutableStateOf<LoudnessEnhancer?>(null) }
     val surfaceFocus = remember(playerKey) { FocusRequester() }
     val playFocus = remember(playerKey) { FocusRequester() }
 
-    LaunchedEffect(enhancer, volumeBoost) {
-        if (!allowVolumeBoost) return@LaunchedEffect
-        enhancer?.let { runCatching { it.setTargetGain(800); it.enabled = volumeBoost } }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    fun updateTimeline() {
+        positionState.longValue = player.currentPosition.coerceAtLeast(0L)
+        bufferedState.floatValue = (player.bufferedPercentage / 100f).coerceIn(0f, 1f)
     }
-
+    DisposableEffect(player, lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) player.pause()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
@@ -121,42 +136,63 @@ internal fun ExoPlayerHost(
                     val d = player.duration
                     if (d != C.TIME_UNSET) durationMs = d.coerceAtLeast(0L)
                 }
-                if (state == Player.STATE_ENDED) { positionState.longValue = durationMs; controlsVisible = true }
+                ended = state == Player.STATE_ENDED
+                if (ended) { positionState.longValue = durationMs; controlsVisible = true }
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
-            override fun onAudioSessionIdChanged(audioSessionId: Int) {
-                if (!allowVolumeBoost) return
-                runCatching { enhancer?.release() }
-                enhancer = runCatching { LoudnessEnhancer(audioSessionId) }.getOrNull()
-            }
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { playRequested = playWhenReady }
+            override fun onEvents(player: Player, events: Player.Events) { updateTimeline() }
+            override fun onRenderedFirstFrame() { firstFrameRendered = true }
             override fun onPlayerError(error: PlaybackException) {
                 FirebaseDiagnostics.recordException(error); failed = true; controlsVisible = true
             }
         }
         player.addListener(listener)
+        updateTimeline()
         listener.onPlaybackStateChanged(player.playbackState)
         playing = player.isPlaying
+        playRequested = player.playWhenReady
         failed = player.playerError != null
-        onDispose { player.removeListener(listener); runCatching { enhancer?.release() }; player.release() }
+        onDispose {
+            player.removeListener(listener)
+            player.release()
+        }
     }
 
     fun seekTo(target: Long, delta: Long? = null) {
-        if (!prepared) return
-        val clamped = target.coerceIn(0L, durationMs.coerceAtLeast(0L))
+        if (failed) return
+        val clamped = target.coerceIn(0L, durationMs.takeIf { it > 0L } ?: Long.MAX_VALUE)
         player.seekTo(clamped); positionState.longValue = clamped
         if (delta != null) { seekToast = clamped to delta; seekToastKey++ }
     }
-    fun seekBy(deltaMs: Long) = seekTo(positionState.longValue + deltaMs, deltaMs)
+    fun seekBy(deltaMs: Long) = seekTo(player.currentPosition + deltaMs, deltaMs)
     fun togglePlay() {
-        if (!prepared || failed) return
-        if (player.isPlaying) player.pause() else { if (player.playbackState == Player.STATE_ENDED) player.seekTo(0); player.play() }
+        if (failed) return
+        if (player.playbackState == Player.STATE_ENDED) {
+            player.seekTo(0)
+            player.play()
+        } else if (player.playWhenReady) {
+            player.pause()
+        } else {
+            player.play()
+        }
+    }
+
+    val awaitingVideoFrame = isVideo && !firstFrameRendered &&
+        (!prepared || player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO))
+    LaunchedEffect(player, awaitingVideoFrame, failed) {
+        thumbnail = if (awaitingVideoFrame && !failed) startupPreview?.invoke() else null
     }
 
     val controlsFocusable = LocalControlsFocusable.current
-    LaunchedEffect(player) {
-        while (isActive) { positionState.longValue = player.currentPosition.coerceAtLeast(0L); bufferedState.floatValue = (player.bufferedPercentage / 100f).coerceIn(0f, 1f); delay(300) }
+    LaunchedEffect(player, playing, buffering, controlsVisible) {
+        if (!controlsVisible || (!playing && !buffering)) return@LaunchedEffect
+        while (isActive) {
+            updateTimeline()
+            delay(300)
+        }
     }
-    if (prepared && !failed && controlsFocusable) {
+    if (!failed && controlsFocusable) {
         RequestInitialFocus(if (controlsVisible) playFocus else surfaceFocus, playerKey)
     }
     LaunchedEffect(interaction, playing, prepared, failed, controlsVisible, timelineFocused, controlsFocusable) {
@@ -176,8 +212,8 @@ internal fun ExoPlayerHost(
                     interaction++
                     when (e.nativeKeyEvent.keyCode) {
                         KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> { togglePlay(); controlsVisible = true; return@onPreviewKeyEvent true }
-                        KeyEvent.KEYCODE_MEDIA_PLAY -> { if (!playing) togglePlay(); controlsVisible = true; return@onPreviewKeyEvent true }
-                        KeyEvent.KEYCODE_MEDIA_PAUSE -> { if (playing) togglePlay(); controlsVisible = true; return@onPreviewKeyEvent true }
+                        KeyEvent.KEYCODE_MEDIA_PLAY -> { if (!playRequested || player.playbackState == Player.STATE_ENDED) togglePlay(); controlsVisible = true; return@onPreviewKeyEvent true }
+                        KeyEvent.KEYCODE_MEDIA_PAUSE -> { if (playRequested) player.pause(); controlsVisible = true; return@onPreviewKeyEvent true }
                         KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { seekBy(10_000); return@onPreviewKeyEvent true }
                         KeyEvent.KEYCODE_MEDIA_REWIND -> { seekBy(-10_000); return@onPreviewKeyEvent true }
                     }
@@ -198,7 +234,7 @@ internal fun ExoPlayerHost(
                 },
                 update = { it.player = player },
             )
-        } else if (prepared && !failed) {
+        } else if (!failed) {
             audioArtwork?.invoke(playing)
         }
 
@@ -229,12 +265,24 @@ internal fun ExoPlayerHost(
                 .focusable(),
         )
 
-        if (failed || !prepared) {
+        val preview = thumbnail
+        if (failed) {
             ViewerStatus(
-                label = stringResource(if (failed) R.string.media_playback_failed else R.string.media_preparing),
-                title = title, onClose = onClose, failed = failed,
+                label = stringResource(R.string.media_playback_failed),
+                title = title, onClose = onClose, failed = true,
                 actionLabel = primaryErrorLabel, onAction = onPrimaryErrorAction,
             )
+        } else if (awaitingVideoFrame && preview != null) {
+            Image(
+                bitmap = preview.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize().background(Color.Black),
+            )
+        } else if (awaitingVideoFrame || (!prepared && fallbackArt == null)) {
+            ViewerStatus(stringResource(R.string.media_preparing))
+        } else if (buffering && seekToast == null) {
+            ViewerStatus(stringResource(R.string.player_buffering))
         }
 
         AnimatedVisibility(visible = seekToast != null, enter = fadeIn(tween(120)), exit = fadeOut(tween(160)), modifier = Modifier.align(Alignment.Center)) {
@@ -250,21 +298,16 @@ internal fun ExoPlayerHost(
             }
         }
 
-        AnimatedVisibility(visible = controlsVisible && prepared && !failed, enter = fadeIn(tween(MotionTokens.ComponentEnterMs)), exit = fadeOut(tween(MotionTokens.ComponentExitMs))) {
+        AnimatedVisibility(visible = controlsVisible && !failed, enter = fadeIn(tween(MotionTokens.ComponentEnterMs)), exit = fadeOut(tween(MotionTokens.ComponentExitMs))) {
             PlaybackChrome(
-                title = title, subtitle = subtitle, playing = playing,
+                title = title, subtitle = subtitle, playing = playRequested && !ended,
                 positionState = positionState, durationMs = durationMs, bufferedState = bufferedState, accent = accent,
-                previewLoader = previewLoader, playFocus = playFocus, onClose = onClose, onShare = onShare,
+                previewLoader = previewLoader, fallbackArt = fallbackArt, playFocus = playFocus, onClose = onClose, onShare = onShare,
                 onTogglePlay = ::togglePlay, onSeek = { seekTo(it) }, onSeekBy = { interaction++; seekBy(it) },
                 onInteraction = { interaction++ }, onTimelineFocusChanged = { timelineFocused = it },
                 onOpenExternal = onOpenExternal,
-                volumeBoost = if (allowVolumeBoost) volumeBoost else null,
-                onToggleVolumeBoost = if (allowVolumeBoost) ({ volumeBoost = !volumeBoost }) else null,
                 onPrevious = onPrevious, onNext = onNext, shareLabel = shareLabel, onDelete = onDelete,
             )
-        }
-        if (prepared && buffering && !failed && seekToast == null) {
-            ViewerStatus(stringResource(R.string.player_buffering))
         }
     }
 }

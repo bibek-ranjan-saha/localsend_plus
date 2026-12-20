@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -64,6 +66,8 @@ fun FileBrowser(
     externalEntries: List<BrowserEntry>? = null,
     externalLoading: Boolean = false,
     onLongPressFile: ((File) -> Unit)? = null,
+    gridView: Boolean = false,
+    compact: Boolean = false,
 ) {
     val dir = state.currentDir
     val version = state.version
@@ -79,7 +83,7 @@ fun FileBrowser(
     val reportVisibleFiles by rememberUpdatedState(onVisibleFilesChanged)
     val scrollPositions = remember { mutableMapOf<String, Int>() }
     val firstFocus = remember(dir, filter) { FocusRequester() }
-    val listState = rememberLazyListState()
+    val listState = rememberLazyGridState()
     var initialFocusGranted by remember(dir, filter) { mutableStateOf(false) }
 
     val searchRoot = state.currentRoot
@@ -137,20 +141,22 @@ fun FileBrowser(
             Spacer(Modifier.size(10.dp))
         }
 
-        LazyColumn(
+        LazyVerticalGrid(
+            columns = if (gridView) GridCells.Adaptive(132.dp) else GridCells.Fixed(1),
             modifier = Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            contentPadding = if (compact) PaddingValues(6.dp) else PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (accessRestricted && visibleEntries.isNotEmpty()) {
-                item(key = "__access_warning__") {
+                item(key = "__access_warning__", span = { GridItemSpan(maxLineSpan) }) {
                     Text(stringResource(R.string.file_access_restricted), fontSize = 13.sp, color = AppTheme.colors.warning, modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp))
                 }
             }
             if (showBreadcrumbs && state.canGoUp) {
                 val parent = state.breadcrumbs.dropLast(1).lastOrNull()
-                item(key = "__up__") {
+                item(key = "__up__", span = { GridItemSpan(maxLineSpan) }) {
                     BackRow(
                         modifier = if (visibleEntries.isEmpty()) Modifier.focusRequester(firstFocus) else Modifier,
                         parentName = parent?.let { labels[it.absolutePath] ?: it.name }.orEmpty(),
@@ -159,7 +165,7 @@ fun FileBrowser(
                 }
             }
             if (visibleEntries.isEmpty()) {
-                item(key = "__empty__") { EmptyBrowserState(accessRestricted, searching, query, filter, emptyText) }
+                item(key = "__empty__", span = { GridItemSpan(maxLineSpan) }) { EmptyBrowserState(accessRestricted, searching, query, filter, emptyText) }
             } else {
                 itemsIndexed(visibleEntries, key = { _, e -> e.file.absolutePath }) { index, entry ->
                     val file = entry.file
@@ -182,6 +188,8 @@ fun FileBrowser(
                             subtitle = subtitle,
                             selected = isSelected,
                             showCheckbox = allowMultiSelect,
+                            compact = compact,
+                            gridView = gridView,
                             onClick = {
                                 when {
                                     entry.isDirectory -> state.open(file, verifiedDirectory = true)
@@ -189,7 +197,7 @@ fun FileBrowser(
                                     else -> onOpenFile(file)
                                 }
                             },
-                            onLongPress = if (!entry.isDirectory && !allowMultiSelect) { { onLongPressFile?.invoke(file) } } else null,
+                            onLongPress = if (!entry.isDirectory && !allowMultiSelect && onLongPressFile != null) { { onLongPressFile(file) } } else null,
                         )
                     }
                 }

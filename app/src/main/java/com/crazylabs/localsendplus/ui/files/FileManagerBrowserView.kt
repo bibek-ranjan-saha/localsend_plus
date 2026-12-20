@@ -2,6 +2,8 @@
 
 package com.crazylabs.localsendplus.ui.files
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,10 +16,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -29,6 +38,8 @@ import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.core.LocalSendCore
+import com.crazylabs.localsendplus.ui.components.AppIconKind
+import com.crazylabs.localsendplus.ui.components.LocalControlsFocusable
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import java.io.File
@@ -55,6 +66,8 @@ internal fun FileManagerBrowserView(
     categoryEntries: List<BrowserEntry>,
     categoryLoading: Boolean,
     searchFieldFocus: FocusRequester,
+    gridView: Boolean,
+    onToggleGridView: () -> Unit,
     onOpenOverview: () -> Unit,
     onOpenReceived: () -> Unit,
     onOpenCategory: (FileFilter) -> Unit,
@@ -80,26 +93,106 @@ internal fun FileManagerBrowserView(
     val browsingStorage = filter == FileFilter.ALL && state.currentDir.absolutePath != saveDir.absolutePath &&
         usbLocations.none { state.currentDir.absolutePath.startsWith(it.root.absolutePath) }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    var filtersExpanded by remember { mutableStateOf(false) }
+    val filterButtonFocus = remember { FocusRequester() }
+    val showFilters = filtersExpanded && !showSearchBar && !selectMode
+    LaunchedEffect(showSearchBar, selectMode) {
+        if (showSearchBar || selectMode) filtersExpanded = false
+    }
+    val activeHeading = if (query.isNotBlank()) {
+        stringResource(R.string.file_search_results_count, query, searchResultCount)
+    } else {
+        stringResource(filter.labelResource()) + " · " +
+            stringResource(R.string.file_manager_items_count, searchResultCount)
+    }
+
+    fun chooseLocation(action: () -> Unit) {
+        filterButtonFocus.requestFocus()
+        filtersExpanded = false
+        action()
+    }
+
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TvButton(label = "\u2039 " + stringResource(R.string.file_manager_overview), compact = true, containerColor = colors.surface, contentColor = colors.textPrimary, onClick = onOpenOverview)
-            QuickTabButton(stringResource(R.string.file_manager_received), browsingReceived, onOpenReceived)
-            QuickTabButton(stringResource(R.string.category_video), filter == FileFilter.VIDEOS) { onOpenCategory(FileFilter.VIDEOS) }
-            QuickTabButton(stringResource(R.string.category_audio), filter == FileFilter.MUSIC) { onOpenCategory(FileFilter.MUSIC) }
-            QuickTabButton(stringResource(R.string.category_image), filter == FileFilter.IMAGES) { onOpenCategory(FileFilter.IMAGES) }
-            QuickTabButton(stringResource(R.string.category_document), filter == FileFilter.DOCUMENTS) { onOpenCategory(FileFilter.DOCUMENTS) }
-            if (root.absolutePath != saveDir.absolutePath) QuickTabButton(stringResource(R.string.file_manager_storage), browsingStorage, onOpenStorage)
-            usbLocations.forEach { loc ->
-                QuickTabButton(loc.label, filter == FileFilter.ALL && state.currentDir.absolutePath.startsWith(loc.root.absolutePath)) { onOpenUsb(loc) }
+            TvButton(
+                label = stringResource(R.string.file_manager_overview),
+                compact = true, icon = AppIconKind.STORAGE, iconOnly = true,
+                onClick = onOpenOverview,
+            )
+            if (filter == FileFilter.ALL && state.canGoUp) {
+                val parent = state.breadcrumbs[state.breadcrumbs.lastIndex - 1]
+                TvButton(
+                    label = stringResource(R.string.back_to_folder, crumbLabels[parent.absolutePath] ?: parent.name),
+                    compact = true, icon = AppIconKind.BACK, iconOnly = true,
+                    onClick = state::up,
+                )
+            }
+            if (filter == FileFilter.ALL && query.isBlank()) {
+                BreadcrumbBar(state, crumbLabels, Modifier.weight(1f), compact = true)
+            } else {
+                Text(
+                    text = activeHeading, modifier = Modifier.weight(1f), fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold, color = colors.textPrimary,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (!showSearchBar && !selectMode) {
+                TvButton(
+                    label = stringResource(R.string.file_manager_filters),
+                    modifier = Modifier.focusRequester(filterButtonFocus),
+                    compact = true, icon = AppIconKind.FILTER, iconOnly = true,
+                    selected = showFilters,
+                    containerColor = if (showFilters) colors.accent else colors.surface,
+                    onClick = { filtersExpanded = !filtersExpanded },
+                )
+            }
+            TvButton(
+                label = stringResource(
+                    when (sortMode) {
+                        FileSortMode.NEWEST -> R.string.file_manager_sort_newest
+                        FileSortMode.NAME -> R.string.file_manager_sort_name
+                        FileSortMode.SIZE -> R.string.file_manager_sort_size
+                    },
+                ),
+                compact = true, icon = AppIconKind.SORT, iconOnly = true,
+                onClick = onCycleSort,
+            )
+            TvButton(
+                label = stringResource(if (gridView) R.string.file_manager_show_list else R.string.file_manager_show_grid),
+                compact = true, icon = if (gridView) AppIconKind.LIST else AppIconKind.GRID, iconOnly = true,
+                onClick = onToggleGridView,
+            )
+        }
+        AnimatedVisibility(visible = showFilters) {
+            CompositionLocalProvider(LocalControlsFocusable provides (LocalControlsFocusable.current && showFilters)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    QuickTabButton(stringResource(R.string.file_manager_received), browsingReceived) { chooseLocation(onOpenReceived) }
+                    QuickTabButton(stringResource(R.string.category_video), filter == FileFilter.VIDEOS) { chooseLocation { onOpenCategory(FileFilter.VIDEOS) } }
+                    QuickTabButton(stringResource(R.string.category_audio), filter == FileFilter.MUSIC) { chooseLocation { onOpenCategory(FileFilter.MUSIC) } }
+                    QuickTabButton(stringResource(R.string.category_image), filter == FileFilter.IMAGES) { chooseLocation { onOpenCategory(FileFilter.IMAGES) } }
+                    QuickTabButton(stringResource(R.string.category_document), filter == FileFilter.DOCUMENTS) { chooseLocation { onOpenCategory(FileFilter.DOCUMENTS) } }
+                    if (root.absolutePath != saveDir.absolutePath) {
+                        QuickTabButton(stringResource(R.string.file_manager_storage), browsingStorage) { chooseLocation(onOpenStorage) }
+                    }
+                    usbLocations.forEach { loc ->
+                        QuickTabButton(loc.label, filter == FileFilter.ALL && state.currentDir.absolutePath.startsWith(loc.root.absolutePath)) {
+                            chooseLocation { onOpenUsb(loc) }
+                        }
+                    }
+                }
             }
         }
 
         if (showSearchBar) {
-            Spacer(Modifier.height(6.dp))
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicSearchField(value = query, onValueChange = onUpdateQuery, modifier = Modifier.weight(1f).focusRequester(searchFieldFocus))
                 if (!isMediaCategory) {
@@ -109,53 +202,31 @@ internal fun FileManagerBrowserView(
             }
         }
 
-        Spacer(Modifier.height(6.dp))
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val activeHeading = when {
-                query.isNotBlank() -> stringResource(R.string.file_search_results_count, query, searchResultCount)
-                filter != FileFilter.ALL -> stringResource(filter.labelResource()) + " · " + stringResource(R.string.file_manager_items_count, searchResultCount)
-                browsingReceived -> stringResource(R.string.file_manager_received) + " · " + stringResource(R.string.file_manager_items_count, searchResultCount)
-                else -> stringResource(R.string.file_manager_storage) + " · " + stringResource(R.string.file_manager_items_count, searchResultCount)
-            }
-            Text(text = activeHeading, modifier = Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            TvButton(
-                label = stringResource(
-                    when (sortMode) {
-                        FileSortMode.NEWEST -> R.string.file_manager_sort_newest
-                        FileSortMode.NAME -> R.string.file_manager_sort_name
-                        FileSortMode.SIZE -> R.string.file_manager_sort_size
-                    },
-                ),
-                compact = true,
-                containerColor = colors.surface,
-                contentColor = colors.textSecondary,
-                onClick = onCycleSort,
-            )
-        }
-
         if (clipboard.isNotEmpty()) {
-            Spacer(Modifier.height(6.dp))
             TvButton(label = stringResource(if (pasteInProgress) R.string.file_operation_running else R.string.action_paste), fillWidth = true, focusable = !pasteInProgress, onClick = onPaste)
         }
 
-        Spacer(Modifier.height(6.dp))
         Surface(modifier = Modifier.weight(1f).fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = SurfaceDefaults.colors(containerColor = colors.card.copy(alpha = 0.75f))) {
             FileBrowser(
                 state = state,
                 emptyText = stringResource(R.string.folder_empty),
-                modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxSize()
+                    .onFocusChanged { if (it.hasFocus) filtersExpanded = false }
+                    .focusGroup(),
                 labels = crumbLabels,
                 allowMultiSelect = selectMode,
                 selectedPaths = selected,
                 autoFocus = !anyDialog && !showSearchBar,
                 onToggleSelect = onToggleSelect,
-                onOpenFile = onOpenFile,
+                onOpenFile = { file -> filtersExpanded = false; onOpenFile(file) },
                 query = query,
                 searchFromRoot = searchFromRoot,
                 filter = filter,
                 onResultsChanged = onResultsChanged,
                 sortMode = sortMode,
-                showBreadcrumbs = filter == FileFilter.ALL,
+                showBreadcrumbs = false,
+                gridView = gridView,
+                compact = true,
                 showFolderInSubtitle = filter != FileFilter.ALL || browsingReceived,
                 additionalRoots = if (browsingReceived) LocalSendCore.settings.receiveDirectories(saveDir).filter { it != saveDir } else emptyList(),
                 externalEntries = if (isMediaCategory) categoryEntries else null,

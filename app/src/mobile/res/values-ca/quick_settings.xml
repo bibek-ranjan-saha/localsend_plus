@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Rajola de Configuració ràpida</string>
+    <string name="settings_quick_tile_desc">Afegeix una rajola al panell de notificacions per activar la recepció</string>
+    <string name="tile_label_active">Recepció activa</string>
+    <string name="tile_label_inactive">Recepció desactivada</string>
+    <string name="tile_subtitle_active">A punt per rebre fitxers</string>
+    <string name="tile_subtitle_inactive">Toca per activar</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Rebent %1$d fitxer\u2026</item>
+        <item quantity="other">Rebent %1$d fitxers\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Envia fitxers</string>
+    <string name="tile_subtitle_send">Tria un dispositiu i els fitxers</string>
+    <string name="onboard_title_3">Rajola de Configuració ràpida</string>
+    <string name="onboard_body_3">Afegeix la rajola al panell de notificacions per controlar la recepció amb un toc, fins i tot amb l\'app tancada.</string>
+</resources>

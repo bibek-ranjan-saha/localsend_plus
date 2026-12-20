@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -94,13 +95,24 @@ internal fun EmptyBrowserState(
 }
 
 @Composable
-internal fun BreadcrumbBar(state: FileBrowserState, labels: Map<String, String>) {
+internal fun BreadcrumbBar(
+    state: FileBrowserState,
+    labels: Map<String, String>,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    compact: Boolean = false,
+) {
     val colors = AppTheme.colors
     val crumbs = state.breadcrumbs
+    val scroll = rememberScrollState()
+    val scrollEnd = scroll.maxValue
+    LaunchedEffect(state.currentDir, scrollEnd) {
+        if (compact && scrollEnd != Int.MAX_VALUE) scroll.scrollTo(scrollEnd)
+    }
     Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 6.dp),
+        modifier = modifier.horizontalScroll(scroll)
+            .padding(horizontal = if (compact) 2.dp else 20.dp, vertical = if (compact) 0.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
     ) {
         crumbs.forEachIndexed { index, file ->
             val isLast = index == crumbs.lastIndex
@@ -165,6 +177,8 @@ internal fun BrowserRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onLongPress: (() -> Unit)? = null,
+    compact: Boolean = false,
+    gridView: Boolean = false,
 ) {
     val colors = AppTheme.colors
     val file = entry.file
@@ -177,23 +191,47 @@ internal fun BrowserRow(
         ),
         selected = selected,
     ) {
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Box(modifier = Modifier.size(width = 64.dp, height = 44.dp), contentAlignment = Alignment.Center) {
-                if (entry.isDirectory) AppIcon(kind = AppIconKind.FOLDER, tint = colors.textSecondary, size = 24.dp)
-                else FileThumbnail(file = file, modifier = Modifier.fillMaxSize(), cornerRadius = 8.dp, knownSize = entry.size, knownLastModified = entry.lastModified)
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(text = subtitle, fontSize = 13.sp, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            if (!showCheckbox && badge.isNotBlank()) StatusBadge(text = badge, tint = colors.textSecondary)
+        val media: @Composable () -> Unit = {
+            if (entry.isDirectory) AppIcon(kind = AppIconKind.FOLDER, tint = colors.textSecondary, size = 24.dp)
+            else FileThumbnail(file = file, modifier = Modifier.fillMaxSize(), cornerRadius = 8.dp, knownSize = entry.size, knownLastModified = entry.lastModified)
+        }
+        val details: @Composable () -> Unit = {
+            Text(text = title, fontSize = if (compact) 14.sp else 16.sp, fontWeight = FontWeight.SemiBold, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text = subtitle, fontSize = if (compact) 12.sp else 13.sp, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        val marker: @Composable () -> Unit = {
             if (showCheckbox) {
-                val boxColor by animateColorAsState(if (selected) colors.accent else Color.Transparent, if (AppTheme.simpleUi) snap() else tween(150), label = "checkbox")
-                Box(modifier = Modifier.size(24.dp).background(color = boxColor, shape = RoundedCornerShape(6.dp)).border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
-                    if (selected) Text("\u2713", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                val boxColor by animateColorAsState(if (selected) colors.accent else colors.surface, if (AppTheme.simpleUi) snap() else tween(150), label = "checkbox")
+                Box(modifier = Modifier.size(22.dp).background(color = boxColor, shape = RoundedCornerShape(6.dp)).border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+                    if (selected) Text("\u2713", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = colors.onAccent)
                 }
             } else if (selected) {
                 Text("\u2713", fontSize = 16.sp, color = colors.success)
+            } else if (badge.isNotBlank()) {
+                StatusBadge(text = badge, tint = colors.textSecondary)
+            }
+        }
+
+        if (gridView) {
+            Column(Modifier.fillMaxWidth().padding(7.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(Modifier.fillMaxWidth().height(50.dp), contentAlignment = Alignment.Center) {
+                    media()
+                    if (showCheckbox) Box(Modifier.align(Alignment.TopEnd)) { marker() }
+                }
+                details()
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = if (compact) 10.dp else 18.dp, vertical = if (compact) 5.dp else 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 9.dp else 16.dp),
+            ) {
+                Box(
+                    modifier = Modifier.size(width = if (compact) 44.dp else 64.dp, height = if (compact) 34.dp else 44.dp),
+                    contentAlignment = Alignment.Center,
+                ) { media() }
+                Column(Modifier.weight(1f)) { details() }
+                marker()
             }
         }
     }

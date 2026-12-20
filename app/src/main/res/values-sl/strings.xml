@@ -183,23 +183,9 @@
     <string name="settings_fingerprint">Prstni odtis naprave</string>
     <string name="settings_fingerprint_desc">Edinstveni identifikator te naprave v omrežju</string>
     <string name="settings_protocol_info">Protokol: LocalSend v2.0 · Vrata: %1$d · Multicast: 224.0.0.167</string>
-    <string name="settings_quick_tile">Ploščica hitrih nastavitev</string>
-    <string name="settings_quick_tile_desc">Dodajte ploščico v ploščo z obvestili za vklop/izklop prejemanja</string>
     <string name="settings_save">Shrani</string>
     <string name="saved">Shranjeno</string>
     <string name="reset_to_default">Ponastavi na privzeto</string>
-    <string name="tile_label_active">Prejemanje aktivno</string>
-    <string name="tile_label_inactive">Prejemanje neaktivno</string>
-    <string name="tile_subtitle_active">Pripravljeno na prejemanje datotek</string>
-    <string name="tile_subtitle_inactive">Tapnite za vklop</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="one">Prejemanje %1$d datoteke\u2026</item>
-        <item quantity="two">Prejemanje %1$d datotek\u2026</item>
-        <item quantity="few">Prejemanje %1$d datotek\u2026</item>
-        <item quantity="other">Prejemanje %1$d datotek\u2026</item>
-    </plurals>
-    <string name="tile_label_send">Pošlji datoteke</string>
-    <string name="tile_subtitle_send">Izberite napravo in datoteke</string>
     <string name="notif_channel_service">Storitev v ozadju</string>
     <string name="notif_channel_transfers">Prenosi datotek</string>
     <string name="notif_channel_service_desc">Ohranja to napravo vidno v omrežju</string>
@@ -242,8 +228,6 @@
     <string name="onboard_body_1">Delite datoteke med telefoni, računalniki in tem TV-jem — brez interneta, brez računa.</string>
     <string name="onboard_title_2">Kako deluje</string>
     <string name="onboard_body_2">V istem omrežju Wi-Fi odprite LocalSend na drugi napravi. Vaš TV se bo samodejno prikazal na seznamu naprav.</string>
-    <string name="onboard_title_3">Ploščica hitrih nastavitev</string>
-    <string name="onboard_body_3">Dodajte ploščico v ploščo z obvestili za upravljanje prejemanja z enim tapom, tudi ko je aplikacija zaprta.</string>
     <string name="onboard_title_4">Pripravljeno!</string>
     <string name="onboard_body_4">Vaš TV je zdaj viden. Pošljite datoteko iz katere koli naprave, združljive z LocalSend, in začnite.</string>
     <string name="onboard_body_send">Izberite napravo v bližini, izberite datoteke na tem TV-ju in spremljajte pošiljanje — z napredkom v živo za vsako datoteko.</string>

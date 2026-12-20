@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">빠른 설정 타일</string>
+    <string name="settings_quick_tile_desc">알림창에 타일을 추가하여 수신을 켜고 끌 수 있습니다</string>
+    <string name="tile_label_active">수신 중</string>
+    <string name="tile_label_inactive">수신 꺼짐</string>
+    <string name="tile_subtitle_active">파일 수신 준비 완료</string>
+    <string name="tile_subtitle_inactive">탭하여 사용 설정</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="other">%1$d개 파일 수신 중\u2026</item>
+    </plurals>
+    <string name="tile_label_send">파일 보내기</string>
+    <string name="tile_subtitle_send">기기와 파일을 선택하세요</string>
+    <string name="onboard_title_3">빠른 설정 타일</string>
+    <string name="onboard_body_3">알림창에 타일을 추가하면 앱이 닫혀 있어도 탭 한 번으로 수신을 제어할 수 있습니다.</string>
+</resources>

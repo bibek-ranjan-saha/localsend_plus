@@ -179,21 +179,9 @@
     <string name="settings_fingerprint">Pegada dixital do dispositivo</string>
     <string name="settings_fingerprint_desc">Identificador único deste dispositivo na rede</string>
     <string name="settings_protocol_info">Protocolo: LocalSend v2.0 · Porto: %1$d · Multicast: 224.0.0.167</string>
-    <string name="settings_quick_tile">Mosaico de Axustes rápidos</string>
-    <string name="settings_quick_tile_desc">Engade un mosaico ao panel de notificacións para activar ou desactivar a recepción</string>
     <string name="settings_save">Gardar</string>
     <string name="saved">Gardado</string>
     <string name="reset_to_default">Restablecer valores</string>
-    <string name="tile_label_active">Recepción activa</string>
-    <string name="tile_label_inactive">Recepción inactiva</string>
-    <string name="tile_subtitle_active">Listo para recibir ficheiros</string>
-    <string name="tile_subtitle_inactive">Toca para activar</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="one">Recibindo %1$d ficheiro\u2026</item>
-        <item quantity="other">Recibindo %1$d ficheiros\u2026</item>
-    </plurals>
-    <string name="tile_label_send">Enviar ficheiros</string>
-    <string name="tile_subtitle_send">Escolle un dispositivo e os ficheiros</string>
     <string name="notif_channel_service">Servizo en segundo plano</string>
     <string name="notif_channel_transfers">Transferencias de ficheiros</string>
     <string name="notif_channel_service_desc">Mantén este dispositivo visible na rede</string>
@@ -234,8 +222,6 @@
     <string name="onboard_body_1">Comparte ficheiros entre teléfonos, ordenadores e esta TV — sen internet nin conta.</string>
     <string name="onboard_title_2">Como funciona</string>
     <string name="onboard_body_2">Abre LocalSend noutro dispositivo da mesma rede wifi. A túa TV aparecerá automaticamente na lista de dispositivos.</string>
-    <string name="onboard_title_3">Mosaico de Axustes rápidos</string>
-    <string name="onboard_body_3">Engade o mosaico ao panel de notificacións para controlar a recepción cun toque, mesmo coa app pechada.</string>
     <string name="onboard_title_4">Listo!</string>
     <string name="onboard_body_4">A túa TV xa é visible. Envía un ficheiro desde calquera dispositivo compatible con LocalSend para comezar.</string>
     <string name="onboard_body_send">Escolle un dispositivo próximo, escolle os ficheiros nesta TV e mira como van — con progreso en directo de cada ficheiro.</string>

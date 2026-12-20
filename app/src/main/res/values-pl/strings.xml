@@ -183,23 +183,9 @@
     <string name="settings_fingerprint">Odcisk urządzenia</string>
     <string name="settings_fingerprint_desc">Unikalny identyfikator tego urządzenia w sieci</string>
     <string name="settings_protocol_info">Protokół: LocalSend v2.0 · Port: %1$d · Multicast: 224.0.0.167</string>
-    <string name="settings_quick_tile">Kafelek szybkich ustawień</string>
-    <string name="settings_quick_tile_desc">Dodaj kafelek do panelu powiadomień, aby przełączać odbiór</string>
     <string name="settings_save">Zapisz</string>
     <string name="saved">Zapisano</string>
     <string name="reset_to_default">Przywróć domyślne</string>
-    <string name="tile_label_active">Odbiór aktywny</string>
-    <string name="tile_label_inactive">Odbiór wyłączony</string>
-    <string name="tile_subtitle_active">Gotowy do odbioru plików</string>
-    <string name="tile_subtitle_inactive">Dotknij, aby włączyć</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="one">Odbieranie %1$d pliku\u2026</item>
-        <item quantity="few">Odbieranie %1$d plików\u2026</item>
-        <item quantity="many">Odbieranie %1$d plików\u2026</item>
-        <item quantity="other">Odbieranie %1$d pliku\u2026</item>
-    </plurals>
-    <string name="tile_label_send">Wyślij pliki</string>
-    <string name="tile_subtitle_send">Wybierz urządzenie i pliki</string>
     <string name="notif_channel_service">Usługa w tle</string>
     <string name="notif_channel_transfers">Transfery plików</string>
     <string name="notif_channel_service_desc">Utrzymuje to urządzenie wykrywalnym w sieci</string>
@@ -242,8 +228,6 @@
     <string name="onboard_body_1">Udostępniaj pliki między telefonami, komputerami i tym TV — bez internetu, bez konta.</string>
     <string name="onboard_title_2">Jak to działa</string>
     <string name="onboard_body_2">Otwórz LocalSend na innym urządzeniu w tej samej sieci Wi-Fi. Twój TV pojawi się automatycznie na liście urządzeń.</string>
-    <string name="onboard_title_3">Kafelek szybkich ustawień</string>
-    <string name="onboard_body_3">Dodaj kafelek do panelu powiadomień, aby sterować odbiorem jednym dotknięciem, nawet gdy aplikacja jest zamknięta.</string>
     <string name="onboard_title_4">Gotowe!</string>
     <string name="onboard_body_4">Twój TV jest teraz wykrywalny. Wyślij plik z dowolnego urządzenia zgodnego z LocalSend, aby zacząć.</string>
     <string name="onboard_body_send">Wybierz urządzenie w pobliżu, wybierz pliki na tym TV i patrz, jak lecą — z postępem na żywo dla każdego pliku.</string>

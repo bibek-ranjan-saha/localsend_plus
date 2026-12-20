@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,26 +46,28 @@ internal fun ImagePlayer(
     onDelete: (() -> Unit)? = null,
 ) {
     var failed by remember(file) { mutableStateOf(false) }
-    val bitmap by produceState<Bitmap?>(null, file) {
-        val decoded = withContext(Dispatchers.IO) { decodeImage(file, 1920, 1080) }
-        failed = decoded == null
-        value = decoded
+    var bitmap by remember(file) { mutableStateOf<Bitmap?>(null) }
+    var thumbnail by remember(file) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(file) {
+        bitmap = withContext(Dispatchers.IO) { decodeImage(file, 1920, 1080) }
+        failed = bitmap == null
     }
-    val image = bitmap
-    if (image == null) {
-        ViewerStatus(
-            label = stringResource(if (failed) R.string.image_preview_failed else R.string.loading),
-            title = title, onClose = onClose, failed = failed,
-            actionLabel = shareLabel ?: stringResource(R.string.open_with_title),
-            onAction = if (shareLabel == null) onOpenExternal else onShare,
-        )
-        return
+    LaunchedEffect(file, bitmap, failed) {
+        thumbnail = if (bitmap == null && !failed) FileThumbnails.load(file) else null
     }
+    val image = bitmap ?: thumbnail
     val controlsFocusable = LocalControlsFocusable.current
     val closeFocus = remember(file) { FocusRequester() }
     if (controlsFocusable) RequestInitialFocus(closeFocus, file)
     Box(Modifier.fillMaxSize().blockFocusWhen(!controlsFocusable)) {
-        Image(bitmap = image.asImageBitmap(), contentDescription = title, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+        when {
+            image != null -> Image(
+                bitmap = image.asImageBitmap(), contentDescription = title,
+                contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize(),
+            )
+            failed -> ViewerStatus(stringResource(R.string.image_preview_failed), failed = true)
+            else -> ViewerStatus(stringResource(R.string.loading))
+        }
         ViewerHeader(title, subtitle, onClose, onShare, shareLabel, onOpenExternal, onDelete, closeFocus)
         if (onPrevious != null || onNext != null) {
             Row(Modifier.align(Alignment.BottomCenter).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

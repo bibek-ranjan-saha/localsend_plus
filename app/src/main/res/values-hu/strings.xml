@@ -179,21 +179,9 @@
     <string name="settings_fingerprint">Eszköz-ujjlenyomat</string>
     <string name="settings_fingerprint_desc">Az eszköz egyedi azonosítója a hálózaton</string>
     <string name="settings_protocol_info">Protokoll: LocalSend v2.0 · Port: %1$d · Multicast: 224.0.0.167</string>
-    <string name="settings_quick_tile">Gyorsbeállítás csempe</string>
-    <string name="settings_quick_tile_desc">Csempe hozzáadása az értesítési sávhoz a fogadás ki- és bekapcsolásához</string>
     <string name="settings_save">Mentés</string>
     <string name="saved">Mentve</string>
     <string name="reset_to_default">Visszaállítás alaphelyzetbe</string>
-    <string name="tile_label_active">Fogadás bekapcsolva</string>
-    <string name="tile_label_inactive">Fogadás kikapcsolva</string>
-    <string name="tile_subtitle_active">Kész a fájlok fogadására</string>
-    <string name="tile_subtitle_inactive">Koppintson a bekapcsoláshoz</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="one">%1$d fájl fogadása\u2026</item>
-        <item quantity="other">%1$d fájl fogadása\u2026</item>
-    </plurals>
-    <string name="tile_label_send">Fájlok küldése</string>
-    <string name="tile_subtitle_send">Válasszon eszközt és fájlokat</string>
     <string name="notif_channel_service">Háttérszolgáltatás</string>
     <string name="notif_channel_transfers">Fájlátvitelek</string>
     <string name="notif_channel_service_desc">Felfedezhetővé teszi az eszközt a hálózaton</string>
@@ -234,8 +222,6 @@
     <string name="onboard_body_1">Osszon meg fájlokat telefonok, számítógépek és ez a TV között — internet és fiók nélkül.</string>
     <string name="onboard_title_2">Így működik</string>
     <string name="onboard_body_2">Nyissa meg a LocalSend alkalmazást egy másik eszközön ugyanazon a Wi-Fi hálózaton. TV-je automatikusan megjelenik az eszközlistában.</string>
-    <string name="onboard_title_3">Gyorsbeállítás csempe</string>
-    <string name="onboard_body_3">Adja hozzá a csempét az értesítési sávhoz az egykoppintásos fogadásvezérléshez, még zárt alkalmazásnál is.</string>
     <string name="onboard_title_4">Kész!</string>
     <string name="onboard_body_4">TV-je most felfedezhető. Küldjön egy fájlt bármely LocalSend-kompatibilis eszközről a kezdéshez.</string>
     <string name="onboard_body_send">Válasszon egy közeli eszközt, válassza ki a fájlokat ezen a TV-n, és nézze, ahogy mennek — élő állapottal minden fájlhoz.</string>

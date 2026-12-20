@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Mosaico de Definições rápidas</string>
+    <string name="settings_quick_tile_desc">Adicione um mosaico ao painel de notificações para ativar/desativar a receção</string>
+    <string name="tile_label_active">Receção ativa</string>
+    <string name="tile_label_inactive">Receção inativa</string>
+    <string name="tile_subtitle_active">Pronto para receber ficheiros</string>
+    <string name="tile_subtitle_inactive">Toque para ativar</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">A receber %1$d ficheiro\u2026</item>
+        <item quantity="other">A receber %1$d ficheiros\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Enviar ficheiros</string>
+    <string name="tile_subtitle_send">Escolha um dispositivo e ficheiros</string>
+    <string name="onboard_title_3">Mosaico de Definições rápidas</string>
+    <string name="onboard_body_3">Adicione o mosaico ao painel de notificações para controlar a receção com um toque, mesmo com a app fechada.</string>
+</resources>

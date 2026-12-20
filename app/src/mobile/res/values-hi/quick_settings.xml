@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">क्विक सेटिंग टाइल</string>
+    <string name="settings_quick_tile_desc">रिसीव चालू/बंद करने के लिए नोटिफिकेशन पैनल में टाइल जोड़ें</string>
+    <string name="tile_label_active">रिसीविंग चालू</string>
+    <string name="tile_label_inactive">रिसीविंग बंद</string>
+    <string name="tile_subtitle_active">फ़ाइलें प्राप्त करने के लिए तैयार</string>
+    <string name="tile_subtitle_inactive">चालू करने के लिए टैप करें</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">%1$d फ़ाइल प्राप्त हो रही\u2026</item>
+        <item quantity="other">%1$d फ़ाइलें प्राप्त हो रहीं\u2026</item>
+    </plurals>
+    <string name="tile_label_send">फ़ाइलें भेजें</string>
+    <string name="tile_subtitle_send">डिवाइस और फ़ाइलें चुनें</string>
+    <string name="onboard_title_3">क्विक सेटिंग टाइल</string>
+    <string name="onboard_body_3">ऐप बंद होने पर भी एक टैप में रिसीव नियंत्रित करने के लिए नोटिफिकेशन पैनल में टाइल जोड़ें।</string>
+</resources>

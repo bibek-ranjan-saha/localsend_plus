@@ -181,22 +181,9 @@
     <string name="settings_fingerprint">Ierīces pirkstu nospiedums</string>
     <string name="settings_fingerprint_desc">Šīs ierīces unikālais identifikators tīklā</string>
     <string name="settings_protocol_info">Protokols: LocalSend v2.0 · Ports: %1$d · Multicast: 224.0.0.167</string>
-    <string name="settings_quick_tile">Ātro iestatījumu flīze</string>
-    <string name="settings_quick_tile_desc">Pievienojiet flīzi paziņojumu panelim, lai ieslēgtu vai izslēgtu saņemšanu</string>
     <string name="settings_save">Saglabāt</string>
     <string name="saved">Saglabāts</string>
     <string name="reset_to_default">Atiestatīt noklusējumus</string>
-    <string name="tile_label_active">Saņemšana ieslēgta</string>
-    <string name="tile_label_inactive">Saņemšana izslēgta</string>
-    <string name="tile_subtitle_active">Gatavs saņemt failus</string>
-    <string name="tile_subtitle_inactive">Pieskarieties, lai ieslēgtu</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="zero">Saņem %1$d failu\u2026</item>
-        <item quantity="one">Saņem %1$d failu\u2026</item>
-        <item quantity="other">Saņem %1$d failus\u2026</item>
-    </plurals>
-    <string name="tile_label_send">Sūtīt failus</string>
-    <string name="tile_subtitle_send">Izvēlieties ierīci un failus</string>
     <string name="notif_channel_service">Fona pakalpojums</string>
     <string name="notif_channel_transfers">Failu pārsūtījumi</string>
     <string name="notif_channel_service_desc">Uztur šo ierīci redzamu tīklā</string>
@@ -238,8 +225,6 @@
     <string name="onboard_body_1">Koplietojiet failus starp tālruņiem, datoriem un šo TV — bez interneta un bez konta.</string>
     <string name="onboard_title_2">Kā tas darbojas</string>
     <string name="onboard_body_2">Atveriet LocalSend citā ierīcē tajā pašā Wi-Fi tīklā. Jūsu TV automātiski parādīsies ierīču sarakstā.</string>
-    <string name="onboard_title_3">Ātro iestatījumu flīze</string>
-    <string name="onboard_body_3">Pievienojiet flīzi paziņojumu panelim, lai vadītu saņemšanu ar vienu pieskārienu pat tad, ja lietotne ir aizvērta.</string>
     <string name="onboard_title_4">Gatavs!</string>
     <string name="onboard_body_4">Jūsu TV tagad ir redzams. Lai sāktu, nosūtiet failu no jebkuras ar LocalSend saderīgas ierīces.</string>
     <string name="onboard_body_send">Izvēlieties tuvumā esošu ierīci, izvēlieties failus šajā TV un vērojiet, kā tie aizceļo — ar tiešo gaitu katram failam.</string>

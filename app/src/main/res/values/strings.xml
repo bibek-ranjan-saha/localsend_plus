@@ -2,6 +2,7 @@
 <resources>
     <!-- App identity -->
     <string name="app_name">LocalSend Plus</string>
+    <string name="player_activity_name">LocalSend Plus Player</string>
     <string name="app_subtitle">Share files across devices on your local network</string>
 
     <!-- Home screen -->
@@ -114,8 +115,6 @@
     <string name="player_audio_unknown">Unknown artist</string>
     <string name="player_audio_badge">Audio</string>
     <string name="player_buffering">Buffering…</string>
-    <string name="vol_boost_on">Boost: On</string>
-    <string name="vol_boost_off">Boost: Off</string>
     <string name="player_seek_hint">Left / right to seek · OK to jump</string>
     <string name="player_previous">\u2039 Prev</string>
     <string name="player_next">Next \u203a</string>
@@ -259,6 +258,9 @@
     <string name="file_filter_no_results">No matching files in this location.</string>
     <string name="file_search_clear">Clear search</string>
     <string name="file_search_results_count">“%1$s” · %2$d matches</string>
+    <string name="file_manager_filters">File filters</string>
+    <string name="file_manager_show_list">Switch to list view</string>
+    <string name="file_manager_show_grid">Switch to grid view</string>
     <string name="file_manager_overview">Overview</string>
     <string name="file_manager_browse_all">All files</string>
     <string name="file_manager_storage_title">Device storage</string>
@@ -442,23 +444,9 @@
     <string name="settings_fingerprint">Device fingerprint</string>
     <string name="settings_fingerprint_desc">Unique identifier for this device on the network</string>
     <string name="settings_protocol_info">Protocol: LocalSend v2.0 · Port: %1$d · Multicast: 224.0.0.167</string>
-    <string name="settings_quick_tile">Quick Settings tile</string>
-    <string name="settings_quick_tile_desc">Add a tile to your notification shade to toggle receiving</string>
     <string name="settings_save">Save</string>
     <string name="saved">Saved</string>
     <string name="reset_to_default">Reset to default</string>
-
-    <!-- Quick Settings tile -->
-    <string name="tile_label_active">Receiving On</string>
-    <string name="tile_label_inactive">Receiving Off</string>
-    <string name="tile_subtitle_active">Ready to receive files</string>
-    <string name="tile_subtitle_inactive">Tap to enable</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="one">Receiving %1$d file\u2026</item>
-        <item quantity="other">Receiving %1$d files\u2026</item>
-    </plurals>
-    <string name="tile_label_send">Send Files</string>
-    <string name="tile_subtitle_send">Choose a device and files</string>
 
     <!-- Notifications -->
     <string name="notif_channel_service">Background service</string>
@@ -507,8 +495,6 @@
     <string name="onboard_body_1">Share files between phones, computers, and this TV — no internet needed, no account required.</string>
     <string name="onboard_title_2">How it works</string>
     <string name="onboard_body_2">Open LocalSend on another device on the same Wi-Fi network. Your TV will appear in the device list automatically.</string>
-    <string name="onboard_title_3">Quick Settings tile</string>
-    <string name="onboard_body_3">Add the tile to your notification shade for one-tap receive control, even when the app is closed.</string>
     <string name="onboard_title_4">Ready!</string>
     <string name="onboard_body_4">Your TV is now discoverable. Send a file from any LocalSend-compatible device to get started.</string>
     <string name="onboard_body_send">Pick a nearby device, choose files on this TV, and watch them go — with live progress for every file.</string>

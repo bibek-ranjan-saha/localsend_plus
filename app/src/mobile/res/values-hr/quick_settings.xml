@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Pločica brzih postavki</string>
+    <string name="settings_quick_tile_desc">Dodajte pločicu u ladicu obavijesti za uključivanje/isključivanje primanja</string>
+    <string name="tile_label_active">Primanje uključeno</string>
+    <string name="tile_label_inactive">Primanje isključeno</string>
+    <string name="tile_subtitle_active">Spremno za primanje datoteka</string>
+    <string name="tile_subtitle_inactive">Dodirnite za uključivanje</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Primanje %1$d datoteke\u2026</item>
+        <item quantity="few">Primanje %1$d datoteka\u2026</item>
+        <item quantity="other">Primanje %1$d datoteka\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Slanje datoteka</string>
+    <string name="tile_subtitle_send">Odaberite uređaj i datoteke</string>
+    <string name="onboard_title_3">Pločica brzih postavki</string>
+    <string name="onboard_body_3">Dodajte pločicu u ladicu obavijesti za upravljanje primanjem jednim dodirom, čak i kad je aplikacija zatvorena.</string>
+</resources>

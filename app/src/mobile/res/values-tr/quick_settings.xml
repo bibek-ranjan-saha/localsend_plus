@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Hızlı Ayarlar kutucuğu</string>
+    <string name="settings_quick_tile_desc">Alımı açıp kapatmak için bildirim paneline kutucuk ekle</string>
+    <string name="tile_label_active">Alım Aktif</string>
+    <string name="tile_label_inactive">Alım Kapalı</string>
+    <string name="tile_subtitle_active">Dosya almaya hazır</string>
+    <string name="tile_subtitle_inactive">Açmak için dokun</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">%1$d dosya alınıyor\u2026</item>
+        <item quantity="other">%1$d dosya alınıyor\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Dosya Gönder</string>
+    <string name="tile_subtitle_send">Cihaz ve dosya seç</string>
+    <string name="onboard_title_3">Hızlı Ayarlar kutucuğu</string>
+    <string name="onboard_body_3">Uygulama kapalıyken bile tek dokunuşla alımı yönetmek için bildirim paneline kutucuğu ekleyin.</string>
+</resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">দ্রুত সেটিংস টাইল</string>
+    <string name="settings_quick_tile_desc">গ্রহণ চালু/বন্ধ করতে বিজ্ঞপ্তি প্যানেলে টাইল যোগ করুন</string>
+    <string name="tile_label_active">গ্রহণ চালু</string>
+    <string name="tile_label_inactive">গ্রহণ বন্ধ</string>
+    <string name="tile_subtitle_active">ফাইল পেতে প্রস্তুত</string>
+    <string name="tile_subtitle_inactive">চালু করতে চাপুন</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">%1$dটি ফাইল গ্রহণ\u2026</item>
+        <item quantity="other">%1$dটি ফাইল গ্রহণ\u2026</item>
+    </plurals>
+    <string name="tile_label_send">ফাইল পাঠান</string>
+    <string name="tile_subtitle_send">ডিভাইস ও ফাইল বেছে নিন</string>
+    <string name="onboard_title_3">দ্রুত সেটিংস টাইল</string>
+    <string name="onboard_body_3">অ্যাপ বন্ধ থাকলেও এক চাপে গ্রহণ নিয়ন্ত্রণে বিজ্ঞপ্তি প্যানেলে টাইল যোগ করুন।</string>
+</resources>

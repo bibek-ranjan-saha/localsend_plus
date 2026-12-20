@@ -179,21 +179,9 @@
     <string name="settings_fingerprint">Enhetens fingeravtryck</string>
     <string name="settings_fingerprint_desc">Unik identifierare för enheten i nätverket</string>
     <string name="settings_protocol_info">Protokoll: LocalSend v2.0 · Port: %1$d · Multicast: 224.0.0.167</string>
-    <string name="settings_quick_tile">Snabbinställningspanel</string>
-    <string name="settings_quick_tile_desc">Lägg till en panel i aviseringarna för att växla mottagning</string>
     <string name="settings_save">Spara</string>
     <string name="saved">Sparat</string>
     <string name="reset_to_default">Återställ till standard</string>
-    <string name="tile_label_active">Mottagning aktiv</string>
-    <string name="tile_label_inactive">Mottagning inaktiv</string>
-    <string name="tile_subtitle_active">Redo att ta emot filer</string>
-    <string name="tile_subtitle_inactive">Tryck för att aktivera</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="one">Tar emot %1$d fil\u2026</item>
-        <item quantity="other">Tar emot %1$d filer\u2026</item>
-    </plurals>
-    <string name="tile_label_send">Skicka filer</string>
-    <string name="tile_subtitle_send">Välj enhet och filer</string>
     <string name="notif_channel_service">Bakgrundstjänst</string>
     <string name="notif_channel_transfers">Filöverföringar</string>
     <string name="notif_channel_service_desc">Håller enheten synlig i nätverket</string>
@@ -234,8 +222,6 @@
     <string name="onboard_body_1">Dela filer mellan telefoner, datorer och den här TV:n — inget internet behövs, inget konto krävs.</string>
     <string name="onboard_title_2">Så fungerar det</string>
     <string name="onboard_body_2">Öppna LocalSend på en annan enhet på samma Wi-Fi-nätverk. Din TV visas automatiskt i enhetslistan.</string>
-    <string name="onboard_title_3">Snabbinställningspanel</string>
-    <string name="onboard_body_3">Lägg till panelen i aviseringarna för mottagningskontroll med ett tryck, även när appen är stängd.</string>
     <string name="onboard_title_4">Klart!</string>
     <string name="onboard_body_4">Din TV är nu synlig. Skicka en fil från en LocalSend-kompatibel enhet för att komma igång.</string>
     <string name="onboard_body_send">Välj en enhet i närheten, välj filer på den här TV:n och se dem skickas iväg — med liveförlopp för varje fil.</string>

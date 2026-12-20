@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.crazylabs.localsendplus.BuildConfig
 import com.crazylabs.localsendplus.R
+import com.crazylabs.localsendplus.tile.quickSettingsCopy
 import com.crazylabs.localsendplus.ui.components.AccentSwatch
 import com.crazylabs.localsendplus.ui.components.AppIconKind
 import com.crazylabs.localsendplus.ui.components.RequestInitialFocus
@@ -104,11 +105,11 @@ internal fun SettingsOptionsList(
                         onCheckedChange = onStartOnBootChange,
                     )
                 }
-                // BuildConfig.IS_TV is a compile-time constant, so the TV release
-                // strips these phone/tablet-only rows entirely.
-                if (!BuildConfig.IS_TV && !isTelevision && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    item { SettingsSectionHeader(stringResource(R.string.settings_quick_tile)) }
-                    item { InfoRow(stringResource(R.string.settings_quick_tile), null, stringResource(R.string.settings_quick_tile_desc)) }
+                if (!isTelevision) {
+                    quickSettingsCopy?.let { copy ->
+                        item { SettingsSectionHeader(stringResource(copy.settingsTitle)) }
+                        item { InfoRow(stringResource(copy.settingsTitle), null, stringResource(copy.settingsDescription)) }
+                    }
                 }
                 if (!BuildConfig.IS_TV && !isTelevision) {
                     item { SettingsSectionHeader("Mac Finder Storage") }

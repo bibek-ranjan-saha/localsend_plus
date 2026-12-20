@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Mosaico de Axustes rápidos</string>
+    <string name="settings_quick_tile_desc">Engade un mosaico ao panel de notificacións para activar ou desactivar a recepción</string>
+    <string name="tile_label_active">Recepción activa</string>
+    <string name="tile_label_inactive">Recepción inactiva</string>
+    <string name="tile_subtitle_active">Listo para recibir ficheiros</string>
+    <string name="tile_subtitle_inactive">Toca para activar</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Recibindo %1$d ficheiro\u2026</item>
+        <item quantity="other">Recibindo %1$d ficheiros\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Enviar ficheiros</string>
+    <string name="tile_subtitle_send">Escolle un dispositivo e os ficheiros</string>
+    <string name="onboard_title_3">Mosaico de Axustes rápidos</string>
+    <string name="onboard_body_3">Engade o mosaico ao panel de notificacións para controlar a recepción cun toque, mesmo coa app pechada.</string>
+</resources>

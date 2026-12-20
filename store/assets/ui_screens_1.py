@@ -225,7 +225,6 @@ body {{ background: #000000; }}
   <div class="top-bar">
     <div><div class="v-title">Earth_4K_Sample.mp4</div><div class="v-sub">48.2 MB</div></div>
     <div class="actions">
-      <div class="glass-btn" style="background:#14B8A6;color:#0B1413;font-weight:700;">Vol boost: on</div>
       <div class="glass-btn">Open with</div>
       <div class="glass-btn">Share</div>
       <div class="danger-btn">Delete</div>

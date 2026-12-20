@@ -1,5 +1,7 @@
 package com.crazylabs.localsendplus.ui.files
 
+import android.content.Context
+import android.net.Uri
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
@@ -52,7 +54,9 @@ fun filePreviewKind(fileName: String, mimeType: String?): FilePreviewKind {
     }
 }
 
-fun fileFallbackIcon(file: File): AppIconKind = when (filePreviewKind(file)) {
+fun fileFallbackIcon(file: File): AppIconKind = fileFallbackIcon(file.name, null)
+
+internal fun fileFallbackIcon(fileName: String, mimeType: String?): AppIconKind = when (filePreviewKind(fileName, mimeType)) {
     FilePreviewKind.IMAGE -> AppIconKind.IMAGE
     FilePreviewKind.VIDEO -> AppIconKind.VIDEO
     FilePreviewKind.AUDIO -> AppIconKind.MUSIC
@@ -90,7 +94,7 @@ object FileThumbnails {
 
     private fun generate(file: File, kind: FilePreviewKind): Bitmap? = when (kind) {
         FilePreviewKind.IMAGE -> decodeSampled(null, file.absolutePath, opaque = file.extension.lowercase() in setOf("jpg", "jpeg"))
-        FilePreviewKind.VIDEO -> decodeVideoFrame(file)
+        FilePreviewKind.VIDEO -> decodeVideoFrame { setDataSource(file.absolutePath) }
         FilePreviewKind.AUDIO -> decodeAudioArt(file)
         FilePreviewKind.PDF -> decodePdfCover(file)
         FilePreviewKind.OTHER -> null
@@ -110,10 +114,14 @@ object FileThumbnails {
         return decoded?.let { scaleToFit(it) }
     }
 
-    private fun decodeVideoFrame(file: File): Bitmap? {
+    internal suspend fun loadVideo(context: Context, uri: Uri): Bitmap? = withContext(Dispatchers.IO) {
+        permits.withPermit { decodeVideoFrame { setDataSource(context, uri) } }
+    }
+
+    private fun decodeVideoFrame(setSource: MediaMetadataRetriever.() -> Unit): Bitmap? {
         val retriever = MediaMetadataRetriever()
         return try {
-            retriever.setDataSource(file.absolutePath)
+            retriever.setSource()
             val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
             val timeMs = if (duration > 0L) min(1_000L, duration / 3L) else 0L
             val sw = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull()?.coerceAtLeast(1)

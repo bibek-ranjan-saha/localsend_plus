@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Плітка хуткіх налад</string>
+    <string name="settings_quick_tile_desc">Дадайце плітку ў шторку апавяшчэнняў для пераключэння прыёму</string>
+    <string name="tile_label_active">Прыём уключаны</string>
+    <string name="tile_label_inactive">Прыём выключаны</string>
+    <string name="tile_subtitle_active">Гатова прымаць файлы</string>
+    <string name="tile_subtitle_inactive">Націсніце, каб уключыць</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Атрыманне %1$d файла\u2026</item>
+        <item quantity="few">Атрыманне %1$d файлаў\u2026</item>
+        <item quantity="many">Атрыманне %1$d файлаў\u2026</item>
+        <item quantity="other">Атрыманне %1$d файла\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Адправіць файлы</string>
+    <string name="tile_subtitle_send">Выберыце прыладу і файлы</string>
+    <string name="onboard_title_3">Плітка хуткіх налад</string>
+    <string name="onboard_body_3">Дадайце плітку ў шторку апавяшчэнняў для кіравання прыёмам адным націскам, нават калі праграма закрыта.</string>
+</resources>

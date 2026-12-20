@@ -177,20 +177,9 @@
     <string name="settings_fingerprint">裝置指紋</string>
     <string name="settings_fingerprint_desc">此裝置在網路上的唯一識別碼</string>
     <string name="settings_protocol_info">通訊協定：LocalSend v2.0 · 連接埠：%1$d · 群播：224.0.0.167</string>
-    <string name="settings_quick_tile">快速設定圖塊</string>
-    <string name="settings_quick_tile_desc">在通知欄新增圖塊以切換接收開關</string>
     <string name="settings_save">儲存</string>
     <string name="saved">已儲存</string>
     <string name="reset_to_default">恢復預設值</string>
-    <string name="tile_label_active">接收中</string>
-    <string name="tile_label_inactive">接收已關閉</string>
-    <string name="tile_subtitle_active">準備好接收檔案</string>
-    <string name="tile_subtitle_inactive">輕觸以啟用</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="other">正在接收 %1$d 個檔案\u2026</item>
-    </plurals>
-    <string name="tile_label_send">傳送檔案</string>
-    <string name="tile_subtitle_send">選擇裝置和檔案</string>
     <string name="notif_channel_service">背景服務</string>
     <string name="notif_channel_transfers">檔案傳輸</string>
     <string name="notif_channel_service_desc">讓此裝置在網路上保持可被探索</string>
@@ -230,8 +219,6 @@
     <string name="onboard_body_1">無需網際網路、無需帳戶，即可在手機、電腦和電視之間共享檔案。</string>
     <string name="onboard_title_2">運作方式</string>
     <string name="onboard_body_2">在相同 Wi-Fi 網路的另一台裝置上開啟 LocalSend。您的電視會自動出現在裝置清單中。</string>
-    <string name="onboard_title_3">快速設定圖塊</string>
-    <string name="onboard_body_3">在通知欄新增圖塊，即使應用程式關閉也能一鍵控制接收。</string>
     <string name="onboard_title_4">準備就緒！</string>
     <string name="onboard_body_4">您的電視現在可被探索。從任何相容 LocalSend 的裝置傳送檔案即可開始。</string>
     <string name="onboard_body_send">選擇附近的裝置，在這台電視上挑選檔案，然後看着它們傳送出去 — 每個檔案都有即時進度顯示。</string>

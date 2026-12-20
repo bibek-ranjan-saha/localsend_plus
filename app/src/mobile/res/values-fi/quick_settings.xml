@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Pika-asetusruutu</string>
+    <string name="settings_quick_tile_desc">Lisää ruutu ilmoitusvalikkoon vastaanoton vaihtamiseksi</string>
+    <string name="tile_label_active">Vastaanotto käytössä</string>
+    <string name="tile_label_inactive">Vastaanotto pois käytöstä</string>
+    <string name="tile_subtitle_active">Valmis vastaanottamaan tiedostoja</string>
+    <string name="tile_subtitle_inactive">Napauta ottaaksesi käyttöön</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Vastaanotetaan %1$d tiedostoa\u2026</item>
+        <item quantity="other">Vastaanotetaan %1$d tiedostoa\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Lähetä tiedostoja</string>
+    <string name="tile_subtitle_send">Valitse laite ja tiedostot</string>
+    <string name="onboard_title_3">Pika-asetusruutu</string>
+    <string name="onboard_body_3">Lisää ruutu ilmoitusvalikkoon vastaanoton hallintaan yhdellä napautuksella, vaikka sovellus olisi suljettu.</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">クイック設定タイル</string>
+    <string name="settings_quick_tile_desc">通知シェードにタイルを追加して受信を切り替える</string>
+    <string name="tile_label_active">受信中</string>
+    <string name="tile_label_inactive">受信オフ</string>
+    <string name="tile_subtitle_active">ファイル受信準備完了</string>
+    <string name="tile_subtitle_inactive">タップして有効にする</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="other">%1$d ファイル受信中\u2026</item>
+    </plurals>
+    <string name="tile_label_send">ファイルを送信</string>
+    <string name="tile_subtitle_send">デバイスとファイルを選択</string>
+    <string name="onboard_title_3">クイック設定タイル</string>
+    <string name="onboard_body_3">通知シェードにタイルを追加すれば、アプリを閉じていてもワンタップで受信を操作できます。</string>
+</resources>

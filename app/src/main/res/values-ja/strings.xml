@@ -177,20 +177,9 @@
     <string name="settings_fingerprint">デバイスのフィンガープリント</string>
     <string name="settings_fingerprint_desc">ネットワーク上でのこのデバイスの一意識別子</string>
     <string name="settings_protocol_info">プロトコル: LocalSend v2.0 · ポート: %1$d · マルチキャスト: 224.0.0.167</string>
-    <string name="settings_quick_tile">クイック設定タイル</string>
-    <string name="settings_quick_tile_desc">通知シェードにタイルを追加して受信を切り替える</string>
     <string name="settings_save">保存</string>
     <string name="saved">保存しました</string>
     <string name="reset_to_default">既定値に戻す</string>
-    <string name="tile_label_active">受信中</string>
-    <string name="tile_label_inactive">受信オフ</string>
-    <string name="tile_subtitle_active">ファイル受信準備完了</string>
-    <string name="tile_subtitle_inactive">タップして有効にする</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="other">%1$d ファイル受信中\u2026</item>
-    </plurals>
-    <string name="tile_label_send">ファイルを送信</string>
-    <string name="tile_subtitle_send">デバイスとファイルを選択</string>
     <string name="notif_channel_service">バックグラウンドサービス</string>
     <string name="notif_channel_transfers">ファイル転送</string>
     <string name="notif_channel_service_desc">このデバイスをネットワーク上で検出可能なままにする</string>
@@ -230,8 +219,6 @@
     <string name="onboard_body_1">インターネットなし、アカウント不要で、スマートフォン・パソコン・このTVの間でファイルを共有できます。</string>
     <string name="onboard_title_2">使い方</string>
     <string name="onboard_body_2">同じWi-Fiネットワーク上の他のデバイスでLocalSendを開きます。テレビはデバイス一覧に自動的に表示されます。</string>
-    <string name="onboard_title_3">クイック設定タイル</string>
-    <string name="onboard_body_3">通知シェードにタイルを追加すれば、アプリを閉じていてもワンタップで受信を操作できます。</string>
     <string name="onboard_title_4">準備完了!</string>
     <string name="onboard_body_4">テレビが検出可能になりました。LocalSend対応デバイスからファイルを送信して始めましょう。</string>
     <string name="onboard_body_send">近くのデバイスを選んで、このテレビのファイルを選ぶと送信が始まります — 各ファイルの進行状況をリアルタイムで確認できます。</string>

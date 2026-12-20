@@ -76,6 +76,10 @@ class SettingsStore(private val appContext: Context) {
 
     // ── Files ─────────────────────────────────────────────────────────────────
 
+    var fileManagerGridView: Boolean
+        get() = prefs.getBoolean(KEY_FILE_MANAGER_GRID_VIEW, false)
+        set(value) = prefs.edit().putBoolean(KEY_FILE_MANAGER_GRID_VIEW, value).apply()
+
     @Suppress("DEPRECATION")
     val publicReceiveDirectory: File
         get() = File(Environment.getExternalStorageDirectory(), SharedDownload.relativePath)
@@ -140,6 +144,7 @@ class SettingsStore(private val appContext: Context) {
         private const val KEY_NOTIFY_INCOMING = "notify_incoming"
         private const val KEY_NOTIFY_COMPLETE = "notify_complete"
         private const val KEY_NOTIFY_INCOMPLETE = "notify_incomplete"
+        private const val KEY_FILE_MANAGER_GRID_VIEW = "file_manager_grid_view"
         private const val KEY_SAVE_PATH = "save_path"
         private const val KEY_FIRST_LAUNCH = "first_launch_done"
         private const val KEY_SKIP_CHECKSUM = "skip_checksum_verification"

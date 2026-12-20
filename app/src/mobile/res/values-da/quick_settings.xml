@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Felt til Hurtige indstillinger</string>
+    <string name="settings_quick_tile_desc">Tilføj et felt til notifikationspanelet for at slå modtagelse til/fra</string>
+    <string name="tile_label_active">Modtagelse til</string>
+    <string name="tile_label_inactive">Modtagelse fra</string>
+    <string name="tile_subtitle_active">Klar til at modtage filer</string>
+    <string name="tile_subtitle_inactive">Tryk for at aktivere</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Modtager %1$d fil\u2026</item>
+        <item quantity="other">Modtager %1$d filer\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Send filer</string>
+    <string name="tile_subtitle_send">Vælg en enhed og filer</string>
+    <string name="onboard_title_3">Felt til Hurtige indstillinger</string>
+    <string name="onboard_body_3">Tilføj feltet til notifikationspanelet for modtagelse med ét tryk, selv når appen er lukket.</string>
+</resources>

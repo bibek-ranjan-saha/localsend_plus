@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Πλακίδιο Γρήγορων ρυθμίσεων</string>
+    <string name="settings_quick_tile_desc">Προσθέστε πλακίδιο στον πίνακα ειδοποιήσεων για εναλλαγή λήψης</string>
+    <string name="tile_label_active">Λήψη ενεργή</string>
+    <string name="tile_label_inactive">Λήψη ανενεργή</string>
+    <string name="tile_subtitle_active">Έτοιμο για λήψη αρχείων</string>
+    <string name="tile_subtitle_inactive">Πατήστε για ενεργοποίηση</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Λήψη %1$d αρχείου\u2026</item>
+        <item quantity="other">Λήψη %1$d αρχείων\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Αποστολή αρχείων</string>
+    <string name="tile_subtitle_send">Επιλέξτε συσκευή και αρχεία</string>
+    <string name="onboard_title_3">Πλακίδιο Γρήγορων ρυθμίσεων</string>
+    <string name="onboard_body_3">Προσθέστε το πλακίδιο στον πίνακα ειδοποιήσεων για έλεγχο λήψης με ένα πάτημα, ακόμη και όταν η εφαρμογή είναι κλειστή.</string>
+</resources>

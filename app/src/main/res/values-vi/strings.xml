@@ -177,20 +177,9 @@
     <string name="settings_fingerprint">Dấu vân tay thiết bị</string>
     <string name="settings_fingerprint_desc">Định danh duy nhất của thiết bị này trên mạng</string>
     <string name="settings_protocol_info">Giao thức: LocalSend v2.0 · Cổng: %1$d · Multicast: 224.0.0.167</string>
-    <string name="settings_quick_tile">Ô Cài đặt nhanh</string>
-    <string name="settings_quick_tile_desc">Thêm ô vào thanh thông báo để bật/tắt nhận</string>
     <string name="settings_save">Lưu</string>
     <string name="saved">Đã lưu</string>
     <string name="reset_to_default">Đặt lại mặc định</string>
-    <string name="tile_label_active">Đang nhận</string>
-    <string name="tile_label_inactive">Tắt nhận</string>
-    <string name="tile_subtitle_active">Sẵn sàng nhận tệp</string>
-    <string name="tile_subtitle_inactive">Chạm để bật</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="other">Đang nhận %1$d tệp\u2026</item>
-    </plurals>
-    <string name="tile_label_send">Gửi tệp</string>
-    <string name="tile_subtitle_send">Chọn thiết bị và tệp</string>
     <string name="notif_channel_service">Dịch vụ nền</string>
     <string name="notif_channel_transfers">Truyền tệp</string>
     <string name="notif_channel_service_desc">Giữ thiết bị này hiển thị trên mạng</string>
@@ -230,8 +219,6 @@
     <string name="onboard_body_1">Chia sẻ tệp giữa điện thoại, máy tính và TV này — không cần internet, không cần tài khoản.</string>
     <string name="onboard_title_2">Cách hoạt động</string>
     <string name="onboard_body_2">Mở LocalSend trên thiết bị khác cùng mạng Wi-Fi. TV của bạn sẽ tự hiện trong danh sách thiết bị.</string>
-    <string name="onboard_title_3">Ô Cài đặt nhanh</string>
-    <string name="onboard_body_3">Thêm ô vào thanh thông báo để điều khiển nhận bằng một chạm, ngay cả khi ứng dụng đã đóng.</string>
     <string name="onboard_title_4">Sẵn sàng!</string>
     <string name="onboard_body_4">TV của bạn đã hiển thị. Gửi tệp từ thiết bị tương thích LocalSend bất kỳ để bắt đầu.</string>
     <string name="onboard_body_send">Chọn thiết bị lân cận, chọn tệp trên TV này và xem chúng được gửi — với tiến trình trực tiếp cho từng tệp.</string>

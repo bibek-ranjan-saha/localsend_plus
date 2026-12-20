@@ -177,20 +177,9 @@
     <string name="settings_fingerprint">Sidik perangkat</string>
     <string name="settings_fingerprint_desc">Pengenal unik perangkat ini di jaringan</string>
     <string name="settings_protocol_info">Protokol: LocalSend v2.0 · Port: %1$d · Multicast: 224.0.0.167</string>
-    <string name="settings_quick_tile">Ubin Pengaturan Cepat</string>
-    <string name="settings_quick_tile_desc">Tambahkan ubin ke panel notifikasi untuk mengaktifkan/menonaktifkan penerimaan</string>
     <string name="settings_save">Simpan</string>
     <string name="saved">Tersimpan</string>
     <string name="reset_to_default">Kembalikan ke default</string>
-    <string name="tile_label_active">Penerimaan Aktif</string>
-    <string name="tile_label_inactive">Penerimaan Nonaktif</string>
-    <string name="tile_subtitle_active">Siap menerima file</string>
-    <string name="tile_subtitle_inactive">Ketuk untuk mengaktifkan</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="other">Menerima %1$d file\u2026</item>
-    </plurals>
-    <string name="tile_label_send">Kirim File</string>
-    <string name="tile_subtitle_send">Pilih perangkat dan file</string>
     <string name="notif_channel_service">Layanan latar belakang</string>
     <string name="notif_channel_transfers">Transfer file</string>
     <string name="notif_channel_service_desc">Menjaga perangkat ini tetap terlihat di jaringan</string>
@@ -230,8 +219,6 @@
     <string name="onboard_body_1">Bagikan file antara ponsel, komputer, dan TV ini — tanpa internet, tanpa akun.</string>
     <string name="onboard_title_2">Cara kerja</string>
     <string name="onboard_body_2">Buka LocalSend di perangkat lain di jaringan Wi-Fi yang sama. TV Anda akan muncul otomatis di daftar perangkat.</string>
-    <string name="onboard_title_3">Ubin Pengaturan Cepat</string>
-    <string name="onboard_body_3">Tambahkan ubin ke panel notifikasi untuk kontrol penerimaan sekali ketuk, bahkan saat aplikasi ditutup.</string>
     <string name="onboard_title_4">Siap!</string>
     <string name="onboard_body_4">TV Anda kini terlihat. Kirim file dari perangkat apa pun yang kompatibel dengan LocalSend untuk memulai.</string>
     <string name="onboard_body_send">Pilih perangkat di sekitar, pilih file di TV ini, dan kirim — dengan progres langsung untuk setiap file.</string>

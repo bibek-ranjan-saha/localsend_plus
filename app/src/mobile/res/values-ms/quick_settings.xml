@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Jubin Tetapan Pantas</string>
+    <string name="settings_quick_tile_desc">Tambah jubin pada teduhan pemberitahuan untuk menghidupkan atau mematikan penerimaan</string>
+    <string name="tile_label_active">Penerimaan Hidup</string>
+    <string name="tile_label_inactive">Penerimaan Mati</string>
+    <string name="tile_subtitle_active">Bersedia untuk menerima fail</string>
+    <string name="tile_subtitle_inactive">Ketik untuk hidupkan</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="other">Menerima %1$d fail\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Hantar Fail</string>
+    <string name="tile_subtitle_send">Pilih peranti dan fail</string>
+    <string name="onboard_title_3">Jubin Tetapan Pantas</string>
+    <string name="onboard_body_3">Tambah jubin pada teduhan pemberitahuan untuk kawalan terima satu ketikan, walaupun aplikasi ditutup.</string>
+</resources>

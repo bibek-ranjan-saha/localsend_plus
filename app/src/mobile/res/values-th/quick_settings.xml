@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">ไทล์ตั้งค่าด่วน</string>
+    <string name="settings_quick_tile_desc">เพิ่มไทล์ในแถบแจ้งเตือนเพื่อสลับการรับ</string>
+    <string name="tile_label_active">กำลังรับ</string>
+    <string name="tile_label_inactive">ปิดการรับ</string>
+    <string name="tile_subtitle_active">พร้อมรับไฟล์</string>
+    <string name="tile_subtitle_inactive">แตะเพื่อเปิด</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="other">กำลังรับ %1$d ไฟล์\u2026</item>
+    </plurals>
+    <string name="tile_label_send">ส่งไฟล์</string>
+    <string name="tile_subtitle_send">เลือกอุปกรณ์และไฟล์</string>
+    <string name="onboard_title_3">ไทล์ตั้งค่าด่วน</string>
+    <string name="onboard_body_3">เพิ่มไทล์ในแถบแจ้งเตือนเพื่อควบคุมการรับด้วยแตะเดียว แม้ปิดแอป</string>
+</resources>

@@ -79,9 +79,8 @@ data class AppColors(
     /** Tonal focus fill for surfaces that keep their existing text and icon colors. */
     fun focusedSurface(container: Color): Color = accent.copy(alpha = 0.28f).compositeOver(container)
 
-    /** Focus fill for controls that already have a saturated background. */
-    fun focusedColor(container: Color): Color =
-        lerp(container, if (isLight) Color.Black else Color.White, 0.35f)
+    val destructiveFocus: Color get() = Color(0xFFFFDDE1)
+    val onDestructiveFocus: Color get() = Color(0xFF711222)
 }
 
 internal fun darkColors(accent: AccentOption): AppColors {

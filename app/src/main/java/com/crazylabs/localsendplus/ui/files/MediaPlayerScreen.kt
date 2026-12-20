@@ -74,32 +74,66 @@ private fun LocalVideoPlayer(
     onNext: (() -> Unit)?,
     onDelete: (() -> Unit)?,
 ) {
-    val context = LocalContext.current
     var fileSize by remember(file) { mutableLongStateOf(0L) }
-    val thumbnails = remember(file) { VideoThumbnailLoader(file) }
-    val player = remember(file) {
-        ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))
-            prepare()
-            // Start paused so the user can inspect controls (Delete, Open with, Share) before playing.
-            playWhenReady = false
-        }
-    }
-
     LaunchedEffect(file) {
         fileSize = withContext(Dispatchers.IO) { file.length() }
     }
-    DisposableEffect(file) {
-        onDispose { LocalSendCore.backgroundScope.launch(Dispatchers.IO) { thumbnails.closeAsync() } }
+    VideoPlayer(
+        uri = Uri.fromFile(file),
+        title = file.name,
+        subtitle = if (fileSize > 0L) formatBytes(fileSize) else "",
+        localFile = file,
+        onClose = onClose,
+        onShare = onShare,
+        onOpenExternal = onOpenExternal,
+        onPrevious = onPrevious,
+        onNext = onNext,
+        onDelete = onDelete,
+    )
+}
+
+@Composable
+internal fun VideoPlayer(
+    uri: Uri,
+    title: String,
+    subtitle: String,
+    onClose: () -> Unit,
+    onShare: () -> Unit,
+    localFile: File? = null,
+    autoPlay: Boolean = false,
+    onOpenExternal: (() -> Unit)? = null,
+    onPrevious: (() -> Unit)? = null,
+    onNext: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
+) {
+    val context = LocalContext.current
+    val thumbnails = remember(localFile) { localFile?.let(::VideoThumbnailLoader) }
+    val player = remember(uri, context) {
+        ExoPlayer.Builder(context).build().apply {
+            setMediaItem(MediaItem.fromUri(uri))
+            playWhenReady = autoPlay
+            prepare()
+        }
+    }
+
+    DisposableEffect(thumbnails) {
+        onDispose {
+            if (thumbnails != null) {
+                LocalSendCore.backgroundScope.launch(Dispatchers.IO) { thumbnails.closeAsync() }
+            }
+        }
     }
 
     ExoPlayerHost(
-        playerKey = file,
+        playerKey = uri,
         player = player,
-        title = file.name,
-        subtitle = if (fileSize > 0L) formatBytes(fileSize) else "",
+        title = title,
+        subtitle = subtitle,
         isVideo = true,
-        previewLoader = thumbnails::thumbnail,
+        previewLoader = thumbnails?.let { it::thumbnail },
+        startupPreview = {
+            if (localFile != null) FileThumbnails.load(localFile) else FileThumbnails.loadVideo(context, uri)
+        },
         primaryErrorLabel = if (onOpenExternal != null) stringResource(R.string.open_with_title) else null,
         onPrimaryErrorAction = onOpenExternal,
         onClose = onClose,
@@ -108,6 +142,5 @@ private fun LocalVideoPlayer(
         onPrevious = onPrevious,
         onNext = onNext,
         onDelete = onDelete,
-        allowVolumeBoost = true,
     )
 }

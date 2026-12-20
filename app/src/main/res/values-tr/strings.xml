@@ -179,21 +179,9 @@
     <string name="settings_fingerprint">Cihaz parmak izi</string>
     <string name="settings_fingerprint_desc">Bu cihazın ağdaki benzersiz kimliği</string>
     <string name="settings_protocol_info">Protokol: LocalSend v2.0 · Bağlantı noktası: %1$d · Çoklu yayın: 224.0.0.167</string>
-    <string name="settings_quick_tile">Hızlı Ayarlar kutucuğu</string>
-    <string name="settings_quick_tile_desc">Alımı açıp kapatmak için bildirim paneline kutucuk ekle</string>
     <string name="settings_save">Kaydet</string>
     <string name="saved">Kaydedildi</string>
     <string name="reset_to_default">Varsayılana sıfırla</string>
-    <string name="tile_label_active">Alım Aktif</string>
-    <string name="tile_label_inactive">Alım Kapalı</string>
-    <string name="tile_subtitle_active">Dosya almaya hazır</string>
-    <string name="tile_subtitle_inactive">Açmak için dokun</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="one">%1$d dosya alınıyor\u2026</item>
-        <item quantity="other">%1$d dosya alınıyor\u2026</item>
-    </plurals>
-    <string name="tile_label_send">Dosya Gönder</string>
-    <string name="tile_subtitle_send">Cihaz ve dosya seç</string>
     <string name="notif_channel_service">Arka plan hizmeti</string>
     <string name="notif_channel_transfers">Dosya transferleri</string>
     <string name="notif_channel_service_desc">Bu cihazı ağda görünür tutar</string>
@@ -234,8 +222,6 @@
     <string name="onboard_body_1">İnternet veya hesap gerektirmeden telefonlar, bilgisayarlar ve bu TV arasında dosya paylaşın.</string>
     <string name="onboard_title_2">Nasıl çalışır</string>
     <string name="onboard_body_2">Aynı Wi-Fi ağında başka bir cihazda LocalSend\'i açın. TV\'niz cihaz listesinde otomatik görünür.</string>
-    <string name="onboard_title_3">Hızlı Ayarlar kutucuğu</string>
-    <string name="onboard_body_3">Uygulama kapalıyken bile tek dokunuşla alımı yönetmek için bildirim paneline kutucuğu ekleyin.</string>
     <string name="onboard_title_4">Hazır!</string>
     <string name="onboard_body_4">TV\'niz artık görünür. Başlamak için LocalSend uyumlu bir cihazdan dosya gönderin.</string>
     <string name="onboard_body_send">Yakındaki bir cihazı seç, bu TV\'de dosyaları seç ve gönderilişini izle — her dosya için canlı ilerlemeyle.</string>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Dlaždica rýchlych nastavení</string>
+    <string name="settings_quick_tile_desc">Pridajte dlaždicu do panela upozornení na zapnutie/vypnutie príjmu</string>
+    <string name="tile_label_active">Príjem aktívny</string>
+    <string name="tile_label_inactive">Príjem neaktívny</string>
+    <string name="tile_subtitle_active">Pripravené na príjem súborov</string>
+    <string name="tile_subtitle_inactive">Ťuknite pre zapnutie</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Prijímanie %1$d súboru\u2026</item>
+        <item quantity="few">Prijímanie %1$d súborov\u2026</item>
+        <item quantity="many">Prijímanie %1$d súborov\u2026</item>
+        <item quantity="other">Prijímanie %1$d súboru\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Odoslať súbory</string>
+    <string name="tile_subtitle_send">Vyberte zariadenie a súbory</string>
+    <string name="onboard_title_3">Dlaždica rýchlych nastavení</string>
+    <string name="onboard_body_3">Pridajte dlaždicu do panela upozornení na ovládanie príjmu jedným ťuknutím, aj keď je aplikácia zatvorená.</string>
+</resources>

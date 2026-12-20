@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Bloco de Configurações rápidas</string>
+    <string name="settings_quick_tile_desc">Adicione um bloco à área de notificação para ligar/desligar o recebimento</string>
+    <string name="tile_label_active">Recebendo ativo</string>
+    <string name="tile_label_inactive">Recebendo inativo</string>
+    <string name="tile_subtitle_active">Pronto para receber arquivos</string>
+    <string name="tile_subtitle_inactive">Toque para ativar</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Recebendo %1$d arquivo\u2026</item>
+        <item quantity="other">Recebendo %1$d arquivos\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Enviar arquivos</string>
+    <string name="tile_subtitle_send">Escolha um dispositivo e os arquivos</string>
+    <string name="onboard_title_3">Bloco de Configurações rápidas</string>
+    <string name="onboard_body_3">Adicione o bloco à área de notificação para controlar o recebimento com um toque, mesmo com o app fechado.</string>
+</resources>

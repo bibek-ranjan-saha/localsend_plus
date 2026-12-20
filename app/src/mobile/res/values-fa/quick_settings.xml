@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">کاشی تنظیم سریع</string>
+    <string name="settings_quick_tile_desc">کاشی را به سایه اعلان اضافه کنید تا دریافت را تغییر دهید</string>
+    <string name="tile_label_active">دریافت روشن</string>
+    <string name="tile_label_inactive">دریافت خاموش</string>
+    <string name="tile_subtitle_active">آماده دریافت فایل</string>
+    <string name="tile_subtitle_inactive">برای فعال‌سازی بزنید</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">دریافت %1$d فایل\u2026</item>
+        <item quantity="other">دریافت %1$d فایل\u2026</item>
+    </plurals>
+    <string name="tile_label_send">ارسال فایل‌ها</string>
+    <string name="tile_subtitle_send">یک دستگاه و فایل‌ها را انتخاب کنید</string>
+    <string name="onboard_title_3">کاشی تنظیم سریع</string>
+    <string name="onboard_body_3">کاشی را به سایه اعلان اضافه کنید برای کنترل دریافت با یک ضربه، حتی وقتی برنامه بسته است.</string>
+</resources>

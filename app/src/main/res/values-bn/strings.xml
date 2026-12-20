@@ -179,21 +179,9 @@
     <string name="settings_fingerprint">ডিভাইস ফিঙ্গারপ্রিন্ট</string>
     <string name="settings_fingerprint_desc">নেটওয়ার্কে এই ডিভাইসের অনন্য পরিচয়</string>
     <string name="settings_protocol_info">প্রোটোকল: LocalSend v2.0 · পোর্ট: %1$d · মাল্টিকাস্ট: 224.0.0.167</string>
-    <string name="settings_quick_tile">দ্রুত সেটিংস টাইল</string>
-    <string name="settings_quick_tile_desc">গ্রহণ চালু/বন্ধ করতে বিজ্ঞপ্তি প্যানেলে টাইল যোগ করুন</string>
     <string name="settings_save">সংরক্ষণ</string>
     <string name="saved">সংরক্ষিত</string>
     <string name="reset_to_default">ডিফল্টে ফেরত</string>
-    <string name="tile_label_active">গ্রহণ চালু</string>
-    <string name="tile_label_inactive">গ্রহণ বন্ধ</string>
-    <string name="tile_subtitle_active">ফাইল পেতে প্রস্তুত</string>
-    <string name="tile_subtitle_inactive">চালু করতে চাপুন</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="one">%1$dটি ফাইল গ্রহণ\u2026</item>
-        <item quantity="other">%1$dটি ফাইল গ্রহণ\u2026</item>
-    </plurals>
-    <string name="tile_label_send">ফাইল পাঠান</string>
-    <string name="tile_subtitle_send">ডিভাইস ও ফাইল বেছে নিন</string>
     <string name="notif_channel_service">ব্যাকগ্রাউন্ড সেবা</string>
     <string name="notif_channel_transfers">ফাইল ট্রান্সফার</string>
     <string name="notif_channel_service_desc">এই ডিভাইসকে নেটওয়ার্কে দৃশ্যমান রাখে</string>
@@ -234,8 +222,6 @@
     <string name="onboard_body_1">ফোন, কম্পিউটার ও এই টিভির মধ্যে ফাইল শেয়ার করুন — ইন্টারনেট বা অ্যাকাউন্ট ছাড়াই।</string>
     <string name="onboard_title_2">এটি কীভাবে কাজ করে</string>
     <string name="onboard_body_2">একই Wi-Fi-তে অন্য ডিভাইসে LocalSend খুলুন। আপনার টিভি স্বয়ংক্রিয়ভাবে ডিভাইস তালিকায় আসবে।</string>
-    <string name="onboard_title_3">দ্রুত সেটিংস টাইল</string>
-    <string name="onboard_body_3">অ্যাপ বন্ধ থাকলেও এক চাপে গ্রহণ নিয়ন্ত্রণে বিজ্ঞপ্তি প্যানেলে টাইল যোগ করুন।</string>
     <string name="onboard_title_4">প্রস্তুত!</string>
     <string name="onboard_body_4">আপনার টিভি এখন দৃশ্যমান। শুরু করতে যেকোনো LocalSend-সামঞ্জস্যপূর্ণ ডিভাইস থেকে ফাইল পাঠান।</string>
     <string name="onboard_body_send">কাছের ডিভাইস বাছুন, এই টিভিতে ফাইল বেছে নিন এবং পাঠানো দেখুন — প্রতিটি ফাইলের লাইভ অগ্রগতি সহ।</string>

@@ -85,6 +85,13 @@ object LocalSendCore {
         }
     }
 
+    fun refreshDiscovery() {
+        networkScope.launch {
+            discovery.stop()
+            discovery.start()
+        }
+    }
+
     fun startFinderStorage() {
         if (!initialized.get()) return
         networkScope.launch { finderStorage.start() }

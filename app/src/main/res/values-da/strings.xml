@@ -179,21 +179,9 @@
     <string name="settings_fingerprint">Enhedens fingeraftryk</string>
     <string name="settings_fingerprint_desc">Unik identifikation for denne enhed på netværket</string>
     <string name="settings_protocol_info">Protokol: LocalSend v2.0 · Port: %1$d · Multicast: 224.0.0.167</string>
-    <string name="settings_quick_tile">Felt til Hurtige indstillinger</string>
-    <string name="settings_quick_tile_desc">Tilføj et felt til notifikationspanelet for at slå modtagelse til/fra</string>
     <string name="settings_save">Gem</string>
     <string name="saved">Gemt</string>
     <string name="reset_to_default">Nulstil til standard</string>
-    <string name="tile_label_active">Modtagelse til</string>
-    <string name="tile_label_inactive">Modtagelse fra</string>
-    <string name="tile_subtitle_active">Klar til at modtage filer</string>
-    <string name="tile_subtitle_inactive">Tryk for at aktivere</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="one">Modtager %1$d fil\u2026</item>
-        <item quantity="other">Modtager %1$d filer\u2026</item>
-    </plurals>
-    <string name="tile_label_send">Send filer</string>
-    <string name="tile_subtitle_send">Vælg en enhed og filer</string>
     <string name="notif_channel_service">Baggrundstjeneste</string>
     <string name="notif_channel_transfers">Filoverførsler</string>
     <string name="notif_channel_service_desc">Holder denne enhed synlig på netværket</string>
@@ -234,8 +222,6 @@
     <string name="onboard_body_1">Del filer mellem telefoner, computere og dette TV — intet internet, ingen konto påkrævet.</string>
     <string name="onboard_title_2">Sådan fungerer det</string>
     <string name="onboard_body_2">Åbn LocalSend på en anden enhed på samme Wi-Fi-netværk. Dit TV vises automatisk på enhedslisten.</string>
-    <string name="onboard_title_3">Felt til Hurtige indstillinger</string>
-    <string name="onboard_body_3">Tilføj feltet til notifikationspanelet for modtagelse med ét tryk, selv når appen er lukket.</string>
     <string name="onboard_title_4">Klar!</string>
     <string name="onboard_body_4">Dit TV er nu synligt. Send en fil fra en LocalSend-kompatibel enhed for at komme i gang.</string>
     <string name="onboard_body_send">Vælg en enhed i nærheden, vælg filer på dette TV, og se dem blive sendt — med live-status for hver fil.</string>

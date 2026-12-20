@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Quick Settings tile</string>
+    <string name="settings_quick_tile_desc">Add a tile to your notification shade to toggle receiving</string>
+    <string name="tile_label_active">Receiving On</string>
+    <string name="tile_label_inactive">Receiving Off</string>
+    <string name="tile_subtitle_active">Ready to receive files</string>
+    <string name="tile_subtitle_inactive">Tap to enable</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Receiving %1$d file\u2026</item>
+        <item quantity="other">Receiving %1$d files\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Send Files</string>
+    <string name="tile_subtitle_send">Choose a device and files</string>
+    <string name="onboard_title_3">Quick Settings tile</string>
+    <string name="onboard_body_3">Add the tile to your notification shade for one-tap receive control, even when the app is closed.</string>
+</resources>

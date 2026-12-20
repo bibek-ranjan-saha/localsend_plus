@@ -59,8 +59,8 @@ SLIDES = [
         "05-media-player.png",
         "BUILT-IN MEDIA PLAYER",
         "Video, audio &amp;<br/>photos built in",
-        "Starts safely paused with quick &minus;10s/+10s skip, seek preview, Volume Boost and easy Delete.",
-        ["&minus;10s / +10s Skip", "Vol Boost", "Seek Preview"],
+        "Start paused, skip back or forward 10 seconds, and preview where you seek.",
+        ["&minus;10s / +10s Skip", "Seek Preview"],
     ),
     (
         "06-sftp.png",

@@ -39,7 +39,9 @@ Requirements: Python 3.9+ (with `tkinter` for the desktop GUI, or any browser fo
 1. Start the Android TV emulator.
 2. Run the GUI.
 3. Click **Use emulator (adb forward)**.
-   This runs `adb forward tcp:53317 tcp:53317` and opens the installed app.
+   The sender opens LocalSend Plus on the TV emulator and forwards a host port
+   to the TV receiver on port `53317`. If the Pixel and TV emulators are both
+   online, it chooses the TV. Use `--serial SERIAL` to select a specific device.
 4. Click **Check receiver**. You should see the TV's alias.
 5. Set **Sample MB** (presets `2`–`2048` MB or any custom size up to `10240` MB) and click **Create sample file**, or choose any existing file.
 6. For watching the receiving animation, set **Throttle KB/s** to something
@@ -63,14 +65,24 @@ The PC and TV must be on the same LAN and the TV must be receiving.
 
 ## Auto-accept
 
-The test emulator currently has **Auto accept** enabled so a transfer starts
-immediately. To test the incoming accept/reject banner, turn Auto accept off in
-the TV app's Settings. The app's normal default is off; that default was not
-changed in the app code.
+On the TV, open **Settings → Network** and turn **Auto accept** off.
+Under **Notifications**, turn **Notify on incoming transfer** on. Return to Home
+and check it says **Ready to receive files**. On Android 17, allow Local Network
+access when Android prompts, or enable it under the app’s system permissions.
+Click **Send file** in the Python
+tool, then capture the incoming card before choosing **Accept**. The receiver
+gives you up to 60 seconds to accept. Use **Throttle KB/s** to keep transfer
+progress visible long enough to capture after accepting.
 
 ## Headless use
 
-For scripted checks (macOS / Linux):
+For an incoming request with a 2 MB sample and a slower transfer:
+
+```bash
+python3 tools/localsend_test_sender.py --headless --emulator --sample-mb 2 --alias "Pixel 7a" --throttle 256
+```
+
+To use a specific receiver address:
 
 ```bash
 python3 tools/localsend_test_sender.py --headless \
@@ -89,5 +101,5 @@ python tools/localsend_test_sender.py --headless `
 ```
 
 Exit code `0` means HTTP 200. `1` means the receiver returned an error
-(including `422` checksum failure). `2` means the sender could not complete the
-request.
+(including `422` checksum failure) during upload. `2` means setup or sending
+failed before an upload result was available, including a declined approval.

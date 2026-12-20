@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Kafelek szybkich ustawień</string>
+    <string name="settings_quick_tile_desc">Dodaj kafelek do panelu powiadomień, aby przełączać odbiór</string>
+    <string name="tile_label_active">Odbiór aktywny</string>
+    <string name="tile_label_inactive">Odbiór wyłączony</string>
+    <string name="tile_subtitle_active">Gotowy do odbioru plików</string>
+    <string name="tile_subtitle_inactive">Dotknij, aby włączyć</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="one">Odbieranie %1$d pliku\u2026</item>
+        <item quantity="few">Odbieranie %1$d plików\u2026</item>
+        <item quantity="many">Odbieranie %1$d plików\u2026</item>
+        <item quantity="other">Odbieranie %1$d pliku\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Wyślij pliki</string>
+    <string name="tile_subtitle_send">Wybierz urządzenie i pliki</string>
+    <string name="onboard_title_3">Kafelek szybkich ustawień</string>
+    <string name="onboard_body_3">Dodaj kafelek do panelu powiadomień, aby sterować odbiorem jednym dotknięciem, nawet gdy aplikacja jest zamknięta.</string>
+</resources>

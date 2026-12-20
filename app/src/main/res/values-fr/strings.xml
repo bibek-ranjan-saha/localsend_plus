@@ -179,21 +179,9 @@
     <string name="settings_fingerprint">Empreinte de l\'appareil</string>
     <string name="settings_fingerprint_desc">Identifiant unique de cet appareil sur le réseau</string>
     <string name="settings_protocol_info">Protocole : LocalSend v2.0 · Port : %1$d · Multicast : 224.0.0.167</string>
-    <string name="settings_quick_tile">Tuile de réglages rapides</string>
-    <string name="settings_quick_tile_desc">Ajouter une tuile au panneau de notifications pour activer la réception</string>
     <string name="settings_save">Enregistrer</string>
     <string name="saved">Enregistré</string>
     <string name="reset_to_default">Réinitialiser</string>
-    <string name="tile_label_active">Réception active</string>
-    <string name="tile_label_inactive">Réception inactive</string>
-    <string name="tile_subtitle_active">Prêt à recevoir des fichiers</string>
-    <string name="tile_subtitle_inactive">Touchez pour activer</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="one">Réception de %1$d fichier\u2026</item>
-        <item quantity="other">Réception de %1$d fichiers\u2026</item>
-    </plurals>
-    <string name="tile_label_send">Envoyer des fichiers</string>
-    <string name="tile_subtitle_send">Choisir appareil et fichiers</string>
     <string name="notif_channel_service">Service en arrière-plan</string>
     <string name="notif_channel_transfers">Transferts de fichiers</string>
     <string name="notif_channel_service_desc">Garde cet appareil visible sur le réseau</string>
@@ -234,8 +222,6 @@
     <string name="onboard_body_1">Partagez des fichiers entre téléphones, ordinateurs et cette TV — sans internet, sans compte.</string>
     <string name="onboard_title_2">Comment ça marche</string>
     <string name="onboard_body_2">Ouvrez LocalSend sur un autre appareil sur le même réseau Wi-Fi. Votre TV apparaîtra automatiquement dans la liste d\'appareils.</string>
-    <string name="onboard_title_3">Tuile de réglages rapides</string>
-    <string name="onboard_body_3">Ajoutez la tuile au panneau de notifications pour contrôler la réception en un toucher, même app fermée.</string>
     <string name="onboard_title_4">Prêt !</string>
     <string name="onboard_body_4">Votre TV est maintenant visible. Envoyez un fichier depuis un appareil compatible LocalSend pour commencer.</string>
     <string name="onboard_body_send">Choisissez un appareil proche, choisissez des fichiers sur cette TV et regardez-les partir — avec une progression en direct pour chaque fichier.</string>

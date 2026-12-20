@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -56,8 +55,6 @@ internal fun PlaybackChrome(
     onPrevious: (() -> Unit)? = null,
     onNext: (() -> Unit)? = null,
     onOpenExternal: (() -> Unit)? = null,
-    volumeBoost: Boolean? = null,
-    onToggleVolumeBoost: (() -> Unit)? = null,
     shareLabel: String? = null,
     onDelete: (() -> Unit)? = null,
 ) {
@@ -104,16 +101,6 @@ internal fun PlaybackChrome(
                     TvButton(stringResource(R.string.player_next), compact = true, icon = AppIconKind.NEXT,
                         iconOnly = true, onClick = onNext)
                 }
-            }
-            if (onToggleVolumeBoost != null && volumeBoost != null) {
-                TvButton(
-                    label = stringResource(if (volumeBoost) R.string.vol_boost_on else R.string.vol_boost_off),
-                    compact = true,
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    icon = AppIconKind.VOLUME,
-                    primary = volumeBoost,
-                    onClick = { onInteraction(); onToggleVolumeBoost() },
-                )
             }
         }
     }

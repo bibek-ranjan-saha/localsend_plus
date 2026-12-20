@@ -179,21 +179,9 @@
     <string name="settings_fingerprint">Laitteen sormenjälki</string>
     <string name="settings_fingerprint_desc">Tämän laitteen yksilöllinen tunniste verkossa</string>
     <string name="settings_protocol_info">Protokolla: LocalSend v2.0 · Portti: %1$d · Multicast: 224.0.0.167</string>
-    <string name="settings_quick_tile">Pika-asetusruutu</string>
-    <string name="settings_quick_tile_desc">Lisää ruutu ilmoitusvalikkoon vastaanoton vaihtamiseksi</string>
     <string name="settings_save">Tallenna</string>
     <string name="saved">Tallennettu</string>
     <string name="reset_to_default">Palauta oletus</string>
-    <string name="tile_label_active">Vastaanotto käytössä</string>
-    <string name="tile_label_inactive">Vastaanotto pois käytöstä</string>
-    <string name="tile_subtitle_active">Valmis vastaanottamaan tiedostoja</string>
-    <string name="tile_subtitle_inactive">Napauta ottaaksesi käyttöön</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="one">Vastaanotetaan %1$d tiedostoa\u2026</item>
-        <item quantity="other">Vastaanotetaan %1$d tiedostoa\u2026</item>
-    </plurals>
-    <string name="tile_label_send">Lähetä tiedostoja</string>
-    <string name="tile_subtitle_send">Valitse laite ja tiedostot</string>
     <string name="notif_channel_service">Taustapalvelu</string>
     <string name="notif_channel_transfers">Tiedostosiirrot</string>
     <string name="notif_channel_service_desc">Pitää laitteen löydettävänä verkossa</string>
@@ -234,8 +222,6 @@
     <string name="onboard_body_1">Jaa tiedostoja puhelinten, tietokoneiden ja tämän TV:n välillä — ei internetiä, ei tiliä.</string>
     <string name="onboard_title_2">Näin se toimii</string>
     <string name="onboard_body_2">Avaa LocalSend toisella laitteella samassa Wi-Fi-verkossa. TV:si ilmestyy automaattisesti laitelistaan.</string>
-    <string name="onboard_title_3">Pika-asetusruutu</string>
-    <string name="onboard_body_3">Lisää ruutu ilmoitusvalikkoon vastaanoton hallintaan yhdellä napautuksella, vaikka sovellus olisi suljettu.</string>
     <string name="onboard_title_4">Valmista!</string>
     <string name="onboard_body_4">TV:si on nyt löydettävissä. Lähetä tiedosto miltä tahansa LocalSend-yhteensopivalta laitteelta aloittaaksesi.</string>
     <string name="onboard_body_send">Valitse lähellä oleva laite, valitse tiedostot tässä TV:ssä ja katso lähetystä — reaaliaikaisella edistymisellä jokaiselle tiedostolle.</string>

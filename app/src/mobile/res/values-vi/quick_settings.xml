@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_quick_tile">Ô Cài đặt nhanh</string>
+    <string name="settings_quick_tile_desc">Thêm ô vào thanh thông báo để bật/tắt nhận</string>
+    <string name="tile_label_active">Đang nhận</string>
+    <string name="tile_label_inactive">Tắt nhận</string>
+    <string name="tile_subtitle_active">Sẵn sàng nhận tệp</string>
+    <string name="tile_subtitle_inactive">Chạm để bật</string>
+    <plurals name="tile_subtitle_receiving">
+        <item quantity="other">Đang nhận %1$d tệp\u2026</item>
+    </plurals>
+    <string name="tile_label_send">Gửi tệp</string>
+    <string name="tile_subtitle_send">Chọn thiết bị và tệp</string>
+    <string name="onboard_title_3">Ô Cài đặt nhanh</string>
+    <string name="onboard_body_3">Thêm ô vào thanh thông báo để điều khiển nhận bằng một chạm, ngay cả khi ứng dụng đã đóng.</string>
+</resources>

@@ -63,7 +63,6 @@ import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.ui.components.AppSpinner
 import com.crazylabs.localsendplus.ui.components.LocalControlsFocusable
 import com.crazylabs.localsendplus.ui.theme.MotionTokens
-import java.io.Closeable
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -219,7 +218,7 @@ internal fun PlayerTimeline(
     }
 }
 
-internal class VideoThumbnailLoader(private val file: File) : Closeable {
+internal class VideoThumbnailLoader(private val file: File) {
     private var retriever: MediaMetadataRetriever? = null
     private val cache = LinkedHashMap<Long, Bitmap>()
     private val mutex = Mutex()
@@ -235,7 +234,15 @@ internal class VideoThumbnailLoader(private val file: File) : Closeable {
             val bucket = timeMs / 1_000L
             cache[bucket]?.let { return@withLock it }
             val frame = runCatching {
-                val src = retriever ?: MediaMetadataRetriever().apply { setDataSource(file.absolutePath) }.also { retriever = it }
+                val src = retriever ?: MediaMetadataRetriever().also { candidate ->
+                    try {
+                        candidate.setDataSource(file.absolutePath)
+                        retriever = candidate
+                    } catch (error: Exception) {
+                        runCatching { candidate.release() }
+                        throw error
+                    }
+                }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) src.getScaledFrameAtTime(timeMs * 1_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 320, 180)
                 else src.getFrameAtTime(timeMs * 1_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let { scaleDown(it, 320) }
             }.getOrNull()
@@ -246,13 +253,15 @@ internal class VideoThumbnailLoader(private val file: File) : Closeable {
     }
 
     suspend fun closeAsync() = withContext(Dispatchers.IO) { closed = true; mutex.withLock { releaseLocked() } }
-    override fun close() { closed = true; if (mutex.tryLock()) try { releaseLocked() } finally { mutex.unlock() } }
 }
 
 internal fun scaleDown(src: Bitmap, maxW: Int): Bitmap {
-    if (src.width <= maxW) return src
-    val h = (src.height * (maxW.toFloat() / src.width)).toInt().coerceAtLeast(1)
-    val scaled = Bitmap.createScaledBitmap(src, maxW, h, true)
+    val longestSide = maxOf(src.width, src.height)
+    if (longestSide <= maxW) return src
+    val ratio = maxW.toFloat() / longestSide
+    val width = (src.width * ratio).toInt().coerceAtLeast(1)
+    val height = (src.height * ratio).toInt().coerceAtLeast(1)
+    val scaled = Bitmap.createScaledBitmap(src, width, height, true)
     if (scaled !== src) src.recycle()
     return scaled
 }

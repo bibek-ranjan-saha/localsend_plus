@@ -179,21 +179,9 @@
     <string name="settings_fingerprint">Impronta digitale del dispositivo</string>
     <string name="settings_fingerprint_desc">Identificatore univoco di questo dispositivo sulla rete</string>
     <string name="settings_protocol_info">Protocollo: LocalSend v2.0 · Porta: %1$d · Multicast: 224.0.0.167</string>
-    <string name="settings_quick_tile">Riquadro Impostazioni rapide</string>
-    <string name="settings_quick_tile_desc">Aggiungi un riquadro all\u2019area notifiche per attivare/disattivare la ricezione</string>
     <string name="settings_save">Salva</string>
     <string name="saved">Salvato</string>
     <string name="reset_to_default">Ripristina predefinito</string>
-    <string name="tile_label_active">Ricezione attiva</string>
-    <string name="tile_label_inactive">Ricezione disattivata</string>
-    <string name="tile_subtitle_active">Pronto a ricevere file</string>
-    <string name="tile_subtitle_inactive">Tocca per attivare</string>
-        <plurals name="tile_subtitle_receiving">
-        <item quantity="one">Ricezione di %1$d file\u2026</item>
-        <item quantity="other">Ricezione di %1$d file\u2026</item>
-    </plurals>
-    <string name="tile_label_send">Invia file</string>
-    <string name="tile_subtitle_send">Scegli un dispositivo e i file</string>
     <string name="notif_channel_service">Servizio in background</string>
     <string name="notif_channel_transfers">Trasferimenti file</string>
     <string name="notif_channel_service_desc">Mantiene questo dispositivo visibile sulla rete</string>
@@ -234,8 +222,6 @@
     <string name="onboard_body_1">Condividi file tra telefoni, computer e questa TV — senza internet, senza account.</string>
     <string name="onboard_title_2">Come funziona</string>
     <string name="onboard_body_2">Apri LocalSend su un altro dispositivo sulla stessa rete Wi-Fi. La tua TV apparirà automaticamente nell\u2019elenco dispositivi.</string>
-    <string name="onboard_title_3">Riquadro Impostazioni rapide</string>
-    <string name="onboard_body_3">Aggiungi il riquadro all\u2019area notifiche per controllare la ricezione con un tocco, anche ad app chiusa.</string>
     <string name="onboard_title_4">Pronto!</string>
     <string name="onboard_body_4">La tua TV ora è visibile. Invia un file da un qualsiasi dispositivo compatibile con LocalSend per iniziare.</string>
     <string name="onboard_body_send">Scegli un dispositivo nelle vicinanze, seleziona i file su questa TV e guardali partire — con l\'avanzamento in tempo reale per ogni file.</string>

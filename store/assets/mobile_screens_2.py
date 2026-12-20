@@ -24,7 +24,6 @@ body {{ background: #000000; }}
       <div class="chip">Close</div>
     </div>
     <div class="chips">
-      <div class="chip" style="background:#14B8A6;color:#0B1413;font-weight:700;">Vol boost: on</div>
       <div class="chip">Open with</div>
       <div class="chip">Share</div>
       <div class="chip" style="background:#EF4444;">Delete</div>
