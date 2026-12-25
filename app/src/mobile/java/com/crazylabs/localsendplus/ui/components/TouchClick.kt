@@ -10,7 +10,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalInputModeManager
 
 /**
- * Pointer-tap support for TV Material surfaces.
+ * Pointer tap and long-press support for TV Material surfaces.
  *
  * `androidx.tv.material3.Surface(onClick = ...)` only reacts to D-pad
  * Enter/OK: internally it uses `focusable()` plus an `onKeyEvent` handler, not
@@ -27,13 +27,19 @@ import androidx.compose.ui.platform.LocalInputModeManager
 @Composable
 fun Modifier.touchClickable(
     enabled: Boolean = true,
+    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ): Modifier {
     val currentOnClick by rememberUpdatedState(onClick)
+    val currentOnLongClick by rememberUpdatedState(onLongClick)
     val active = enabled && LocalControlsFocusable.current
     if (!active) return this
-    return pointerInput(Unit) {
-        detectTapGestures { currentOnClick() }
+    val hasLongClick = onLongClick != null
+    return pointerInput(hasLongClick) {
+        detectTapGestures(
+            onTap = { currentOnClick() },
+            onLongPress = if (hasLongClick) { { currentOnLongClick?.invoke() } } else null,
+        )
     }
 }
 

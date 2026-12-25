@@ -31,6 +31,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,6 +49,9 @@ fun TvCard(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     focusable: Boolean = true,
+    containerColor: Color = Color.Unspecified,
+    onLongClick: (() -> Unit)? = null,
+    checkable: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colors = AppTheme.colors
@@ -54,20 +59,32 @@ fun TvCard(
     val cornerRadius = 16.dp
     var focused by remember { mutableStateOf(false) }
     val clickSound = rememberClickSound()
-    val tint = if (selected) lerp(colors.card, colors.accent, 0.18f) else colors.card
+    val base = if (containerColor == Color.Unspecified) colors.card else containerColor
+    val tint = if (selected) lerp(base, colors.accent, 0.18f) else base
     val activate = { clickSound(); onClick() }
+    val longActivate = onLongClick?.takeIf { focusable && gate }?.let { action ->
+        { clickSound(); action() }
+    }
     TvFocusFrame(
         focused = focused,
         cornerRadius = cornerRadius,
         ringGap = 0.dp,
         modifier = modifier,
+        ringColor = colors.focusRingAgainst(tint),
     ) { highlighted ->
         val fill = if (highlighted) colors.focusedSurface(tint) else tint
         Surface(
             onClick = activate,
+            onLongClick = longActivate,
             modifier = Modifier
                 .fillMaxWidth()
-                .touchClickable(enabled = focusable && gate, onClick = activate)
+                .touchClickable(enabled = focusable && gate, onLongClick = longActivate, onClick = activate)
+                .then(
+                    if (checkable) Modifier.semantics {
+                        role = Role.Checkbox
+                        toggleableState = ToggleableState(selected)
+                    } else Modifier,
+                )
                 .focusProperties { canFocus = focusable && gate }
                 .onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(cornerRadius)),
@@ -120,7 +137,8 @@ fun TvButton(
         focused = focused,
         cornerRadius = cornerRadius,
         modifier = modifier,
-        ringColor = colors.focusRingAgainst(bg),
+        // The ring sits outside the red button, against the light panel.
+        ringColor = if (destructive && colors.isLight) colors.onDestructiveFocus else colors.focusRingAgainst(bg),
     ) { highlighted ->
         val fill = when {
             !highlighted -> bg

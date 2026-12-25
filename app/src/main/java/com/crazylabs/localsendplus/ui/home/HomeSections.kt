@@ -29,6 +29,7 @@ import com.crazylabs.localsendplus.R
 import com.crazylabs.localsendplus.data.model.Peer
 import com.crazylabs.localsendplus.data.model.formatBytes
 import com.crazylabs.localsendplus.ui.components.AppIconKind
+import com.crazylabs.localsendplus.ui.components.FileNameText
 import com.crazylabs.localsendplus.ui.components.AppSpinner
 import com.crazylabs.localsendplus.ui.components.IconTile
 import com.crazylabs.localsendplus.ui.components.LiveDot
@@ -153,12 +154,9 @@ internal fun loadRecentFiles(directories: List<File>, limit: Int): List<RecentFi
 }.getOrDefault(emptyList())
 
 @Composable
-internal fun RecentlyReceived(files: List<RecentFile>, compact: Boolean, onOpenReceived: (File?) -> Unit) {
-    HomeSection(
-        stringResource(R.string.file_manager_received),
-        stringResource(R.string.section_browse),
-        AppIconKind.FOLDER, { onOpenReceived(null) },
-    ) {
+internal fun RecentlyReceived(files: List<RecentFile>, compact: Boolean, onOpenReceived: (File) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionHeader(stringResource(R.string.file_manager_received))
         if (compact) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 files.take(3).forEach { recent ->
@@ -187,7 +185,7 @@ private fun RecentFileTile(recent: RecentFile, onClick: () -> Unit, modifier: Mo
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(recent.kind)
             Column(modifier = Modifier.weight(1f)) {
-                HomeFileName(recent.file.name, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = colors.textPrimary)
+                FileNameText(recent.file.name, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = colors.textPrimary)
                 Text(text = formatBytes(recent.sizeBytes), fontSize = 14.sp, color = colors.textSecondary, maxLines = 1)
             }
         }

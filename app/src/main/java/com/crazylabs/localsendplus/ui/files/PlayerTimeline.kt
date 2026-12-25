@@ -1,8 +1,6 @@
 package com.crazylabs.localsendplus.ui.files
 
 import android.graphics.Bitmap
-import android.media.MediaMetadataRetriever
-import android.os.Build
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -32,6 +30,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,15 +59,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import com.crazylabs.localsendplus.R
-import com.crazylabs.localsendplus.ui.components.AppSpinner
 import com.crazylabs.localsendplus.ui.components.LocalControlsFocusable
 import com.crazylabs.localsendplus.ui.theme.MotionTokens
-import java.io.File
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 
 @Composable
 internal fun PlayerTimeline(
@@ -76,7 +69,6 @@ internal fun PlayerTimeline(
     durationMs: Long,
     bufferedState: State<Float>,
     accent: Color,
-    previewLoader: (suspend (Long) -> Bitmap?)?,
     fallbackArt: Bitmap?,
     onSeek: (Long) -> Unit,
     onInteraction: () -> Unit,
@@ -86,8 +78,9 @@ internal fun PlayerTimeline(
     val bufferedFraction = bufferedState.value
     var focused by remember { mutableStateOf(false) }
     var scrubMs by remember { mutableStateOf<Long?>(null) }
-    var preview by remember { mutableStateOf<Bitmap?>(null) }
-    var previewLoading by remember { mutableStateOf(false) }
+    var dragging by remember { mutableStateOf(false) }
+    val seek by rememberUpdatedState(onSeek)
+    val interact by rememberUpdatedState(onInteraction)
     val shownMs = scrubMs ?: positionMs
     val fraction = if (durationMs > 0) (shownMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     val trackHeight by animateDpAsState(if (focused || scrubMs != null) 9.dp else 5.dp, tween(MotionTokens.ProgressDurationMs), label = "trackH")
@@ -97,30 +90,25 @@ internal fun PlayerTimeline(
     val canFocus = LocalControlsFocusable.current
     val timeState = "${formatPlaybackTime(shownMs)} / ${formatPlaybackTime(durationMs)}"
 
-    val previewTarget = scrubMs ?: if (focused) (positionMs / 1_000L) * 1_000L else null
-    LaunchedEffect(previewTarget) {
-        val t = previewTarget
-        if (t == null) {
-            previewLoading = false
-            return@LaunchedEffect
-        }
-        previewLoading = true
-        preview = null
-        delay(110)
-        preview = previewLoader?.invoke(t)
-        previewLoading = false
+    fun commit() {
+        val target = scrubMs ?: return
+        seek(target)
+        scrubMs = null
     }
-    LaunchedEffect(scrubMs) {
-        val t = scrubMs ?: return@LaunchedEffect
-        delay(900); onSeek(t); scrubMs = null
+
+    val scrubTarget = scrubMs
+    LaunchedEffect(scrubTarget, dragging) {
+        if (scrubTarget != null && !dragging) {
+            delay(350)
+            if (scrubMs == scrubTarget && !dragging) commit()
+        }
     }
 
     fun step(delta: Long) {
         if (durationMs <= 0) return
-        scrubMs = ((scrubMs ?: positionMs) + delta).coerceIn(0L, durationMs)
-        onInteraction()
+        scrubMs = ((scrubMs ?: positionState.value) + delta).coerceIn(0L, durationMs)
+        interact()
     }
-    fun commit() { val t = scrubMs ?: return; onSeek(t); scrubMs = null }
 
     Column(Modifier.fillMaxWidth()) {
         BoxWithConstraints(Modifier.fillMaxWidth().height(0.dp), contentAlignment = Alignment.BottomStart) {
@@ -138,7 +126,7 @@ internal fun PlayerTimeline(
                         .padding(5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    if (previewLoader != null || fallbackArt != null) {
+                    if (fallbackArt != null) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -147,17 +135,12 @@ internal fun PlayerTimeline(
                                 .background(Color.White.copy(alpha = 0.08f)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            val img = preview ?: fallbackArt
-                            if (img != null) {
-                                Image(
-                                    bitmap = img.asImageBitmap(),
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            } else if (previewLoading) {
-                                AppSpinner(size = 26.dp, color = accent)
-                            }
+                            Image(
+                                bitmap = fallbackArt.asImageBitmap(),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
                         }
                     }
                     Text(formatPlaybackTime(shownMs), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp), maxLines = 1)
@@ -175,25 +158,54 @@ internal fun PlayerTimeline(
                 }
                 .pointerInput(durationMs) {
                     if (durationMs <= 0L) return@pointerInput
-                    detectTapGestures { o -> onInteraction(); onSeek((o.x / size.width.coerceAtLeast(1) * durationMs).toLong().coerceIn(0L, durationMs)) }
+                    detectTapGestures { point ->
+                        interact()
+                        scrubMs = null
+                        seek((point.x / size.width.coerceAtLeast(1) * durationMs).toLong().coerceIn(0L, durationMs))
+                    }
                 }
                 .pointerInput(durationMs) {
                     if (durationMs <= 0L) return@pointerInput
-                    val w = size.width.coerceAtLeast(1)
+                    fun targetAt(x: Float): Long =
+                        (x / size.width.coerceAtLeast(1) * durationMs).toLong().coerceIn(0L, durationMs)
+
                     detectHorizontalDragGestures(
-                        onDragStart = { o -> onInteraction(); scrubMs = (o.x / w * durationMs).toLong().coerceIn(0L, durationMs) },
-                        onHorizontalDrag = { ch, _ -> ch.consume(); onInteraction(); scrubMs = (ch.position.x / w * durationMs).toLong().coerceIn(0L, durationMs) },
-                        onDragEnd = { commit() },
-                        onDragCancel = { scrubMs = null },
+                        onDragStart = { point ->
+                            dragging = true
+                            interact()
+                            scrubMs = targetAt(point.x)
+                        },
+                        onHorizontalDrag = { change, _ ->
+                            change.consume()
+                            interact()
+                            scrubMs = targetAt(change.position.x)
+                        },
+                        onDragEnd = {
+                            commit()
+                            dragging = false
+                        },
+                        onDragCancel = {
+                            scrubMs = null
+                            dragging = false
+                        },
                     )
                 }
-                .onFocusChanged { onFocusChanged(it.isFocused); focused = it.isFocused; if (!it.isFocused) commit() }
+                .onFocusChanged {
+                    onFocusChanged(it.isFocused)
+                    focused = it.isFocused
+                    if (!focused && !dragging) commit()
+                }
                 .focusProperties { this.canFocus = canFocus }
                 .onKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
+                    val seekStep = when (e.nativeKeyEvent.repeatCount) {
+                        in 0..11 -> 10_000L
+                        in 12..29 -> 30_000L
+                        else -> 60_000L
+                    }
                     when (e.key) {
-                        Key.DirectionLeft -> { step(-10_000); true }
-                        Key.DirectionRight -> { step(10_000); true }
+                        Key.DirectionLeft -> { step(-seekStep); true }
+                        Key.DirectionRight -> { step(seekStep); true }
                         Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { commit(); true }
                         else -> false
                     }
@@ -216,43 +228,6 @@ internal fun PlayerTimeline(
             Text(formatPlaybackTime(durationMs), color = timeColor, fontSize = 11.sp, maxLines = 1)
         }
     }
-}
-
-internal class VideoThumbnailLoader(private val file: File) {
-    private var retriever: MediaMetadataRetriever? = null
-    private val cache = LinkedHashMap<Long, Bitmap>()
-    private val mutex = Mutex()
-    @Volatile
-    private var closed = false
-
-    private fun releaseLocked() { runCatching { retriever?.release() }; retriever = null; cache.clear() }
-
-    suspend fun thumbnail(timeMs: Long): Bitmap? = withContext(Dispatchers.IO) {
-        if (closed) return@withContext null
-        mutex.withLock {
-            if (closed) return@withLock null
-            val bucket = timeMs / 1_000L
-            cache[bucket]?.let { return@withLock it }
-            val frame = runCatching {
-                val src = retriever ?: MediaMetadataRetriever().also { candidate ->
-                    try {
-                        candidate.setDataSource(file.absolutePath)
-                        retriever = candidate
-                    } catch (error: Exception) {
-                        runCatching { candidate.release() }
-                        throw error
-                    }
-                }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) src.getScaledFrameAtTime(timeMs * 1_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 320, 180)
-                else src.getFrameAtTime(timeMs * 1_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let { scaleDown(it, 320) }
-            }.getOrNull()
-            if (closed) { frame?.recycle(); releaseLocked(); return@withLock null }
-            if (frame != null) { if (cache.size >= 8) cache.remove(cache.keys.first()); cache[bucket] = frame }
-            frame
-        }
-    }
-
-    suspend fun closeAsync() = withContext(Dispatchers.IO) { closed = true; mutex.withLock { releaseLocked() } }
 }
 
 internal fun scaleDown(src: Bitmap, maxW: Int): Bitmap {

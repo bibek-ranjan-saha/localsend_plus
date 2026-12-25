@@ -69,6 +69,8 @@ internal fun ViewerStatus(
     failed: Boolean = false,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    secondaryActionLabel: String? = null,
+    onSecondaryAction: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
     val focus = remember { FocusRequester() }
@@ -95,9 +97,13 @@ internal fun ViewerStatus(
             if (onClose != null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                     if (failed && onAction != null && actionLabel != null) {
-                        TvButton(actionLabel, primary = true, onClick = onAction)
+                        TvButton(actionLabel, modifier = Modifier.focusRequester(focus), primary = true, onClick = onAction)
                     }
-                    TvButton(stringResource(R.string.close), modifier = Modifier.focusRequester(focus),
+                    if (failed && secondaryActionLabel != null && onSecondaryAction != null) {
+                        TvButton(secondaryActionLabel, onClick = onSecondaryAction)
+                    }
+                    val closeModifier = if (failed && onAction != null && actionLabel != null) Modifier else Modifier.focusRequester(focus)
+                    TvButton(stringResource(R.string.close), modifier = closeModifier,
                         icon = AppIconKind.CLOSE, onClick = onClose)
                 }
             }

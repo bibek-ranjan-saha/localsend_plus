@@ -148,8 +148,8 @@ private fun RemoteStream(
     val player = remember(entry.path) {
         val uri = Uri.Builder().scheme("sftp").authority("server").path(entry.path).build()
         val dataSource = SftpDataSource.Factory(client::openStreamChannel, entry.path, uri)
-        ExoPlayer.Builder(context)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSource))
+        val builder = if (video) videoPlayerBuilder(context, local = false) else ExoPlayer.Builder(context)
+        builder.setMediaSourceFactory(DefaultMediaSourceFactory(dataSource))
             .build()
             .apply {
                 setMediaItem(MediaItem.fromUri(uri))

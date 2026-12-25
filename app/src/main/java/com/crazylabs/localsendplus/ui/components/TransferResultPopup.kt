@@ -23,7 +23,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -150,13 +149,11 @@ private fun ResultCard(
                     colors = SurfaceDefaults.colors(containerColor = colors.error.copy(alpha = 0.10f)),
                 ) {
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                        Text(
-                            text = problemFile.fileName,
+                        FileNameText(
+                            name = problemFile.fileName,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(Modifier.size(2.dp))
                         Text(text = problemFile.error, fontSize = 12.sp, lineHeight = 17.sp, color = colors.error)

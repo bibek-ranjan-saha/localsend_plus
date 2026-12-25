@@ -7,10 +7,10 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,14 +29,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -108,23 +107,28 @@ internal fun BreadcrumbBar(
     LaunchedEffect(state.currentDir, scrollEnd) {
         if (compact && scrollEnd != Int.MAX_VALUE) scroll.scrollTo(scrollEnd)
     }
-    Row(
-        modifier = modifier.horizontalScroll(scroll)
-            .padding(horizontal = if (compact) 2.dp else 20.dp, vertical = if (compact) 0.dp else 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
-    ) {
-        crumbs.forEachIndexed { index, file ->
-            val isLast = index == crumbs.lastIndex
-            TvButton(
-                label = labels[file.absolutePath] ?: file.name,
-                compact = true,
-                focusable = !isLast,
-                containerColor = if (isLast) colors.accent.copy(alpha = 0.22f) else colors.surface,
-                contentColor = if (isLast) colors.textPrimary else colors.textSecondary,
-                onClick = { state.open(file) },
-            )
-            if (!isLast) Text(text = "\u203a", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.textSecondary)
+    BoxWithConstraints(modifier) {
+        val sidePadding = if (compact) 0.dp else 20.dp
+        val chipWidth = (maxWidth - sidePadding * 2).coerceAtLeast(0.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(scroll)
+                .padding(horizontal = sidePadding, vertical = if (compact) 0.dp else 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
+        ) {
+            crumbs.forEachIndexed { index, file ->
+                val isLast = index == crumbs.lastIndex
+                TvButton(
+                    label = labels[file.absolutePath] ?: file.name,
+                    modifier = Modifier.widthIn(max = chipWidth),
+                    compact = true,
+                    focusable = !isLast,
+                    containerColor = if (isLast) colors.accent.copy(alpha = 0.22f) else colors.surface,
+                    contentColor = if (isLast) colors.textPrimary else colors.textSecondary,
+                    onClick = { state.open(file) },
+                )
+                if (!isLast) Text(text = "\u203a", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.textSecondary)
+            }
         }
     }
 }
@@ -182,28 +186,46 @@ internal fun BrowserRow(
 ) {
     val colors = AppTheme.colors
     val file = entry.file
-    val currentOnLongPress by rememberUpdatedState(onLongPress)
     TvCard(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().then(
-            if (currentOnLongPress != null) Modifier.pointerInput(Unit) { detectTapGestures(onTap = { onClick() }, onLongPress = { currentOnLongPress?.invoke() }) }
-            else Modifier,
-        ),
+        onLongClick = onLongPress,
+        modifier = modifier.fillMaxWidth(),
         selected = selected,
+        checkable = showCheckbox,
+        containerColor = if (gridView) lerp(colors.card, colors.track, if (colors.isLight) 0.7f else 0.4f) else Color.Unspecified,
     ) {
         val media: @Composable () -> Unit = {
             if (entry.isDirectory) AppIcon(kind = AppIconKind.FOLDER, tint = colors.textSecondary, size = 24.dp)
             else FileThumbnail(file = file, modifier = Modifier.fillMaxSize(), cornerRadius = 8.dp, knownSize = entry.size, knownLastModified = entry.lastModified)
         }
         val details: @Composable () -> Unit = {
-            Text(text = title, fontSize = if (compact) 14.sp else 16.sp, fontWeight = FontWeight.SemiBold, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(text = subtitle, fontSize = if (compact) 12.sp else 13.sp, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val alignment = if (gridView) TextAlign.Center else TextAlign.Start
+            Text(
+                text = title, modifier = Modifier.fillMaxWidth(), textAlign = alignment,
+                fontSize = if (compact) 14.sp else 16.sp, fontWeight = FontWeight.SemiBold,
+                color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle, modifier = Modifier.fillMaxWidth(), textAlign = alignment,
+                fontSize = if (compact) 12.sp else 13.sp, color = colors.textSecondary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
         }
         val marker: @Composable () -> Unit = {
             if (showCheckbox) {
-                val boxColor by animateColorAsState(if (selected) colors.accent else colors.surface, if (AppTheme.simpleUi) snap() else tween(150), label = "checkbox")
-                Box(modifier = Modifier.size(22.dp).background(color = boxColor, shape = RoundedCornerShape(6.dp)).border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
-                    if (selected) Text("\u2713", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = colors.onAccent)
+                val shape = RoundedCornerShape(8.dp)
+                val boxColor by animateColorAsState(
+                    if (selected) colors.accent else colors.surface,
+                    if (AppTheme.simpleUi) snap() else tween(150),
+                    label = "checkbox",
+                )
+                Box(
+                    modifier = Modifier.size(28.dp)
+                        .background(boxColor, shape)
+                        .border(2.dp, if (selected) colors.accent else colors.textSecondary, shape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (selected) AppIcon(AppIconKind.CHECK, tint = colors.onAccent, size = 19.dp)
                 }
             } else if (selected) {
                 Text("\u2713", fontSize = 16.sp, color = colors.success)
@@ -213,12 +235,16 @@ internal fun BrowserRow(
         }
 
         if (gridView) {
-            Column(Modifier.fillMaxWidth().padding(7.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Box(Modifier.fillMaxWidth().height(50.dp), contentAlignment = Alignment.Center) {
                     media()
-                    if (showCheckbox) Box(Modifier.align(Alignment.TopEnd)) { marker() }
+                    if (showCheckbox) Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) { marker() }
                 }
-                details()
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { details() }
             }
         } else {
             Row(

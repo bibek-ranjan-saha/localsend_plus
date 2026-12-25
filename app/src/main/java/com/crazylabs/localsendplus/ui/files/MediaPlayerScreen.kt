@@ -2,9 +2,11 @@
 
 package com.crazylabs.localsendplus.ui.files
 
+import android.app.ActivityManager
+import android.content.ContentResolver
+import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -14,13 +16,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import com.crazylabs.localsendplus.R
-import com.crazylabs.localsendplus.core.LocalSendCore
 import com.crazylabs.localsendplus.data.model.formatBytes
 import java.io.File
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -82,7 +85,6 @@ private fun LocalVideoPlayer(
         uri = Uri.fromFile(file),
         title = file.name,
         subtitle = if (fileSize > 0L) formatBytes(fileSize) else "",
-        localFile = file,
         onClose = onClose,
         onShare = onShare,
         onOpenExternal = onOpenExternal,
@@ -99,7 +101,6 @@ internal fun VideoPlayer(
     subtitle: String,
     onClose: () -> Unit,
     onShare: () -> Unit,
-    localFile: File? = null,
     autoPlay: Boolean = false,
     onOpenExternal: (() -> Unit)? = null,
     onPrevious: (() -> Unit)? = null,
@@ -107,20 +108,12 @@ internal fun VideoPlayer(
     onDelete: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val thumbnails = remember(localFile) { localFile?.let(::VideoThumbnailLoader) }
+    val local = uri.scheme == ContentResolver.SCHEME_FILE
     val player = remember(uri, context) {
-        ExoPlayer.Builder(context).build().apply {
+        videoPlayerBuilder(context, local).build().apply {
             setMediaItem(MediaItem.fromUri(uri))
             playWhenReady = autoPlay
             prepare()
-        }
-    }
-
-    DisposableEffect(thumbnails) {
-        onDispose {
-            if (thumbnails != null) {
-                LocalSendCore.backgroundScope.launch(Dispatchers.IO) { thumbnails.closeAsync() }
-            }
         }
     }
 
@@ -130,10 +123,7 @@ internal fun VideoPlayer(
         title = title,
         subtitle = subtitle,
         isVideo = true,
-        previewLoader = thumbnails?.let { it::thumbnail },
-        startupPreview = {
-            if (localFile != null) FileThumbnails.load(localFile) else FileThumbnails.loadVideo(context, uri)
-        },
+        seekTimeoutMs = if (local) 15_000L else 35_000L,
         primaryErrorLabel = if (onOpenExternal != null) stringResource(R.string.open_with_title) else null,
         onPrimaryErrorAction = onOpenExternal,
         onClose = onClose,
@@ -143,4 +133,26 @@ internal fun VideoPlayer(
         onNext = onNext,
         onDelete = onDelete,
     )
+}
+
+@androidx.annotation.OptIn(UnstableApi::class)
+internal fun videoPlayerBuilder(context: Context, local: Boolean): ExoPlayer.Builder {
+    val lowRam = context.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true
+    val loadControl = DefaultLoadControl.Builder().apply {
+        if (local) {
+            // Local storage can refill quickly after a jump, with less data queued in memory.
+            setBufferDurationsMs(
+                /* minBufferMs = */ 8_000,
+                /* maxBufferMs = */ 20_000,
+                /* bufferForPlaybackMs = */ 350,
+                /* bufferForPlaybackAfterRebufferMs = */ 1_000,
+            )
+            setTargetBufferBytes((if (lowRam) 24 else 48) * 1024 * 1024)
+        } else if (lowRam) {
+            // Keep Media3's network timing policy while lowering the byte target on low-RAM TVs.
+            setTargetBufferBytes(32 * 1024 * 1024)
+        }
+    }.build()
+    val renderers = DefaultRenderersFactory(context).setEnableDecoderFallback(true)
+    return ExoPlayer.Builder(context, renderers).setLoadControl(loadControl)
 }

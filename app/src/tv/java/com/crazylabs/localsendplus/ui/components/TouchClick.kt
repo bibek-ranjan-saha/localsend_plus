@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 @Composable
 fun Modifier.touchClickable(
     enabled: Boolean = true,
+    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ): Modifier = this
 

@@ -1,7 +1,5 @@
 package com.crazylabs.localsendplus.ui.files
 
-import android.content.Context
-import android.net.Uri
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
@@ -112,10 +110,6 @@ object FileThumbnails {
         val decoded = if (bytes != null) BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
         else BitmapFactory.decodeFile(path, opts)
         return decoded?.let { scaleToFit(it) }
-    }
-
-    internal suspend fun loadVideo(context: Context, uri: Uri): Bitmap? = withContext(Dispatchers.IO) {
-        permits.withPermit { decodeVideoFrame { setDataSource(context, uri) } }
     }
 
     private fun decodeVideoFrame(setSource: MediaMetadataRetriever.() -> Unit): Bitmap? {

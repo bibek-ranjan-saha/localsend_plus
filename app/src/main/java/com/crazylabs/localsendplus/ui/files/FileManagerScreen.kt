@@ -34,7 +34,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -54,6 +56,7 @@ import com.crazylabs.localsendplus.ui.components.RequestInitialFocus
 import com.crazylabs.localsendplus.ui.components.ScreenScaffold
 import com.crazylabs.localsendplus.ui.components.blockFocusWhen
 import com.crazylabs.localsendplus.ui.components.popupDuration
+import com.crazylabs.localsendplus.ui.components.showFocusIndication
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -192,16 +195,38 @@ fun FileManagerScreen(
     val permissionFocus = remember { FocusRequester() }
     val searchFieldFocus = remember { FocusRequester() }
     val contentFocus = remember { FocusRequester() }
+    val fileListFocus = remember { FocusRequester() }
+    val overviewFocus = remember { FocusRequester() }
+    var screenHasFocus by remember { mutableStateOf(false) }
+    var hasFocusedScreen by remember { mutableStateOf(false) }
     var returnFromOverlay by remember { mutableStateOf(false) }
     val controlsAllowed = !anyDialog && previewFile == null && !showSftp && storageOperationLabel == null && !showStorageProgress
-    LaunchedEffect(controlsAllowed, returnFromOverlay) {
-        if (controlsAllowed && returnFromOverlay) {
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    val usesDirectionalFocus = showFocusIndication()
+
+    fun rememberContentFocus() {
+        returnFromOverlay = contentFocus.saveFocusedChild() || returnFromOverlay
+    }
+
+    LaunchedEffect(controlsAllowed, windowFocused, usesDirectionalFocus, screenHasFocus, viewMode, returnFromOverlay) {
+        if (!controlsAllowed || !windowFocused || !usesDirectionalFocus) return@LaunchedEffect
+        if (!screenHasFocus && (hasFocusedScreen || returnFromOverlay)) {
+            // Give Compose a frame to restore focus naturally before trying the previous control.
             withFrameNanos { }
-            if (!contentFocus.restoreFocusedChild() && viewMode == FileManagerView.HUB) {
-                runCatching { receivedFocus.requestFocus() }
+            if (!screenHasFocus && !(returnFromOverlay && contentFocus.restoreFocusedChild())) {
+                val fallback = when (viewMode) {
+                    FileManagerView.HUB -> if (hasBasic) receivedFocus else permissionFocus
+                    FileManagerView.RECYCLE_BIN -> overviewFocus
+                    FileManagerView.BROWSER -> when {
+                        fileListFocus.restoreFocusedChild() -> null
+                        showSearchBar -> searchFieldFocus
+                        else -> overviewFocus
+                    }
+                }
+                runCatching { fallback?.requestFocus() }
             }
-            returnFromOverlay = false
         }
+        returnFromOverlay = false
     }
     if (viewMode == FileManagerView.HUB) {
         RequestInitialFocus(if (hasBasic) receivedFocus else permissionFocus)
@@ -249,6 +274,7 @@ fun FileManagerScreen(
 
     fun <T> runStorageOperation(label: Int, operation: () -> T, onComplete: (T) -> Unit) {
         if (storageOperationLabel != null) return
+        rememberContentFocus()
         storageOperationLabel = label
         scope.launch {
             var shownAt: Long? = null
@@ -347,11 +373,17 @@ fun FileManagerScreen(
             ScreenScaffold(
                 title = stringResource(R.string.file_manager_title),
                 onBack = handleScreenBack,
-                modifier = Modifier.blockFocusWhen(!controlsAllowed),
+                modifier = Modifier.blockFocusWhen(!controlsAllowed)
+                    .onFocusChanged {
+                        screenHasFocus = it.hasFocus
+                        if (it.hasFocus) hasFocusedScreen = true
+                    }
+                    .focusGroup(),
                 dense = viewMode == FileManagerView.BROWSER,
                 actions = {
                     FileManagerHeaderActions(
                         viewMode = viewMode, selectMode = selectMode, showSearchBar = showSearchBar,
+                        overviewFocus = overviewFocus,
                         onStartHubSearch = { exitSelection(); filter = FileFilter.ALL; searchFromRoot = true; showSearchBar = true; viewMode = FileManagerView.BROWSER },
                         onExitSelection = ::exitSelection,
                         onToggleBrowserSearch = { showSearchBar = !showSearchBar; if (!showSearchBar) query = "" },
@@ -418,10 +450,13 @@ fun FileManagerScreen(
                                 clipboard = clipboard,
                                 pasteInProgress = pasteInProgress,
                                 anyDialog = anyDialog,
+                                screenHasFocus = screenHasFocus,
                                 isMediaCategory = isMediaCategory,
                                 categoryEntries = categoryEntries,
                                 categoryLoading = categoryLoading,
                                 searchFieldFocus = searchFieldFocus,
+                                fileListFocus = fileListFocus,
+                                overviewFocus = overviewFocus,
                                 gridView = gridView,
                                 onToggleGridView = {
                                     gridView = !gridView
@@ -453,16 +488,21 @@ fun FileManagerScreen(
                                 onOpenFile = ::requestOpenFile,
                                 onLongPressFile = { file ->
                                     selectMode = true
-                                    selected = setOf(file.absolutePath)
+                                    selected = selected + file.absolutePath
                                 },
-                                onShowDetails = { infoFile = File(selected.first()) },
+                                onShowDetails = {
+                                    rememberContentFocus()
+                                    infoFile = File(selected.first())
+                                },
                                 onCopySelected = {
+                                    rememberContentFocus()
                                     clipboard = selected.map(::File)
                                     clipboardMove = false
                                     exitSelection()
                                     message = context.getString(R.string.files_copied)
                                 },
                                 onMoveSelected = {
+                                    rememberContentFocus()
                                     clipboard = selected.map(::File)
                                     clipboardMove = true
                                     exitSelection()
@@ -473,10 +513,14 @@ fun FileManagerScreen(
                                     exitSelection()
                                 },
                                 onUploadSelected = {
+                                    rememberContentFocus()
                                     sftpUploads = selected.map(::File)
                                     showSftp = true
                                 },
-                                onDeleteSelected = { pendingDeleteFiles = selected.map(::File) },
+                                onDeleteSelected = {
+                                    rememberContentFocus()
+                                    pendingDeleteFiles = selected.map(::File)
+                                },
                             )
                         }
                     }

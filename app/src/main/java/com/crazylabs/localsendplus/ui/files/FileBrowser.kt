@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -68,6 +69,7 @@ fun FileBrowser(
     onLongPressFile: ((File) -> Unit)? = null,
     gridView: Boolean = false,
     compact: Boolean = false,
+    actionsFocus: FocusRequester? = null,
 ) {
     val dir = state.currentDir
     val version = state.version
@@ -145,9 +147,9 @@ fun FileBrowser(
             columns = if (gridView) GridCells.Adaptive(132.dp) else GridCells.Fixed(1),
             modifier = Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = if (compact) PaddingValues(6.dp) else PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            contentPadding = if (gridView) PaddingValues(12.dp) else PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(if (gridView) 12.dp else 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (accessRestricted && visibleEntries.isNotEmpty()) {
                 item(key = "__access_warning__", span = { GridItemSpan(maxLineSpan) }) {
@@ -180,14 +182,24 @@ fun FileBrowser(
                         }
                     }.ifEmpty { if (entry.isDirectory) stringResource(R.string.folder_label) else "" }
                     StaggeredAppear(index = index.coerceIn(0, 12)) {
+                        val rowModifier = if (index == 0) Modifier.focusRequester(firstFocus) else Modifier
                         BrowserRow(
-                            modifier = if (index == 0) Modifier.focusRequester(firstFocus) else Modifier,
+                            modifier = rowModifier.then(
+                                if (actionsFocus == null) Modifier else Modifier.focusProperties {
+                                    val columns = listState.layoutInfo.maxSpan.coerceAtLeast(1)
+                                    // Warning and back rows occupy the full span, so file indices
+                                    // start at the first column regardless of which headers are shown.
+                                    if (index == visibleEntries.lastIndex || (index + 1) % columns == 0) {
+                                        end = actionsFocus
+                                    }
+                                },
+                            ),
                             entry = entry,
                             badge = if (entry.isDirectory) "" else file.extension.uppercase().ifBlank { "FILE" }.take(4),
                             title = file.name,
                             subtitle = subtitle,
                             selected = isSelected,
-                            showCheckbox = allowMultiSelect,
+                            showCheckbox = allowMultiSelect && !entry.isDirectory,
                             compact = compact,
                             gridView = gridView,
                             onClick = {
@@ -197,7 +209,9 @@ fun FileBrowser(
                                     else -> onOpenFile(file)
                                 }
                             },
-                            onLongPress = if (!entry.isDirectory && !allowMultiSelect && onLongPressFile != null) { { onLongPressFile(file) } } else null,
+                            onLongPress = if (!entry.isDirectory && onLongPressFile != null) {
+                                { onLongPressFile(file) }
+                            } else null,
                         )
                     }
                 }

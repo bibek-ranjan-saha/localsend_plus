@@ -10,14 +10,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,15 +32,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -57,6 +51,7 @@ import com.crazylabs.localsendplus.data.model.formatBytes
 import com.crazylabs.localsendplus.ui.components.AppIcon
 import com.crazylabs.localsendplus.ui.components.AppIconKind
 import com.crazylabs.localsendplus.ui.components.AppSpinner
+import com.crazylabs.localsendplus.ui.components.FileNameText
 import com.crazylabs.localsendplus.ui.components.friendlyDurationText
 import com.crazylabs.localsendplus.ui.components.progressLabel
 import com.crazylabs.localsendplus.ui.components.transferBarProgress
@@ -113,7 +108,7 @@ internal fun TransferHeader(
                 }
                 val headingSize = if (compact) 25.sp else 38.sp
                 if (files.size == 1 && file != null) {
-                    HomeFileName(
+                    FileNameText(
                         name = file.fileName,
                         fontSize = headingSize,
                         fontWeight = FontWeight.SemiBold,
@@ -134,7 +129,7 @@ internal fun TransferHeader(
                     }
                     shownFiles.forEach { item ->
                         key(item.fileId) {
-                            HomeFileName(
+                            FileNameText(
                                 name = item.fileName,
                                 color = colors.textPrimary,
                                 fontSize = 16.sp,
@@ -194,39 +189,6 @@ private fun TransferFileStack(files: List<FileTransferState>) {
                     }
                 }
             }
-        }
-    }
-}
-
-/** Reserve the end of the line for the extension while the basename ellipsizes. */
-@Composable
-internal fun HomeFileName(
-    name: String,
-    fontSize: TextUnit,
-    fontWeight: FontWeight,
-    color: Color,
-    letterSpacing: TextUnit = TextUnit.Unspecified,
-) {
-    val filename = name.replace('\n', ' ').replace('\r', ' ').replace('\t', ' ')
-    val dot = filename.lastIndexOf('.')
-    val extension = if (dot in 1 until filename.lastIndex) filename.substring(dot) else ""
-    val base = filename.removeSuffix(extension)
-    val style = TextStyle(fontSize = fontSize, fontWeight = fontWeight, letterSpacing = letterSpacing)
-    if (extension.isEmpty()) {
-        Text(filename, color = color, style = style, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-        return
-    }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val maxExtensionWidth = maxWidth * 0.45f
-        Row(Modifier.clearAndSetSemantics { text = AnnotatedString(filename) }) {
-            Text(
-                text = base, modifier = Modifier.weight(1f, fill = false), color = color, style = style,
-                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = extension, modifier = Modifier.widthIn(max = maxExtensionWidth), color = color, style = style,
-                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }

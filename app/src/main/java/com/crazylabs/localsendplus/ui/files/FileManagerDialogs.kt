@@ -47,6 +47,7 @@ import com.crazylabs.localsendplus.ui.components.LocalControlsFocusable
 import com.crazylabs.localsendplus.ui.components.ModalOverlayDialog
 import com.crazylabs.localsendplus.ui.components.TvButton
 import com.crazylabs.localsendplus.ui.components.TvCard
+import com.crazylabs.localsendplus.ui.components.TvFocusFrame
 import com.crazylabs.localsendplus.ui.theme.AppTheme
 import java.io.File
 
@@ -172,22 +173,27 @@ internal fun BasicSearchField(value: String, onValueChange: (String) -> Unit, mo
     val controlsFocusable = LocalControlsFocusable.current
     val hint = stringResource(R.string.file_search_hint)
     var focused by remember { mutableStateOf(false) }
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        singleLine = true,
-        textStyle = TextStyle(color = colors.textPrimary, fontSize = 16.sp),
-        cursorBrush = SolidColor(colors.accent),
-        modifier = modifier
-            .semantics { contentDescription = hint }
-            .background(colors.surface, RoundedCornerShape(10.dp))
-            .border(width = if (focused) 2.dp else 1.dp, color = if (focused) colors.accent else colors.textMuted.copy(alpha = 0.35f), shape = RoundedCornerShape(10.dp))
-            .focusProperties { canFocus = controlsFocusable }
-            .onFocusChanged { focused = it.isFocused }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        decorationBox = { inner ->
-            if (value.isBlank()) Text(hint, color = colors.textMuted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            inner()
-        },
-    )
+    val radius = 11.dp
+    val shape = RoundedCornerShape(radius)
+    TvFocusFrame(focused, radius, modifier, ringColor = colors.focusRingAgainst(colors.surface)) { highlighted ->
+        val background = if (highlighted) colors.focusedSurface(colors.surface) else colors.surface
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = TextStyle(color = colors.textPrimary, fontSize = 16.sp),
+            cursorBrush = SolidColor(colors.accent),
+            modifier = Modifier.fillMaxWidth()
+                .semantics { contentDescription = hint }
+                .background(background, shape)
+                .then(if (focused) Modifier else Modifier.border(1.dp, colors.cardBorder, shape))
+                .focusProperties { canFocus = controlsFocusable }
+                .onFocusChanged { focused = it.isFocused }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            decorationBox = { inner ->
+                if (value.isBlank()) Text(hint, color = colors.textMuted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                inner()
+            },
+        )
+    }
 }

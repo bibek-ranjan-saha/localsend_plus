@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.crazylabs.localsendplus.R
@@ -24,6 +27,7 @@ internal fun FileManagerHeaderActions(
     viewMode: FileManagerView,
     selectMode: Boolean,
     showSearchBar: Boolean,
+    overviewFocus: FocusRequester,
     onStartHubSearch: () -> Unit,
     onExitSelection: () -> Unit,
     onToggleBrowserSearch: () -> Unit,
@@ -69,6 +73,7 @@ internal fun FileManagerHeaderActions(
         }
         FileManagerView.RECYCLE_BIN -> TvButton(
             label = stringResource(R.string.file_manager_overview),
+            modifier = Modifier.focusRequester(overviewFocus),
             compact = true,
             icon = if (compact) AppIconKind.HOME else null,
             iconOnly = compact,
