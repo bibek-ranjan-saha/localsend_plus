@@ -2,7 +2,7 @@
   <img src="app/src/main/ic_launcher-playstore.png" width="128" alt="LocalSend Plus icon">
 </p>
 
-# LocalSend Plus
+# LocalSend Plus — Wi-Fi File Transfer for Android TV, Google TV & Android
 
 **Free, open-source file sharing for Android TV, phones and tablets.** LocalSend Plus sends and receives files between your devices on the same Wi-Fi — LocalSend transfers need no internet connection, no accounts, no ads. It also includes an optional SFTP browser for your own NAS or server, a built-in media player and a recycle bin. Firebase Analytics and diagnostics collect limited usage and technical data as described in the privacy policy.
 
@@ -11,6 +11,12 @@ It speaks the [LocalSend v2](https://localsend.org) protocol, so it works alongs
 LocalSend Plus is an independent client and is **not affiliated with or endorsed by the LocalSend project**.
 
 ---
+
+[Download releases](https://github.com/bibek-ranjan-saha/localsend_plus/releases) · [Report a bug or request a feature](https://github.com/bibek-ranjan-saha/localsend_plus/issues) · [Developer: Bibek Ranjan Saha](https://github.com/bibek-ranjan-saha)
+
+## Why LocalSend Plus?
+
+Transfer videos from a phone to Android TV, send files from a computer to Google TV, or browse a NAS using a TV remote. LocalSend Plus combines local Wi-Fi file sharing, a file manager and a media player in one Android app. It is an independent LocalSend v2 client; use a trusted local network because LocalSend transfers currently use HTTP, not encrypted HTTPS.
 
 ## Quick start
 
@@ -137,7 +143,7 @@ Outputs:
 - `app/build/outputs/bundle/mobileRelease/app-mobile-release.aab`
 
 The TV flavor uses `versionCode = 1000 + defaultConfig.versionCode`
-(currently `1010`, versionName `1.4.1-tv`) because Play requires a unique
+(currently `1012`, versionName `2.1.0-tv`) because Play requires a unique
 versionCode per uploaded artifact. Release builds are **unsigned** in source
 until `keystore.properties` is filled in; sign them with your own keystore
 before distributing (Android Studio → *Build → Generate Signed App Bundle / APK*,
@@ -188,10 +194,10 @@ banner immediately.
 | | |
 |---|---|
 | Application ID | `com.crazylabs.localsendplus` (same on both flavors) |
-| Version | 1.4.1 (versionCode 10 mobile / 1010 TV) |
+| Version | 2.1.0 (versionCode 12 mobile / 1012 TV) |
 | Product flavors | `mobile`, `tv` (dimension `formFactor`) |
-| minSdk / targetSdk / compileSdk | 24 / 36 / 37 |
-| Gradle / AGP / Kotlin | 9.6.0 / 9.4.1 / 2.2.10 |
+| minSdk / targetSdk / compileSdk | 24 / 37 / 37 |
+| Gradle / AGP / Kotlin | 9.9.4 / 9.4.1 / 2.2.10 |
 | UI toolkit | Jetpack Compose + `androidx.tv` material |
 
 ## Project layout
@@ -319,6 +325,10 @@ Use `Remove-Item -Recurse -Force <path>` in PowerShell. A full `.\gradlew.bat cl
 - Plain HTTP on the LAN only — the protocol's HTTPS mode is not implemented, so peers configured to require HTTPS cannot connect.
 - LocalSend v1 (pre-2.0) clients are not supported.
 - No cloud file storage and no internet relay for LocalSend transfers — by design, not a bug. The optional SFTP browser is the only feature that talks to a remote server, and only to the one you enter.
+
+## Maintainer and contributions
+
+LocalSend Plus is maintained by [Bibek Ranjan Saha](https://github.com/bibek-ranjan-saha). If this app helps you, consider starring the repository or sharing it with someone who uses Android TV. Contributions, translations and reproducible bug reports are welcome.
 
 ## Credits
 
