@@ -31,7 +31,7 @@ jobs:
         run: sdkmanager "platforms;android-37"
       - name: Build, lint and test
         run: bash gradlew --no-daemon :app:assemble${{ matrix.flavor }}Debug :app:lint${{ matrix.flavor }}Debug :app:test${{ matrix.flavor }}DebugUnitTest
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: checks-${{ matrix.flavor }}
@@ -74,7 +74,7 @@ jobs:
           PY
       - name: Build signed bundles
         run: bash gradlew --no-daemon :app:bundleMobileRelease :app:bundleTvRelease
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: signed-play-bundles
           path: |
